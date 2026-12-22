@@ -835,23 +835,20 @@
 .cc-bcc-fields .input { min-height: 30px; padding: 4px 8px; font-size: 11px; }
 
 .wysiwyg-toolbar {
-  flex-wrap: nowrap;
-  gap: 3px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 4px;
   padding: 3px 5px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-2) transparent;
+  overflow: visible;
   background: var(--surface-2);
   border: 1px solid var(--line-1);
   border-bottom: 0;
 }
 
-.wysiwyg-toolbar::-webkit-scrollbar { height: 4px; }
-.wysiwyg-toolbar::-webkit-scrollbar-thumb { background: var(--line-2); }
-
 .wysiwyg-toolbar .tb-group {
-  flex: 0 0 auto;
-  flex-wrap: nowrap;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 2px;
   padding-right: 5px;
   border-right-color: var(--line-1);
@@ -911,19 +908,19 @@
 }
 
 .editor-paper-wrap {
-  height: clamp(155px, 24vh, 230px);
+  height: auto;
+  min-height: 0;
   max-height: none;
-  padding: 8px 12px;
-  overflow-y: auto;
+  padding: 12px 14px;
+  overflow: visible;
   background: #0a0a0d;
-  scrollbar-width: thin;
 }
 
 .rich-editor-canvas {
   width: 100%;
   max-width: none;
-  min-height: 100%;
-  padding: 14px 18px;
+  min-height: clamp(300px, 44vh, 480px);
+  padding: 22px 24px;
 }
 
 .send-options-panel {
@@ -1122,7 +1119,6 @@
 @media (max-width: 980px) {
   .workspace-view { scroll-margin-top: 96px; }
   .compose-workspace .workspace-view:not(#view-compose) { height: 240px; max-height: 240px; }
-  .editor-paper-wrap { height: 240px; }
 }
 
 @media (max-width: 860px) {
@@ -1168,8 +1164,8 @@
   #composer-card > .panel-head { margin: 0 -10px 6px; padding: 5px 10px; }
   #view-signatures .signature-form { grid-template-columns: minmax(0, 1fr); }
   #view-brand .brand-colors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .editor-paper-wrap { height: 220px; padding: 7px; }
-  .rich-editor-canvas { padding: 10px 12px; }
+  .editor-paper-wrap { padding: 7px; }
+  .rich-editor-canvas { min-height: 280px; padding: 12px 14px; }
   .preview-stage { padding: 8px; }
   .preview-frame-wrap { height: 420px; }
 }
