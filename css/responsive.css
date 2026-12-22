@@ -129,30 +129,8 @@
     --card-pad-y: 16px;
   }
 
-  .card--collapsible {
-    padding: 0;
-  }
-
-  .panel-head {
-    padding-left: var(--card-pad-x);
-    padding-right: var(--card-pad-x);
-  }
-
   .panel-head h3 {
     font-size: 1.05rem;
-  }
-
-  .group-head {
-    flex-wrap: wrap;
-    gap: 6px 8px;
-  }
-
-  .group-note {
-    display: none;
-  }
-
-  .group-line {
-    flex-basis: 20px;
   }
 
   .head-summary {

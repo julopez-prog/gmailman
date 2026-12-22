@@ -10,10 +10,11 @@
   const { state, el } = GM;
 
   let scrollRaf = 0;
-  const ACCORDION_TARGETS = new Set(['#studio-card', '#preflight-card', '#stepper-card', '#scheduled-card', '#signature-panel', '#brand-panel', '#tokens-panel']);
+  /* Remaining <details> panels the tour may open (Send Options inside the composer) */
+  const DETAILS_TARGETS = new Set(['#send-options-panel']);
   let tutorOpenedDetails = [];
 
-  function closeTutorAccordions(keepSelector) {
+  function closeTutorDetails(keepSelector) {
     tutorOpenedDetails.forEach((sel) => {
       if (sel === keepSelector) return;
       const node = document.querySelector(sel);
@@ -104,14 +105,20 @@
 
     GM.switchTab(step.tab);
 
-    const accordionStep = step.details && ACCORDION_TARGETS.has(step.details) ? step.details : null;
-    closeTutorAccordions(accordionStep);
+    /* Compose steps live in sidebar views: switch to the view that owns the target */
+    if (GM.showWorkspaceView) {
+      if (step.view) GM.showWorkspaceView(step.view, { scroll: false, ensureTab: false });
+      else if (step.tab === 'compose') GM.showWorkspaceView('compose', { scroll: false, ensureTab: false });
+    }
+
+    const detailsStep = step.details && DETAILS_TARGETS.has(step.details) ? step.details : null;
+    closeTutorDetails(detailsStep);
 
     if (step.details) {
       const detailsEl = document.querySelector(step.details);
-      if (detailsEl) {
+      if (detailsEl && detailsEl.tagName === 'DETAILS') {
         detailsEl.open = true;
-        if (accordionStep && !tutorOpenedDetails.includes(accordionStep)) tutorOpenedDetails.push(accordionStep);
+        if (detailsStep && !tutorOpenedDetails.includes(detailsStep)) tutorOpenedDetails.push(detailsStep);
       }
     }
 
@@ -134,6 +141,8 @@
       if (!targetEl) return;
       targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       positionSpotlight(targetEl);
+      /* Layout can shift once the sidebar view is painted; settle the spotlight shortly after */
+      setTimeout(repositionActiveSpotlight, 360);
     });
   }
 
@@ -151,7 +160,7 @@
     state.tutorActive = false;
     state.tutorStep = 0;
     el.tutorOverlay.classList.add('hidden');
-    closeTutorAccordions(null);
+    closeTutorDetails(null);
     if (message) GM.showToast(message, type);
   }
 

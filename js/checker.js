@@ -218,9 +218,11 @@
     if (val) {
       el.stepperSummary.textContent = val.toUpperCase();
       el.stepperSummary.classList.add('is-ok');
+      if (el.wsSubRecipient) el.wsSubRecipient.textContent = val;
     } else {
       el.stepperSummary.textContent = 'NO RECIPIENT';
       el.stepperSummary.classList.remove('is-ok');
+      if (el.wsSubRecipient) el.wsSubRecipient.textContent = 'No recipient selected';
     }
   }
 

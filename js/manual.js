@@ -73,22 +73,48 @@
     extraTag.textContent = 'EXTRA: OPTION B';
 
     const extraTitle = document.createElement('h3');
-    extraTitle.textContent = 'Alternative Zero-Cloud Sender (Standalone Apps Script)';
+    extraTitle.textContent = 'Shared Gmail Sender (Standalone Apps Script, works for every visitor)';
 
     const extraBody = document.createElement('p');
     extraBody.innerHTML =
-      'If Google OAuth is not available for your account yet and you want a quick backup sender, open ' +
+      'If Google OAuth is not available for your account yet, or you want every visitor to send with no sign-in at all, open ' +
       '<a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>, create a new project, ' +
       'paste the snippet below, and deploy it as a Web App (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>). ' +
-      'Then paste the Web App URL under <strong>Connect / Switch Gmail → Option B</strong>. The snippet supports inline images, ' +
-      'Cc, Bcc, and <code>{{name}}</code> personalization.';
+      'Then open <strong>Connect / Switch Gmail &gt; B // Shared Gmail Script</strong>, paste the Web App URL ending in <code>/exec</code> and click <strong>Test Connection</strong>. ' +
+      'Put the URL in <code>js/deploy-config.js</code> as <code>appsScriptUrl</code> so every visitor is connected automatically. ' +
+      'The snippet supports inline images, Cc, Bcc, and personalized HTML for every recipient. Google Apps Script daily quotas apply to the script owner.';
 
-    extra.append(
-      extraTag,
-      extraTitle,
-      extraBody,
-      buildCodeSample('Code.gs / doPost(e)', GM.APPS_SCRIPT_SNIPPET)
-    );
+    const sample = buildCodeSample('Code.gs / doPost(e)', GM.APPS_SCRIPT_SNIPPET);
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn btn-outline btn-sm manual-copy-btn';
+    copyBtn.textContent = 'COPY CODE.GS';
+    copyBtn.addEventListener('click', async () => {
+      const text = GM.APPS_SCRIPT_SNIPPET || '';
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch { /* fall through */ }
+      if (!ok) {
+        try {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.style.position = 'fixed';
+          area.style.top = '-1000px';
+          document.body.appendChild(area);
+          area.select();
+          ok = document.execCommand('copy');
+          area.remove();
+        } catch { ok = false; }
+      }
+      GM.showToast(ok ? 'Code.gs copied to the clipboard.' : 'Clipboard blocked. Select the code and copy it manually.', ok ? 'success' : 'info');
+    });
+    sample.querySelector('.code-sample-head')?.appendChild(copyBtn);
+
+    extra.append(extraTag, extraTitle, extraBody, sample);
     grid.appendChild(extra);
   }
 

@@ -24,17 +24,74 @@
     el.richEditor.focus();
     const sel = window.getSelection();
     if (!sel) return;
-    if (state.savedRange) {
+    if (state.savedRange && el.richEditor.contains(state.savedRange.commonAncestorContainer)) {
       sel.removeAllRanges();
       sel.addRange(state.savedRange);
+      return;
     }
+    /* No usable caret (for example right after switching sidebar views): append at the end */
+    const range = document.createRange();
+    range.selectNodeContents(el.richEditor);
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  /* Remember the editor caret/selection even after focus moves to the sidebar or a toolbar control */
+  function trackEditorSelection() {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    if (range.commonAncestorContainer && el.richEditor.contains(range.commonAncestorContainer)) {
+      state.savedRange = range.cloneRange();
+    }
+  }
+
+  function editorIsVisible() {
+    return Boolean(el.richEditor) && el.richEditor.getClientRects().length > 0;
   }
 
   function insertHtmlAtCaret(html) {
     hideOverlay();
-    restoreEditorSelection();
-    document.execCommand('insertHTML', false, html);
-    state.savedRange = null;
+    const editor = el.richEditor;
+    if (!editor) return;
+
+    if (editorIsVisible()) {
+      /* Visible editor: native command keeps the browser's formatting and undo behaviour */
+      restoreEditorSelection();
+      document.execCommand('insertHTML', false, html);
+      state.savedRange = null;
+    } else {
+      /* Editor sits in the hidden Compose & Preview view (token, block or signature pickers in other
+         sidebar views): insert into the DOM at the remembered caret, or append at the end. */
+      const saved = state.savedRange && editor.contains(state.savedRange.commonAncestorContainer)
+        ? state.savedRange
+        : null;
+      if (saved) {
+        try {
+          const range = saved.cloneRange();
+          range.collapse(false); /* never delete selected text from another view */
+          range.deleteContents();
+          const fragment = range.createContextualFragment(html);
+          const lastNode = fragment.lastChild;
+          range.insertNode(fragment);
+          if (lastNode) {
+            const after = document.createRange();
+            after.setStartAfter(lastNode);
+            after.collapse(true);
+            state.savedRange = after.cloneRange();
+          } else {
+            state.savedRange = null;
+          }
+        } catch {
+          editor.insertAdjacentHTML('beforeend', html);
+          state.savedRange = null;
+        }
+      } else {
+        editor.insertAdjacentHTML('beforeend', html);
+        state.savedRange = null;
+      }
+    }
     hideSmartHint();
     GM.renderPreview();
   }
@@ -568,6 +625,9 @@
 
   /* ---------- Event wiring ---------- */
   function initComposer() {
+    /* Follow the caret inside the editor so insertions from other sidebar views land where expected */
+    document.addEventListener('selectionchange', trackEditorSelection);
+
     /* Standard toolbar commands - mousedown keeps editor selection, click handles keyboard activation */
     el.toolbarCmdBtns.forEach((btn) => {
       const run = () => {

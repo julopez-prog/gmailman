@@ -136,6 +136,12 @@
   border-bottom: 1px solid var(--line-1);
 }
 
+.code-sample-head .manual-copy-btn {
+  flex: none;
+  padding: 4px 9px;
+  font-size: 8.5px;
+}
+
 .code-sample pre {
   margin: 0;
   padding: 12px 14px;

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="G-Mailman Privacy Policy: how sign-in, Gmail send access and local data are handled." />
+  <meta name="theme-color" content="#050506" />
+  <title>Privacy Policy | G-Mailman</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 1h22l4 4v22l-4 4H5l-4-4V5z' fill='%23CA3535'/%3E%3Cpath d='M8 11h16v11H8z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M8 11l8 6 8-6' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Exo+2:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/shell.css" />
+  <link rel="stylesheet" href="css/privacy.css" />
+</head>
+<body class="privacy-page">
+  <!-- Replace the contact address below with your real support/privacy email before publishing. -->
+  <header class="privacy-topbar">
+    <a class="brand brand--sm" href="index.html" aria-label="G-Mailman home">
+      <span class="brand-mark brand-mark--sm" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="1"></rect><path d="m3 6.5 9 6.5 9-6.5"></path></svg>
+      </span>
+      <span class="brand-word">G-MAILMAN</span>
+    </a>
+    <a class="btn btn-outline btn-sm" href="index.html">BACK TO G-MAILMAN</a>
+  </header>
+
+  <main class="privacy-main">
+    <span class="eyebrow mono">LEGAL // DATA HANDLING</span>
+    <h1>Privacy Policy</h1>
+    <p class="privacy-updated mono">LAST UPDATED: DECEMBER 22, 2026</p>
+    <p class="privacy-lead">
+      G-Mailman is a browser-based email composer and sender. This policy explains what data the app handles,
+      how Google user data is used when you sign in with Google, and how you can remove your data.
+    </p>
+
+    <section class="privacy-card" aria-labelledby="pp-overview">
+      <h2 id="pp-overview">1. Overview</h2>
+      <p>
+        G-Mailman has no analytics, advertising or tracking scripts. Your recipient list, templates, signatures,
+        brand kit, tokens, scheduled queue and suppression list are saved only in this browser's local storage.
+        If the site owner has enabled the optional OAuth broker (the <code>functions/</code> folder in this site),
+        sign-in sessions are kept on that server as described below. If the site uses a shared Gmail Script URL,
+        emails are sent by the script owner's Gmail account and you do not sign in with Google at all.
+      </p>
+    </section>
+
+    <section class="privacy-card" aria-labelledby="pp-google">
+      <h2 id="pp-google">2. Google user data</h2>
+      <h3>What is accessed</h3>
+      <ul>
+        <li><strong>Email address (<code>openid</code> and <code>email</code>):</strong> used only to show which Google account is connected as the sender.</li>
+        <li><strong>Gmail send permission (<code>https://www.googleapis.com/auth/gmail.send</code>):</strong> used only to send the email you composed and explicitly asked to send, through the Gmail API <code>users.messages.send</code> method.</li>
+      </ul>
+      <p>
+        G-Mailman does not read, list, search, modify or delete your Gmail messages or mailbox. It does not request
+        access to contacts, Drive, Calendar or any other Google service. Nothing is sent until you click a send action
+        for a specific email, test send or scheduled send that you created.
+      </p>
+
+      <h3>How it is used and shared</h3>
+      <ul>
+        <li>Google user data is used only to provide the sending feature you request.</li>
+        <li>We do not sell Google user data, use it for advertising, use it to determine creditworthiness, or use it to train generalized AI or machine learning models.</li>
+        <li>Human access to email content or tokens happens only if you explicitly ask for support, if required by law, or for security purposes such as investigating abuse.</li>
+        <li>Data is transferred to Google only as needed to call the Gmail API. If the OAuth broker is deployed, the site's hosting provider (Cloudflare) stores the session record on its KV service. No other third party receives Google user data from this app.</li>
+      </ul>
+      <p class="privacy-limited">
+        G-Mailman's use of information received from Google APIs will adhere to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>,
+        including the Limited Use requirements.
+      </p>
+
+      <h3>Where tokens are stored</h3>
+      <ul>
+        <li><strong>Server-side OAuth broker (recommended):</strong> after Google sign-in, the broker stores your email address and an encrypted refresh token in its session store (Cloudflare KV), plus a short-lived access token cache. Your browser receives only an opaque <code>HttpOnly</code> session cookie and never receives Google tokens.</li>
+        <li><strong>Browser Client ID mode (optional fallback):</strong> Google Identity Services returns a short-lived access token that stays in the page's memory only. It is never written to local storage and is discarded when the tab closes.</li>
+        <li><strong>Shared Gmail Script mode:</strong> you do not sign in with Google; the script owner's deployment sends the email. No Google tokens are stored in your browser.</li>
+      </ul>
+    </section>
+
+    <section class="privacy-card" aria-labelledby="pp-retention">
+      <h2 id="pp-retention">3. Retention and deletion</h2>
+      <ul>
+        <li><strong>Browser data:</strong> recipient lists, templates, signatures, brand kit and preferences remain in this browser until you clear them in the app or clear the site's local storage.</li>
+        <li><strong>Broker sessions:</strong> a session lasts up to 30 days and is renewed when the broker refreshes your access token while you are sending. Access tokens cached on the server expire after about one hour.</li>
+        <li><strong>Sign out:</strong> clicking <em>Sign out of broker</em> or <em>Disconnect</em> deletes the server session, clears the session cookie and asks Google to revoke the app's access.</li>
+        <li><strong>Revoke anytime:</strong> you can also remove access from your Google Account at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.</li>
+      </ul>
+    </section>
+
+    <section class="privacy-card" aria-labelledby="pp-security">
+      <h2 id="pp-security">4. Security</h2>
+      <p>
+        Sign-in uses the OAuth 2.0 Authorization Code flow with PKCE and a one-time <code>state</code> value.
+        Refresh tokens stored by the broker are encrypted with AES-GCM using a server-side secret.
+        Session cookies are <code>HttpOnly</code>, <code>Secure</code> and <code>SameSite</code> protected, and
+        cross-origin state-changing requests are rejected. No method of transmission or storage is completely secure,
+        so keep your Google account protected with a strong password and two-factor authentication.
+      </p>
+    </section>
+
+    <section class="privacy-card" aria-labelledby="pp-thirdparty">
+      <h2 id="pp-thirdparty">5. Third-party services</h2>
+      <ul>
+        <li><strong>Google APIs:</strong> Gmail API (sending email) and Google Identity Services or Google OAuth (sign-in), governed by Google's Privacy Policy.</li>
+        <li><strong>Cloudflare (only when the OAuth broker is deployed):</strong> hosts the static site, the OAuth broker functions and the KV session store.</li>
+        <li><strong>Google Fonts:</strong> font files are requested from Google Fonts when a page loads; your browser sends standard request information such as your IP address.</li>
+        <li><strong>Google Apps Script (only when the shared script sender is configured):</strong> processes and sends messages from the script owner's Gmail account.</li>
+      </ul>
+      <p>
+        Like most hosted sites, the hosting provider may keep standard technical logs (IP address, browser type, requested
+        URL, timestamp) for security and operations.
+      </p>
+    </section>
+
+    <section class="privacy-card" aria-labelledby="pp-children">
+      <h2 id="pp-children">6. Children's privacy</h2>
+      <p>
+        G-Mailman is not directed to children under 13 and we do not knowingly collect personal information from
+        children. If you believe a child has used the app, contact us so we can help remove any session data.
+      </p>
+    </section>
+
+    <section class="privacy-card" aria-labelledby="pp-changes">
+      <h2 id="pp-changes">7. Changes to this policy</h2>
+      <p>
+        This policy may be updated when the app's features change. The "Last updated" date at the top shows the current
+        version. Material changes to how Google user data is used will be reflected here before they take effect.
+      </p>
+    </section>
+
+    <section class="privacy-card" aria-labelledby="pp-contact">
+      <h2 id="pp-contact">8. Contact</h2>
+      <p>
+        Questions about this policy or your data can be sent to
+        <a href="mailto:privacy@your-domain.example">privacy@your-domain.example</a>.
+        Site owners: replace this address with a monitored contact email before publishing.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span class="muted text-xs mono">G-MAILMAN // GMAIL PUB SENDER</span>
+    <span class="site-footer-links">
+      <a href="index.html">Open G-Mailman</a>
+      <span class="muted text-xs">Privacy Policy</span>
+    </span>
+  </footer>
+</body>
+</html>

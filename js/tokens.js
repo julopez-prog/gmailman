@@ -261,6 +261,12 @@
         summary.textContent = `${issues} TOKEN ISSUE${issues === 1 ? '' : 'S'}`;
         summary.classList.add(hasMalformed ? 'is-err' : 'is-warn');
       }
+      const meta = GM.el.wsMetaTokens;
+      if (meta) {
+        meta.textContent = `${issues} ISSUE${issues === 1 ? '' : 'S'}`;
+        meta.classList.remove('is-ok', 'is-warn', 'is-err');
+        meta.classList.add(hasMalformed ? 'is-err' : 'is-warn');
+      }
       if (GM.el.fixTokensBtn) GM.el.fixTokensBtn.disabled = false;
     } else {
       box.classList.add('is-ok');
@@ -273,6 +279,17 @@
           summary.classList.add('is-ok');
         } else {
           summary.textContent = 'NO TOKENS';
+        }
+      }
+      const meta = GM.el.wsMetaTokens;
+      if (meta) {
+        meta.classList.remove('is-warn', 'is-err');
+        if (res.tokens.length) {
+          meta.textContent = `${res.tokens.length} TOKEN${res.tokens.length === 1 ? '' : 'S'} OK`;
+          meta.classList.add('is-ok');
+        } else {
+          meta.textContent = 'NO TOKENS';
+          meta.classList.remove('is-ok');
         }
       }
       if (GM.el.fixTokensBtn) GM.el.fixTokensBtn.disabled = true;

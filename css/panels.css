@@ -3,77 +3,7 @@
    SEGMENTED CONTROLS, INSPECT MODAL & PREVIEW TOOLBAR
    ============================================================ */
 
-/* ---------- Numbered workbench group headers ---------- */
-.group-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  margin: 8px 0 -4px;
-}
-
-.group-index {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 27px;
-  height: 24px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #08080a;
-  background: var(--n-50);
-  clip-path: var(--shape-xs);
-}
-
-.group-title {
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #ffffff;
-  white-space: nowrap;
-}
-
-.group-line {
-  flex: 1 1 40px;
-  min-width: 20px;
-  height: 1px;
-  background: var(--line-2);
-}
-
-.group-note {
-  flex: 0 1 auto;
-  text-align: right;
-  line-height: 1.4;
-}
-
-/* ---------- Accordion stack (clear vertical separation between cards) ---------- */
-.accordion-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.panel-head--summary {
-  transition: filter var(--dur-fast) ease;
-}
-
-.panel-head--summary:hover {
-  filter: brightness(1.14);
-}
-
-.panel-head--summary:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-.card--collapsible[open] > .panel-head--summary {
-  filter: none;
-}
-
-/* Live summary badge shown inside collapsed headers */
+/* ---------- Live summary badge shown in panel headers ---------- */
 .head-summary {
   display: inline-flex;
   align-items: center;
@@ -98,7 +28,7 @@
 .head-summary.is-warn { color: var(--warn); border-color: var(--warn-line); }
 .head-summary.is-err { color: var(--err); border-color: var(--err-line); }
 
-/* Quick action links shared by preview footer and accordion back links */
+/* Quick action links shared by the preview footer and panel header shortcuts */
 .quick-links {
   display: flex;
   flex-wrap: wrap;
@@ -135,14 +65,6 @@
   outline: none;
   color: var(--focus);
   border-color: var(--focus);
-}
-
-.jump-back-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--line-2);
 }
 
 .card-body-pad {
@@ -213,37 +135,6 @@
 .panel-head p {
   margin-top: 1px;
   line-height: 1.5;
-}
-
-.panel-head--summary {
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-
-.panel-head--summary::-webkit-details-marker {
-  display: none;
-}
-
-.collapse-hint {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  font-size: 15px;
-  line-height: 1;
-  color: var(--band-ink);
-  background: rgba(0, 0, 0, 0.32);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  clip-path: var(--shape-xs);
-}
-
-.collapse-hint::before {
-  content: "+";
-}
-
-details[open] > summary .collapse-hint::before {
-  content: "−";
 }
 
 /* Tone modifiers */

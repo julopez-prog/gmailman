@@ -7,13 +7,45 @@
   const GM = (window.GM = window.GM || {});
 
   GM.APP_NAME = 'G-Mailman';
-  GM.DEFAULT_OAUTH_CLIENT_ID = '714732463143-4ek23f2mppb12nr47msuiuoreej5o85p.apps.googleusercontent.com';
   GM.FALLBACK_NAME = 'Friend';
+
+  /* Deployment-level sender configuration (js/deploy-config.js may override these) */
+  const rawDeploy = (window.GM_DEPLOY_CONFIG && typeof window.GM_DEPLOY_CONFIG === 'object') ? window.GM_DEPLOY_CONFIG : {};
+  const cleanClientId = (value) => String(value || '').trim();
+  const cleanScriptUrl = (value) => String(value || '').trim().replace(/\/+$/, '');
+  const cleanBrokerUrl = (value) => {
+    const raw = String(value || '').trim();
+    if (raw === '/' || raw === 'same-origin' || raw === 'same-origin/') return raw.startsWith('/') ? '/' : 'same-origin';
+    return raw.replace(/\/+$/, '');
+  };
+  GM.DEPLOY_CONFIG = {
+    oauthBrokerUrl: cleanBrokerUrl(rawDeploy.oauthBrokerUrl),
+    oauthClientId: cleanClientId(rawDeploy.oauthClientId),
+    appsScriptUrl: cleanScriptUrl(rawDeploy.appsScriptUrl),
+    allowUserOverride: rawDeploy.allowUserOverride !== false,
+    label: String(rawDeploy.label || 'G-Mailman Shared Sender').trim() || 'G-Mailman Shared Sender',
+  };
+
+  /* Kept for compatibility: empty unless the site owner set a shared Client ID */
+  GM.DEFAULT_OAUTH_CLIENT_ID = GM.DEPLOY_CONFIG.oauthClientId;
+
+  GM.OAUTH_SCOPE = 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email';
+  GM.OAUTH_TOKEN_LIFETIME_MS = 3600 * 1000;
+  GM.OAUTH_REFRESH_WINDOW_MS = 5 * 60 * 1000;
+
+  /* Official Google pages used by the Connect dialog wizard */
+  GM.GOOGLE_LINKS = {
+    credentials: 'https://console.cloud.google.com/apis/credentials',
+    audience: 'https://console.cloud.google.com/auth/audience',
+    gmailApi: 'https://console.cloud.google.com/apis/library/gmail.googleapis.com',
+    clients: 'https://console.cloud.google.com/auth/clients',
+  };
 
   GM.STORAGE_KEYS = {
     DB: 'gmailman_db_v1',
     OAUTH_CLIENT_ID: 'gmailman_oauth_client_id_v1',
     AUTO_SENDER_URL: 'gmailman_auto_sender_url_v1',
+    SHARED_SCRIPT_OFF: 'gmailman_shared_script_off_v1',
     SIGNATURE: 'gmailman_signature_v1',
     SCHEDULED: 'gmailman_scheduled_v1',
     CUSTOM_TEMPLATES: 'gmailman_custom_templates_v1',
@@ -22,6 +54,7 @@
     CUSTOM_TOKENS: 'gmailman_tokens_v1',
     SUPPRESSED: 'gmailman_suppressed_v1',
     DELIVERY_LOG: 'gmailman_delivery_log_v1',
+    PENDING_RETRY: 'gmailman_pending_retry_v1',
   };
 
   /* Default signature - intentionally blank & generic */

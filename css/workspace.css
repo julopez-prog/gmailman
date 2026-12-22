@@ -1,0 +1,282 @@
+/* ============================================================
+   G-MAILMAN - SIDEBAR WORKSPACE
+   Left-hand grouped navigation that switches the Compose tab
+   between Compose & Preview, customization panels and delivery
+   panels instead of stacking long accordions.
+   ============================================================ */
+
+.compose-workspace {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* ---------- Sidebar navigation ---------- */
+.workspace-nav {
+  position: sticky;
+  top: 112px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  max-height: calc(100vh - 128px);
+  padding: 10px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0, rgba(255, 255, 255, 0) 120px),
+    var(--surface-1);
+  border: 1px solid var(--line-1);
+  clip-path: var(--shape-md);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+
+.ws-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ws-group + .ws-group {
+  padding-top: 8px;
+  border-top: 1px solid var(--line-1);
+}
+
+.ws-group-label {
+  padding: 3px 10px 4px;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.17em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+
+.ws-item {
+  --ws-accent: #8f9dff;
+  --ws-accent-soft: rgba(143, 157, 255, 0.17);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  font-family: var(--font-body);
+  text-align: left;
+  color: var(--ink-3);
+  background: transparent;
+  border: 1px solid transparent;
+  clip-path: var(--shape-sm);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.ws-item--blue { --ws-accent: #5aa9ff; --ws-accent-soft: rgba(90, 169, 255, 0.17); }
+.ws-item--crimson { --ws-accent: #ff4d80; --ws-accent-soft: rgba(255, 77, 128, 0.16); }
+.ws-item--green { --ws-accent: #8cff66; --ws-accent-soft: rgba(140, 255, 102, 0.13); }
+.ws-item--violet { --ws-accent: #b388ff; --ws-accent-soft: rgba(179, 136, 255, 0.17); }
+.ws-item--teal { --ws-accent: #2dd4bf; --ws-accent-soft: rgba(45, 212, 191, 0.15); }
+.ws-item--amber { --ws-accent: #ffb800; --ws-accent-soft: rgba(255, 184, 0, 0.15); }
+.ws-item--slate { --ws-accent: #9aa4b8; --ws-accent-soft: rgba(154, 164, 184, 0.15); }
+.ws-item--ice { --ws-accent: #9cc3ff; --ws-accent-soft: rgba(156, 195, 255, 0.16); }
+
+.ws-item:hover {
+  color: var(--ink-1);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ws-item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.ws-item.active {
+  color: #ffffff;
+  background: linear-gradient(90deg, var(--ws-accent-soft), rgba(255, 255, 255, 0.02) 78%);
+  border-color: var(--line-2);
+  box-shadow: inset 3px 0 0 var(--ws-accent);
+}
+
+.ws-icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--ink-4);
+  transition: color var(--dur-fast) ease;
+}
+
+.ws-item:hover .ws-icon { color: var(--ink-2); }
+.ws-item.active .ws-icon { color: var(--ws-accent); }
+
+.ws-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ws-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+}
+
+.ws-item.active .ws-label { color: #ffffff; }
+
+.ws-sub {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-4);
+}
+
+.ws-item.active .ws-sub { color: var(--ink-3); }
+
+.ws-meta {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 5px;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-3);
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid var(--line-2);
+  clip-path: var(--shape-xs);
+}
+
+.ws-meta.is-ok { color: var(--ok); border-color: var(--ok-line); }
+.ws-meta.is-warn { color: var(--warn); border-color: var(--warn-line); }
+.ws-meta.is-err { color: var(--err); border-color: var(--err-line); }
+.ws-meta.is-off { color: var(--ink-4); border-color: var(--line-1); }
+
+/* ---------- Main view area ---------- */
+.workspace-main { min-width: 0; }
+
+.workspace-view {
+  min-width: 0;
+  scroll-margin-top: 116px;
+}
+
+.workspace-view[hidden] { display: none !important; }
+
+.workspace-view.is-active { animation: wsViewIn 0.2s var(--ease); }
+
+@keyframes wsViewIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.view-body { min-width: 0; }
+
+.compose-workspace .card { scroll-margin-top: 116px; }
+
+/* ---------- Design Studio edit action bar ---------- */
+.studio-edit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  background: rgba(90, 169, 255, 0.09);
+  border: 1px solid rgba(90, 169, 255, 0.34);
+  border-left: 3px solid #5aa9ff;
+  clip-path: var(--shape-sm);
+}
+
+.studio-edit-bar.hidden { display: none; }
+
+.studio-edit-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.studio-edit-copy strong { color: #ffffff; }
+
+/* ---------- Delivery progress idle state ---------- */
+.progress-empty .view-body { padding-top: 2px; }
+
+/* ---------- Narrow layouts: sidebar becomes a horizontal pill strip ---------- */
+@media (max-width: 900px) {
+  .compose-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .workspace-nav {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    max-height: none;
+    padding: 6px 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    clip-path: var(--shape-sm);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ws-group {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .ws-group + .ws-group {
+    padding-top: 0;
+    padding-left: 8px;
+    margin-left: 2px;
+    border-top: 0;
+    border-left: 1px solid var(--line-2);
+  }
+
+  .ws-group-label { display: none; }
+
+  .ws-item {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 7px 10px;
+    gap: 6px;
+  }
+
+  .ws-item.active {
+    box-shadow: inset 0 -2px 0 var(--ws-accent);
+  }
+
+  .ws-label { font-size: 12px; white-space: nowrap; }
+  .ws-sub { display: none; }
+  .workspace-view { scroll-margin-top: 96px; }
+}
+
+@media (max-width: 640px) {
+  .ws-item { padding: 7px 9px; }
+  .ws-label { font-size: 11.5px; }
+  .ws-meta { font-size: 7px; padding: 1px 4px; }
+  .studio-edit-bar { padding: 8px 10px; }
+}

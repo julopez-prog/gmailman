@@ -32,6 +32,21 @@
 .sender-banner.connected::before { background: var(--ok); }
 .sender-banner.connected .card-kicker { color: var(--ok); }
 
+.sender-banner.expired {
+  background: linear-gradient(90deg, var(--err-soft), transparent 58%), var(--surface-1);
+  border-color: var(--err-line);
+}
+
+.sender-banner.expired::before { background: var(--err); }
+.sender-banner.expired .card-kicker { color: var(--err); }
+
+.sender-banner-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .sender-banner-row {
   display: flex;
   align-items: center;

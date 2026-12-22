@@ -1,13 +1,29 @@
 /* ============================================================
-   G-MAILMAN: APP ENTRY, TAB SWITCHING, QUICK JUMPS & STARTUP
-   Opens directly into the dashboard. Sections stay collapsed
-   except the Message Creator and Live Preview workbench.
+   G-MAILMAN: APP ENTRY, TAB SWITCHING, WORKSPACE VIEWS & STARTUP
+   Opens directly into the dashboard. The Compose tab uses the
+   sidebar to switch between the workbench, customization panels
+   and delivery panels instead of collapsing long accordions.
    ============================================================ */
 (function () {
   'use strict';
 
   const GM = (window.GM = window.GM || {});
   const { state, el } = GM;
+
+  const WORKSPACE_VIEWS = ['compose', 'studio', 'signatures', 'brand', 'tokens', 'preflight', 'recipient', 'scheduled', 'progress'];
+  const SECTION_TO_VIEW = {
+    '#composer-card': 'compose',
+    '#preview-card': 'compose',
+    '#studio-card': 'studio',
+    '#signature-panel': 'signatures',
+    '#brand-panel': 'brand',
+    '#tokens-panel': 'tokens',
+    '#preflight-card': 'preflight',
+    '#stepper-card': 'recipient',
+    '#scheduled-card': 'scheduled',
+    '#send-progress-card': 'progress',
+    '#progress-empty': 'progress',
+  };
 
   /* Sync Design Studio, signature, schedule and send-option controls with state */
   function initializeDesignStudio() {
@@ -60,12 +76,93 @@
     el.tabPanels.forEach((panel) => {
       panel.classList.toggle('active', panel.id === `tab-${tabName}`);
     });
-    if (tabName === 'compose') GM.renderPreview();
+    if (tabName === 'compose' && GM.renderPreview) GM.renderPreview();
   }
 
-  /* ---------- Quick jumps between collapsed sections and the workbench ---------- */
+  function stickyOffset() {
+    const topbar = document.querySelector('.topbar');
+    return (topbar ? topbar.getBoundingClientRect().height : 104) + 10;
+  }
+
+  /* ---------- Sidebar workspace views ---------- */
+  function showWorkspaceView(view, options = {}) {
+    const key = WORKSPACE_VIEWS.includes(view) ? view : 'compose';
+    state.workspaceView = key;
+
+    let activeBtn = null;
+    el.workspaceViewBtns.forEach((btn) => {
+      const on = btn.dataset.view === key;
+      btn.classList.toggle('active', on);
+      if (on) {
+        btn.setAttribute('aria-current', 'page');
+        activeBtn = btn;
+      } else {
+        btn.removeAttribute('aria-current');
+      }
+    });
+
+    el.workspaceViews.forEach((section) => {
+      const on = section.dataset.viewPanel === key;
+      section.classList.toggle('is-active', on);
+      section.hidden = !on;
+    });
+
+    /* Make sure the Compose tab is the visible tab whenever a workspace view is requested */
+    if (options.ensureTab !== false) {
+      const composePanel = document.getElementById('tab-compose');
+      if (composePanel && !composePanel.classList.contains('active')) switchTab('compose');
+    }
+
+    /* Narrow screens turn the sidebar into a horizontal pill strip: keep the active pill in view */
+    const nav = el.workspaceNav;
+    if (activeBtn && nav && nav.scrollWidth > nav.clientWidth + 4) {
+      const navRect = nav.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      const delta = (btnRect.left + btnRect.width / 2) - (navRect.left + navRect.width / 2);
+      nav.scrollTo({ left: Math.max(0, nav.scrollLeft + delta), behavior: options.instant ? 'auto' : 'smooth' });
+    }
+
+    if (options.scroll !== false) {
+      const ws = document.querySelector('.compose-workspace');
+      if (ws) {
+        /* Instant jump: switching sidebar views should feel like changing pages, not a long scroll */
+        const top = Math.max(0, ws.getBoundingClientRect().top + window.scrollY - stickyOffset());
+        window.scrollTo(0, top);
+        requestAnimationFrame(() => {
+          if (state.workspaceView !== key) return;
+          const wsNow = document.querySelector('.compose-workspace');
+          if (!wsNow) return;
+          const topNow = Math.max(0, wsNow.getBoundingClientRect().top + window.scrollY - stickyOffset());
+          if (Math.abs(window.scrollY - topNow) > 2) window.scrollTo(0, topNow);
+        });
+      }
+    }
+
+    if (key === 'compose' && GM.renderPreview) GM.renderPreview();
+
+    if (options.focusEditor && el.richEditor) {
+      setTimeout(() => el.richEditor.focus({ preventScroll: true }), options.scroll === false ? 40 : 80);
+    }
+    return key;
+  }
+
+  /* Compatibility helper: jump to the workspace view that owns a selector (opens details if needed) */
   function openSection(selector, options = {}) {
-    const target = document.querySelector(selector);
+    const target = selector ? document.querySelector(selector) : null;
+    let view = SECTION_TO_VIEW[selector] || (WORKSPACE_VIEWS.includes(selector) ? selector : null);
+    if (!view && target) {
+      const panel = target.closest('[data-view-panel]');
+      if (panel) view = panel.dataset.viewPanel;
+    }
+    if (view) {
+      showWorkspaceView(view, {
+        scroll: options.scroll !== false,
+        focusEditor: options.focusEditor,
+        instant: options.instant,
+      });
+      if (target && target.tagName === 'DETAILS') target.open = true;
+      return;
+    }
     if (!target) return;
     if (target.tagName === 'DETAILS') target.open = true;
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -75,23 +172,8 @@
   }
 
   function jumpToComposer() {
-    openSection('#composer-card', { focusEditor: true });
-  }
-
-  /* Add a compact "Back to Message Creator" link at the bottom of every accordion body */
-  function addAccordionBackLinks() {
-    document.querySelectorAll('#tab-compose .card--collapsible .card-collapsible-body').forEach((body) => {
-      if (body.querySelector('.jump-back-row')) return;
-      const row = document.createElement('div');
-      row.className = 'jump-back-row';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'quick-link';
-      btn.dataset.jumpComposer = '1';
-      btn.textContent = 'BACK TO MESSAGE CREATOR ↑';
-      row.appendChild(btn);
-      body.appendChild(row);
-    });
+    switchTab('compose');
+    showWorkspaceView('compose', { scroll: true, focusEditor: true });
   }
 
   /* Load workspace data and render the dashboard */
@@ -99,10 +181,12 @@
     GM.loadDatabase();
     initializeDesignStudio();
     GM.loadSampleIntoEditor(state.activeTemplate);
-    el.oauthClientId.value = state.oauthClientId;
-    el.autoSenderUrl.value = state.autoSenderUrl;
-    GM.updateSenderStatusUI();
+    if (GM.syncEffectiveSenderState) GM.syncEffectiveSenderState();
+    if (GM.updateSenderStatusUI) GM.updateSenderStatusUI();
     GM.renderAll();
+    showWorkspaceView('compose', { scroll: false, ensureTab: false });
+    /* Broker sign-in redirects back with ?auth=connected or ?auth=error&auth_code=... */
+    if (GM.handleBrokerRedirectReturn) GM.handleBrokerRedirectReturn();
   }
 
   function initShell() {
@@ -110,33 +194,40 @@
       tab.addEventListener('click', () => switchTab(tab.dataset.tab));
     });
 
-    addAccordionBackLinks();
-
-    /* Buttons and links that open a collapsed section (preview quick links, etc.) */
-    document.querySelectorAll('[data-open-section]').forEach((btn) => {
-      btn.addEventListener('click', () => openSection(btn.dataset.openSection));
+    /* Sidebar items switch the visible workspace panel */
+    el.workspaceViewBtns.forEach((btn) => {
+      btn.addEventListener('click', () => showWorkspaceView(btn.dataset.view));
     });
 
+    /* Shortcuts anywhere in the workspace: preview quick links and panel edit buttons */
     document.addEventListener('click', (e) => {
-      if (e.target.closest('[data-jump-composer]')) jumpToComposer();
+      const switchBtn = e.target.closest('[data-switch-view]');
+      if (switchBtn) {
+        const view = switchBtn.dataset.switchView;
+        const focusEditor = switchBtn.dataset.focusEditor === '1';
+        if (view === 'compose' && focusEditor) jumpToComposer();
+        else showWorkspaceView(view, { focusEditor });
+        return;
+      }
+      const openBtn = e.target.closest('[data-open-section]');
+      if (openBtn) openSection(openBtn.dataset.openSection);
     });
 
     /* Preview quick actions: keep the editor and test send one click away from the live preview */
     el.previewEditBtn?.addEventListener('click', jumpToComposer);
-    el.previewTestBtn?.addEventListener('click', () => {
-      const testBtn = document.getElementById('test-send-btn');
-      if (testBtn) testBtn.click();
-    });
+    el.previewTestBtn?.addEventListener('click', () => GM.testSendToSelf());
 
     activateApp();
   }
 
   Object.assign(GM, {
+    WORKSPACE_VIEWS,
     initShell,
     activateApp,
     initializeDesignStudio,
     updateRecipientToLabel,
     switchTab,
+    showWorkspaceView,
     openSection,
     jumpToComposer,
   });

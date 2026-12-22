@@ -34,6 +34,15 @@
 
   const PREFS = loadPrefsState();
 
+  /* Effective sender configuration: a visitor override wins unless the deploy locks it */
+  const deploy = GM.DEPLOY_CONFIG || { oauthClientId: '', appsScriptUrl: '', allowUserOverride: true, label: 'G-Mailman Shared Sender' };
+  const savedClientId = deploy.allowUserOverride ? String(localStorage.getItem(K.OAUTH_CLIENT_ID) || '').trim() : '';
+  const savedScriptUrl = deploy.allowUserOverride ? String(localStorage.getItem(K.AUTO_SENDER_URL) || '').trim() : '';
+  const sharedScriptOff = localStorage.getItem(K.SHARED_SCRIPT_OFF) === '1';
+  const deployScriptActive = !savedScriptUrl && !sharedScriptOff && Boolean(deploy.appsScriptUrl);
+  const effectiveScriptUrl = savedScriptUrl || (deployScriptActive ? deploy.appsScriptUrl : '');
+  const effectiveClientId = savedClientId || deploy.oauthClientId || '';
+
   const state = {
     list: [],
     selectedEmails: new Set(),
@@ -44,10 +53,23 @@
     templateFilter: 'all',
     templateThemeMode: PREFS.templateThemeMode === 'card' ? 'card' : 'full',
     savedRange: null,
-    oauthClientId: localStorage.getItem(K.OAUTH_CLIENT_ID) || GM.DEFAULT_OAUTH_CLIENT_ID,
+    oauthClientId: effectiveClientId,
+    oauthClientIdSource: savedClientId ? 'user' : (deploy.oauthClientId ? 'deploy' : 'none'),
     oauthToken: '',
+    oauthExpiresAt: 0,
+    oauthState: 'disconnected',
+    oauthTransport: '',
+    oauthPending: false,
     senderEmail: '',
-    autoSenderUrl: localStorage.getItem(K.AUTO_SENDER_URL) || '',
+    autoSenderUrl: effectiveScriptUrl,
+    autoSenderSource: savedScriptUrl ? 'user' : (deployScriptActive ? 'deploy' : ''),
+    /* Server-side OAuth broker session (recommended sign-in) */
+    brokerConnected: false,
+    brokerEmail: '',
+    brokerHealth: '',
+    brokerChecked: false,
+    pendingRetryRestored: false,
+    workspaceView: 'compose',
     sending: false,
     tutorStep: 0,
     tutorActive: false,
@@ -125,6 +147,21 @@
     senderBannerTitle: byId('sender-banner-title'),
     senderBannerDesc: byId('sender-banner-desc'),
     bannerConnectBtn: byId('banner-connect-btn'),
+    bannerGuideBtn: byId('banner-guide-btn'),
+
+    /* Sidebar workspace */
+    workspaceNav: document.querySelector('.workspace-nav'),
+    workspaceViews: all('.workspace-view'),
+    workspaceViewBtns: all('.ws-item[data-view]'),
+    wsSubStudio: byId('ws-sub-studio'),
+    wsMetaSignatures: byId('ws-meta-signatures'),
+    wsMetaTokens: byId('ws-meta-tokens'),
+    wsMetaPreflight: byId('ws-meta-preflight'),
+    wsSubRecipient: byId('ws-sub-recipient'),
+    wsMetaScheduled: byId('ws-meta-scheduled'),
+    wsMetaProgress: byId('ws-meta-progress'),
+    progressEmpty: byId('progress-empty'),
+    progressTestBtn: byId('progress-test-btn'),
 
     /* Pre-send preflight */
     pfAudience: byId('pf-audience'),
@@ -162,6 +199,8 @@
     studioCard: byId('studio-card'),
     resetSampleBtn: byId('reset-sample-btn'),
     emailSubject: byId('email-subject'),
+    studioEditBar: byId('studio-edit-bar'),
+    studioEditLabel: byId('studio-edit-label'),
 
     /* Personalization tokens */
     tokensPanel: byId('tokens-panel'),
@@ -205,13 +244,53 @@
     downloadCsvBtn: byId('download-report-csv-btn'),
     downloadJsonBtn: byId('download-report-json-btn'),
 
-    /* Sender modal */
+    /* Sender connect modal */
     senderSetupModal: byId('sender-setup-modal'),
     closeSenderModal: byId('close-sender-modal'),
+    connectStatus: byId('connect-status'),
+    connectStatusTitle: byId('connect-status-title'),
+    connectStatusDetail: byId('connect-status-detail'),
+    connectReconnectBtn: byId('connect-reconnect-btn'),
+    connectTabs: all('[data-connect-tab]'),
+    connectTabJumpBtns: all('[data-connect-tab-jump]'),
+    connectPanelOauth: byId('connect-panel-oauth'),
+    connectPanelScript: byId('connect-panel-script'),
+    oauthErrorBox: byId('oauth-error-box'),
+    oauthErrorTitle: byId('oauth-error-title'),
+    oauthErrorText: byId('oauth-error-text'),
+    oauthErrorConsoleLink: byId('oauth-error-console-link'),
+    oauthErrorRetryBtn: byId('oauth-error-retry-btn'),
+    connectOrigin: byId('connect-origin'),
+    connectOriginValue: byId('connect-origin-value'),
+    connectOriginNote: byId('connect-origin-note'),
+    copyOriginBtn: byId('copy-origin-btn'),
+    deploySenderBox: byId('deploy-sender-box'),
+    deploySenderName: byId('deploy-sender-name'),
+    deploySenderDesc: byId('deploy-sender-desc'),
+    brokerBox: byId('broker-box'),
+    brokerPromo: byId('broker-promo'),
+    brokerTitle: byId('broker-title'),
+    brokerDesc: byId('broker-desc'),
+    brokerStatus: byId('broker-status'),
+    brokerEndpoint: byId('broker-endpoint'),
+    brokerSigninBtn: byId('broker-signin-btn'),
+    brokerCheckBtn: byId('broker-check-btn'),
+    brokerSignoutBtn: byId('broker-signout-btn'),
+    brokerTestResult: byId('broker-test-result'),
+    oauthManualFlow: byId('oauth-manual-flow'),
     oauthClientId: byId('oauth-client-id'),
+    oauthClientHint: byId('oauth-client-hint'),
     oauthConnectBtn: byId('oauth-connect-btn'),
+    oauthSaveClientBtn: byId('oauth-save-client-btn'),
+    oauthClearClientBtn: byId('oauth-clear-client-btn'),
+    oauthWizard: byId('oauth-wizard'),
     autoSenderUrl: byId('auto-sender-url'),
+    autoSenderHint: byId('auto-sender-hint'),
     saveAutoSenderBtn: byId('save-auto-sender-btn'),
+    testAutoSenderBtn: byId('test-auto-sender-btn'),
+    copyScriptCodeBtn: byId('copy-script-code-btn'),
+    scriptTestResult: byId('script-test-result'),
+    connectScriptCode: byId('connect-script-code'),
     disconnectSenderBtn: byId('disconnect-sender-btn'),
     doneSenderModalBtn: byId('done-sender-modal-btn'),
 

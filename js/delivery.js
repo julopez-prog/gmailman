@@ -27,6 +27,9 @@
   const domainHistory = new Map(); /* domain → [timestamps ms] */
   let lastPreflight = null;
 
+  /* True when a per-user Google sender is connected: broker session (recommended) or a browser Client ID token */
+  const hasGoogleSender = () => Boolean(GM.hasGoogleTransport ? GM.hasGoogleTransport() : state.oauthToken);
+
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   /* ---------- Suppression helpers ---------- */
@@ -132,16 +135,42 @@
     el.pfAltWarn.classList.toggle('txt-warn', pf.altMissing > 0);
     if (el.brandStatus) GM.brandKit.renderBrandStatus();
 
-    /* Collapsed header summary so the counts are visible without opening the section */
+    /* Header summary and sidebar badge keep the counts visible from other views */
+    const issues = pf.tokenIssues + pf.altMissing;
     if (el.pfSummary) {
-      const issues = pf.tokenIssues + pf.altMissing;
       el.pfSummary.textContent = `${pf.sendCount} TO SEND / ${issues === 0 ? 'READY' : `${issues} ISSUE${issues === 1 ? '' : 'S'}`}`;
       el.pfSummary.classList.remove('is-ok', 'is-warn', 'is-err');
       if (pf.tokenIssues > 0) el.pfSummary.classList.add('is-err');
       else if (issues > 0) el.pfSummary.classList.add('is-warn');
       else el.pfSummary.classList.add('is-ok');
     }
+    if (el.wsMetaPreflight) {
+      el.wsMetaPreflight.textContent = issues === 0 ? `${pf.sendCount} READY` : `${issues} ISSUE${issues === 1 ? '' : 'S'}`;
+      el.wsMetaPreflight.classList.remove('is-ok', 'is-warn', 'is-err');
+      el.wsMetaPreflight.classList.add(pf.tokenIssues > 0 ? 'is-err' : issues > 0 ? 'is-warn' : 'is-ok');
+    }
     return pf;
+  }
+
+  /* Sidebar badge for Delivery Progress */
+  function updateProgressMeta(done, total, failed) {
+    if (!el.wsMetaProgress) return;
+    el.wsMetaProgress.classList.remove('is-ok', 'is-warn', 'is-err', 'is-off');
+    if (!total) {
+      el.wsMetaProgress.textContent = 'IDLE';
+      el.wsMetaProgress.classList.add('is-off');
+      return;
+    }
+    if (done < total) {
+      el.wsMetaProgress.textContent = `SENDING ${done}/${total}`;
+      el.wsMetaProgress.classList.add('is-warn');
+    } else if (failed > 0) {
+      el.wsMetaProgress.textContent = `${failed} FAILED`;
+      el.wsMetaProgress.classList.add('is-err');
+    } else {
+      el.wsMetaProgress.textContent = `${done} SENT`;
+      el.wsMetaProgress.classList.add('is-ok');
+    }
   }
 
   /* ---------- Throttle helpers ---------- */
@@ -229,9 +258,15 @@
       return null;
     }
 
-    if (!state.oauthToken && !state.autoSenderUrl) {
-      el.senderSetupModal.classList.remove('hidden');
-      GM.showToast('Connect your Gmail first so emails send automatically.', 'info');
+    if (!hasGoogleSender() && !state.autoSenderUrl) {
+      if (state.oauthState === 'expired' && GM.showOAuthSessionExpired) GM.showOAuthSessionExpired();
+      else if (GM.openSenderModal) GM.openSenderModal('oauth');
+      GM.showToast(
+        state.oauthState === 'expired'
+          ? 'Your Gmail session expired. Reconnect to continue sending.'
+          : 'Connect your Gmail first so emails send automatically.',
+        'info'
+      );
       return null;
     }
 
@@ -239,6 +274,30 @@
     if (!ccCheck.ok) { GM.showToast(ccCheck.message, 'error'); return null; }
     const bccCheck = GM.validateEmailField(payload.bcc, 'Bcc');
     if (!bccCheck.ok) { GM.showToast(bccCheck.message, 'error'); return null; }
+
+    /* Refresh the OAuth token first when it is close to expiring (about 1 hour lifetime) */
+    let useOAuth = hasGoogleSender();
+    if (useOAuth && GM.ensureFreshOAuthToken) {
+      const fresh = await GM.ensureFreshOAuthToken();
+      if (!fresh) {
+        useOAuth = false;
+        if (!state.autoSenderUrl) {
+          if (GM.showOAuthSessionExpired) GM.showOAuthSessionExpired();
+          else if (GM.openSenderModal) GM.openSenderModal('oauth');
+          GM.showToast('Your Gmail session expired. Reconnect, then send again.', 'error');
+          return null;
+        }
+      }
+    }
+    if (state.sending) {
+      GM.showToast('A send is already in progress. Wait for it to finish.', 'info');
+      return null;
+    }
+    if (!useOAuth && !state.autoSenderUrl) {
+      if (GM.openSenderModal) GM.openSenderModal('oauth');
+      GM.showToast('Connect your Gmail first so emails send automatically.', 'info');
+      return null;
+    }
 
     const throttle = getThrottle();
     const batchId = options.batchId || GM.newBatchId();
@@ -252,11 +311,18 @@
     el.testSendBtn && (el.testSendBtn.disabled = true);
     refreshRunActions();
 
+    /* Delivery Progress is a dedicated sidebar view: show it whenever a person-started send begins */
+    if (options.switchView !== false && !options.scheduled && GM.showWorkspaceView) {
+      GM.showWorkspaceView('progress');
+    }
+
     if (!quiet) {
+      el.progressEmpty?.classList.add('hidden');
       el.sendProgressCard.classList.remove('hidden');
       el.sendLogList.innerHTML = '';
       setProgress(0, targets.length);
     }
+    updateProgressMeta(0, targets.length, 0);
     if (el.progressBadge) {
       el.progressBadge.textContent = testMode
         ? 'TEST SEND'
@@ -266,11 +332,14 @@
     const results = [];
     const succeededEmails = [];
     let transportError = '';
+    let sessionExpiredDuringRun = false;
+    let recordedFailed = 0;
 
     const record = (person, result, attempt) => {
       const email = normalizeEmail(person.email);
       const ok = Boolean(result.ok);
       if (ok) succeededEmails.push(email);
+      else recordedFailed++;
       results.push({
         email,
         name: person.name || '',
@@ -286,11 +355,13 @@
         });
         setProgress(results.length, targets.length);
       }
+      updateProgressMeta(results.length, targets.length, recordedFailed);
     };
 
     try {
-      if (state.oauthToken) {
+      if (useOAuth) {
         /* ---------- Gmail REST API: sequential with throttle + retry/backoff ---------- */
+        let expiredAt = -1;
         for (let i = 0; i < targets.length; i++) {
           const person = targets[i];
           const toEmail = normalizeEmail(person.email);
@@ -304,7 +375,23 @@
           );
           markDomainSent(toEmail);
           record(person, final, final.attempt);
+          if (final.sessionExpired) {
+            /* Stop hitting Gmail with a dead token; mark the rest as not sent so Retry Failed Only can finish them */
+            sessionExpiredDuringRun = true;
+            expiredAt = i;
+            break;
+          }
           if (throttle.delayMs > 0 && i < targets.length - 1) await sleep(throttle.delayMs);
+        }
+        if (expiredAt >= 0) {
+          for (let j = expiredAt + 1; j < targets.length; j++) {
+            record(targets[j], {
+              ok: false,
+              retryable: false,
+              sessionExpired: true,
+              detail: 'Not sent: Gmail session expired. Reconnect, then use Retry Failed Only.',
+            }, 1);
+          }
         }
       } else {
         /* ---------- Standalone Apps Script: batches with retry/backoff ---------- */
@@ -377,6 +464,7 @@
       total: targets.length,
       sent: sentCount,
       failed: failedCount,
+      sessionExpired: sessionExpiredDuringRun,
       results,
       transportError,
     };
@@ -385,7 +473,9 @@
       ...summary,
       payload: testMode ? null : payload,
       targets: testMode ? null : targets.map((t) => ({ ...t })),
+      isRetry: Boolean(options.isRetry),
     };
+    savePendingRetry(state.lastRun);
     refreshRunActions();
 
     if (failedCount > 0 || sentCount > 0) {
@@ -401,6 +491,15 @@
       }
     } else if (transportError) {
       GM.showToast(`Send failed: ${transportError}`, 'error');
+    }
+
+    if (sessionExpiredDuringRun) {
+      GM.showToast(
+        `Gmail session expired after ${sentCount} of ${targets.length} email(s). Reconnect, then use Retry Failed Only to send the remaining ${failedCount}.`,
+        'error'
+      );
+      if (GM.showOAuthSessionExpired) GM.showOAuthSessionExpired();
+      else if (GM.openSenderModal) GM.openSenderModal('oauth');
     }
 
     if (options.scheduled) renderScheduledList();
@@ -420,8 +519,68 @@
       GM.showToast('Nothing to retry. Every recipient succeeded.', 'info');
       return;
     }
+    if (!hasGoogleSender() && !state.autoSenderUrl) {
+      if (state.oauthState === 'expired' && GM.showOAuthSessionExpired) GM.showOAuthSessionExpired();
+      else if (GM.openSenderModal) GM.openSenderModal('oauth');
+      GM.showToast('Reconnect your Gmail first, then retry the failed recipients.', 'info');
+      return;
+    }
     if (!confirm(`Retry sending to ${failedTargets.length} failed recipient(s) only? Successful recipients will not be emailed again.`)) return;
     dispatchToGmail(failedTargets, run.payload, { isRetry: true });
+  }
+
+  /* ---------- Pending retry across redirect reconnects (broker sign-in reloads the page) ---------- */
+  function savePendingRetry(run) {
+    try {
+      if (run && run.failed > 0 && run.payload && Array.isArray(run.targets) && !run.testMode) {
+        sessionStorage.setItem(K.PENDING_RETRY, JSON.stringify({ savedAt: Date.now(), run }));
+      } else {
+        sessionStorage.removeItem(K.PENDING_RETRY);
+      }
+    } catch { /* storage full or blocked */ }
+  }
+
+  function readPendingRetry() {
+    try {
+      const raw = sessionStorage.getItem(K.PENDING_RETRY);
+      if (!raw) return null;
+      const saved = JSON.parse(raw);
+      const run = saved && saved.run ? saved.run : null;
+      if (!run || !run.payload || !Array.isArray(run.targets)) {
+        sessionStorage.removeItem(K.PENDING_RETRY);
+        return null;
+      }
+      return saved;
+    } catch {
+      return null;
+    }
+  }
+
+  function clearPendingRetry() {
+    try { sessionStorage.removeItem(K.PENDING_RETRY); } catch { /* ignore */ }
+  }
+
+  /* Rebuild Delivery Progress and Retry Failed Only after a broker reconnect reload */
+  function restoreLastRun(run) {
+    if (!run || !run.payload || !Array.isArray(run.targets)) return false;
+    state.lastRun = run;
+    el.progressEmpty?.classList.add('hidden');
+    el.sendProgressCard?.classList.remove('hidden');
+    if (el.progressBadge) {
+      el.progressBadge.textContent = `${run.isRetry ? 'RETRY' : 'BATCH'} ${String(run.batchId || '').replace(/^gm_/, '').slice(0, 8).toUpperCase()}`;
+    }
+    if (el.sendLogList) {
+      el.sendLogList.innerHTML = '';
+      (run.results || []).forEach((r) => {
+        appendDeliveryLog(r.email, r.ok, r.detail, { label: run.testMode ? 'TEST' : '', attempt: r.attempt });
+      });
+    }
+    const done = (run.results || []).length;
+    const total = Math.max(Number(run.total) || 0, done);
+    setProgress(done, total);
+    updateProgressMeta(done, total, Number(run.failed) || 0);
+    refreshRunActions();
+    return true;
   }
 
   /* ---------- Reports (CSV / JSON) ---------- */
@@ -450,19 +609,26 @@
 
   /* ---------- Test send to self ---------- */
   function testSendToSelf() {
-    if (!state.oauthToken && !state.autoSenderUrl) {
-      el.senderSetupModal.classList.remove('hidden');
-      GM.showToast('Connect your Gmail first to send a test email.', 'info');
+    if (!hasGoogleSender() && !state.autoSenderUrl) {
+      if (state.oauthState === 'expired' && GM.showOAuthSessionExpired) GM.showOAuthSessionExpired();
+      else if (GM.openSenderModal) GM.openSenderModal('oauth');
+      GM.showToast(
+        state.oauthState === 'expired'
+          ? 'Your Gmail session expired. Reconnect to send a test email.'
+          : 'Connect your Gmail first to send a test email.',
+        'info'
+      );
       return;
     }
     let address = (el.testSendAddress?.value || '').trim();
-    if (!address && state.oauthToken && state.senderEmail && GM.isValidSyntax(state.senderEmail)) {
+    if (!address && hasGoogleSender() && state.senderEmail && GM.isValidSyntax(state.senderEmail)) {
       address = state.senderEmail;
     }
     address = normalizeEmail(address);
     if (!GM.isValidSyntax(address)) {
-      GM.showToast('Enter a valid test recipient address (e.g., your own email).', 'error');
-      el.testSendAddress?.focus();
+      if (GM.showWorkspaceView) GM.showWorkspaceView('preflight');
+      GM.showToast('Enter a valid test recipient address in Pre-Send Check (for example your own email) first.', 'error');
+      setTimeout(() => el.testSendAddress?.focus({ preventScroll: true }), 180);
       return;
     }
     state.testAddress = address;
@@ -501,9 +667,21 @@
     if (el.scheduledTimezone) el.scheduledTimezone.textContent = `ALL TIMES SHOWN IN ${tz.toUpperCase()}`;
     if (el.scheduledCount) el.scheduledCount.textContent = state.scheduled.length;
 
+    if (el.wsMetaScheduled) {
+      const jobs = state.scheduled;
+      const paused = jobs.filter((job) => job.paused).length;
+      el.wsMetaScheduled.classList.remove('is-ok', 'is-warn', 'is-err', 'is-off');
+      if (jobs.length === 0) {
+        el.wsMetaScheduled.textContent = '0';
+      } else {
+        el.wsMetaScheduled.textContent = `${jobs.length} JOB${jobs.length === 1 ? '' : 'S'}`;
+        el.wsMetaScheduled.classList.add(paused > 0 ? 'is-warn' : 'is-ok');
+      }
+    }
+
     if (state.scheduled.length === 0) {
       state.rescheduleId = null;
-      el.scheduledList.innerHTML = '<p class="muted text-xs">No scheduled emails yet. Pick a future date and time above to queue one.</p>';
+      el.scheduledList.innerHTML = '<p class="muted text-xs">No scheduled emails yet. Open Compose &amp; Preview, expand Send Options and pick a future date and time to queue one.</p>';
       return;
     }
 
@@ -572,10 +750,11 @@
     state.scheduled.push(job);
     GM.writeJsonStorage(K.SCHEDULED, state.scheduled);
     renderScheduledList();
-    if (el.scheduledCard && el.scheduledCard.tagName === 'DETAILS') el.scheduledCard.open = true;
+    /* Jump to the Scheduled Sends view so the new job and its controls are visible */
+    if (GM.showWorkspaceView) GM.showWorkspaceView('scheduled');
     el.scheduleDateTime.value = '';
     GM.showToast(`Scheduled “${job.subject}” for ${GM.formatScheduleDate(job.due)} (${localTimezoneLabel()}).`, 'success');
-    if (!state.oauthToken && !state.autoSenderUrl) {
+    if (!hasGoogleSender() && !state.autoSenderUrl) {
       GM.showToast('Reminder: connect your Gmail before the scheduled time so it can send automatically. Keep this browser tab open.', 'info');
     }
   }
@@ -634,7 +813,7 @@
     const dueJobs = state.scheduled.filter((job) => !job.paused && new Date(job.due).getTime() <= Date.now());
     if (dueJobs.length === 0) return;
 
-    if (!state.oauthToken && !state.autoSenderUrl) {
+    if (!hasGoogleSender() && !state.autoSenderUrl) {
       dueJobs.forEach((job) => {
         if (state.warnedScheduleIds.has(job.id)) return;
         state.warnedScheduleIds.add(job.id);
@@ -729,6 +908,7 @@
       });
     }
     el.testSendBtn?.addEventListener('click', testSendToSelf);
+    el.progressTestBtn?.addEventListener('click', testSendToSelf);
 
     /* Main send / specific send */
     el.sendBulkGmailBtn.addEventListener('click', () => {
@@ -738,7 +918,7 @@
         GM.showToast('No recipients available for this send mode (suppressed addresses are excluded).', 'error');
         return;
       }
-      if ((state.oauthToken || state.autoSenderUrl)) {
+      if ((hasGoogleSender() || state.autoSenderUrl)) {
         const extra = pf.tokenIssues ? `\n\nWarning: ${pf.tokenIssues} unknown/malformed token(s) will be removed or fall back to defaults.` : '';
         const nameNote = pf.missingNames ? `\n${pf.missingNames} recipient(s) have no name and will use “${GM.FALLBACK_NAME}”.` : '';
         const suppNote = pf.suppressed ? `\n${pf.suppressed} suppressed address(es) will be skipped.` : '';
@@ -794,5 +974,10 @@
     processScheduledQueue,
     downloadReportCsv,
     downloadReportJson,
+    updateProgressMeta,
+    readPendingRetry,
+    clearPendingRetry,
+    restoreLastRun,
+    refreshRunActions,
   });
 })();

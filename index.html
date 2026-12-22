@@ -23,7 +23,9 @@
   <link rel="stylesheet" href="css/templates.css" />
   <link rel="stylesheet" href="css/composer.css" />
   <link rel="stylesheet" href="css/checker.css" />
+  <link rel="stylesheet" href="css/workspace.css" />
   <link rel="stylesheet" href="css/manual.css" />
+  <link rel="stylesheet" href="css/connect.css" />
   <link rel="stylesheet" href="css/tutorial.css" />
   <link rel="stylesheet" href="css/responsive.css" />
 
@@ -216,982 +218,1055 @@
             <div class="sender-banner-copy">
               <span class="card-kicker mono">SENDER STATUS</span>
               <strong id="sender-banner-title">Connect Your Gmail to Auto-Send</strong>
-              <p id="sender-banner-desc" class="muted text-sm">Connect Google Sign-In (sends as the current user’s Gmail) or paste a standalone Gmail script URL.</p>
+              <p id="sender-banner-desc" class="muted text-sm">Sign in with Google or use a shared Gmail script. Open the setup guide for the exact steps.</p>
             </div>
-            <button type="button" id="banner-connect-btn" class="btn btn-primary btn-sm">CONNECT MY GMAIL</button>
+            <div class="sender-banner-actions">
+              <button type="button" id="banner-guide-btn" class="btn btn-ghost btn-sm">SETUP GUIDE</button>
+              <button type="button" id="banner-connect-btn" class="btn btn-primary btn-sm">CONNECT MY GMAIL</button>
+            </div>
           </div>
         </div>
 
-        <!-- ===================== 01 WORKBENCH: MESSAGE CREATOR + LIVE PREVIEW ===================== -->
-        <div class="group-head">
-          <span class="group-index mono">01</span>
-          <h3 class="group-title">Compose &amp; Preview</h3>
-          <span class="group-line" aria-hidden="true"></span>
-          <span class="group-note muted text-xs">Always open: write on the left, see the live email on the right</span>
-        </div>
+        <!-- ===================== SIDEBAR WORKSPACE ===================== -->
+        <div class="compose-workspace">
+          <nav class="workspace-nav" aria-label="Compose workspace">
+            <div class="ws-group">
+              <span class="ws-group-label mono">Workspace</span>
+              <button type="button" class="ws-item ws-item--ice active" data-view="compose" aria-current="page">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 14.5V17h2.5l9-9-2.5-2.5-9 9Z"/><path d="m11 6.8 2.2 2.2M12.8 5l1.4-1.4a1.4 1.4 0 0 1 2 2L14.8 7"/><path d="M3 4h5M3 7.5h2.5"/></svg>
+                <span class="ws-copy"><span class="ws-label">Compose &amp; Preview</span><span class="ws-sub">Message Creator + Live Preview</span></span>
+              </button>
+            </div>
 
-        <div class="compose-grid">
-          <!-- Left: composer (always expanded) -->
-          <div id="compose-editor-col" class="compose-editor">
-            <div id="composer-card" class="card composer-card" data-viewport="desktop">
-              <div class="panel-head panel-head--indigo">
-                <div class="panel-head-copy">
-                  <span class="panel-head-kicker mono">WYSIWYG EDITOR: DESKTOP / PHONE VIEW</span>
-                  <h3>Message Creator</h3>
-                </div>
-                <div class="panel-head-aside">
-                  <div class="seg-control" role="group" aria-label="Editor viewport">
-                    <button type="button" class="seg-btn active" data-set-viewport="desktop" aria-pressed="true">DESKTOP</button>
-                    <button type="button" class="seg-btn" data-set-viewport="phone" aria-pressed="false">PHONE</button>
-                  </div>
-                </div>
-              </div>
+            <div class="ws-group">
+              <span class="ws-group-label mono">Customize</span>
+              <button type="button" class="ws-item ws-item--blue" data-view="studio">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="6" height="6"/><rect x="11" y="3" width="6" height="6"/><rect x="3" y="11" width="6" height="6"/><rect x="11" y="11" width="6" height="6"/></svg>
+                <span class="ws-copy"><span class="ws-label">Design Studio</span><span class="ws-sub" id="ws-sub-studio">Launch Invitation</span></span>
+              </button>
+              <button type="button" class="ws-item ws-item--crimson" data-view="signatures">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 15c2.5 0 3-6 5-6s1.5 4 3 4 2-2 3.5-2 1.5 1 2.5 1"/><path d="M3 17h14"/><path d="M14.5 3.5 16 5 9.5 11.5 7.5 12l.5-2L14.5 3.5Z"/></svg>
+                <span class="ws-copy"><span class="ws-label">Custom Signatures</span><span class="ws-sub">Brand identity and sign-off</span></span>
+                <span id="ws-meta-signatures" class="ws-meta mono is-ok">ENABLED</span>
+              </button>
+              <button type="button" class="ws-item ws-item--green" data-view="brand">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="6" height="6"/><rect x="11" y="3" width="6" height="3"/><rect x="11" y="8.5" width="6" height="8.5"/><rect x="3" y="11" width="6" height="6"/></svg>
+                <span class="ws-copy"><span class="ws-label">Blocks &amp; Brand Kit</span><span class="ws-sub">Snippets, palette and footer</span></span>
+              </button>
+              <button type="button" class="ws-item ws-item--violet" data-view="tokens">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 4c-1.7 0-2.2 1.2-2.2 2.6 0 1.6-.7 2.4-1.8 3.4 1.1 1 1.8 1.8 1.8 3.4C4.8 14.8 5.3 16 7 16M13 4c1.7 0 2.2 1.2 2.2 2.6 0 1.6.7 2.4 1.8 3.4-1.1 1-1.8 1.8-1.8 3.4 0 1.4-.5 2.6-2.2 2.6"/><path d="m11.2 6-2.4 8"/></svg>
+                <span class="ws-copy"><span class="ws-label">Personalization &amp; Tokens</span><span class="ws-sub">Tokens, fallbacks and linter</span></span>
+                <span id="ws-meta-tokens" class="ws-meta mono">NO TOKENS</span>
+              </button>
+            </div>
 
-              <div class="composer-header-tools">
-                <button type="button" id="undo-btn" class="tb-btn" title="Undo (Ctrl+Z)">↶ UNDO</button>
-                <button type="button" id="redo-btn" class="tb-btn" title="Redo (Ctrl+Y)">↷ REDO</button>
-                <button type="button" id="export-draft-btn" class="tb-btn" title="Download editable draft (.json)">EXPORT DRAFT</button>
-                <button type="button" id="export-html-btn" class="tb-btn" title="Download standalone Gmail HTML (.html)">EXPORT HTML</button>
-                <button type="button" id="copy-gmail-btn" class="tb-btn tb-accent" title="Copy formatted email to paste straight into Gmail">COPY FOR GMAIL</button>
-                <label class="tb-btn tb-file-btn" title="Import saved draft (.json) or email design (.html)">
-                  IMPORT DRAFT/HTML
-                  <input type="file" id="import-design-input" accept=".json,.html,.htm" hidden />
-                </label>
-                <button type="button" id="inspect-html-btn" class="tb-btn" title="Inspect editor HTML, clean pasted Word or Docs bloat and audit alt text">INSPECT</button>
-                <label class="toggle-inline toggle-inline--caps" id="smart-compose-toggle-wrap" title="Toggle Smart Compose suggestions">
-                  <input type="checkbox" id="smart-compose-toggle" class="toggle" checked />
-                  <span>SMART COMPOSE</span>
-                </label>
-              </div>
+            <div class="ws-group">
+              <span class="ws-group-label mono">Deliver</span>
+              <button type="button" class="ws-item ws-item--teal" data-view="preflight">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2.5 16.5 5v4.8c0 3.8-2.6 6.6-6.5 7.7-3.9-1.1-6.5-3.9-6.5-7.7V5L10 2.5Z"/><path d="m6.8 10 2.2 2.2 4.2-4.4"/></svg>
+                <span class="ws-copy"><span class="ws-label">Pre-Send Check</span><span class="ws-sub">Audience and guardrails</span></span>
+                <span id="ws-meta-preflight" class="ws-meta mono is-ok">2 READY</span>
+              </button>
+              <button type="button" class="ws-item ws-item--amber" data-view="recipient">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="6.5" r="3"/><path d="M3.5 17c.6-3.2 3.2-5 6.5-5s5.9 1.8 6.5 5"/></svg>
+                <span class="ws-copy"><span class="ws-label">Send to Recipient</span><span class="ws-sub" id="ws-sub-recipient">alex.morgan@gmail.com</span></span>
+              </button>
+              <button type="button" class="ws-item ws-item--slate" data-view="scheduled">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10.5" r="6.5"/><path d="M10 6.8v4l2.6 1.7M7 2.8h6M10 2.8V4"/></svg>
+                <span class="ws-copy"><span class="ws-label">Scheduled Sends</span><span class="ws-sub">Pause, resume or reschedule</span></span>
+                <span id="ws-meta-scheduled" class="ws-meta mono">0</span>
+              </button>
+              <button type="button" class="ws-item ws-item--blue" data-view="progress">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 15V9M7.7 15V4M12.3 15v-7M17 15V6.5"/></svg>
+                <span class="ws-copy"><span class="ws-label">Delivery Progress</span><span class="ws-sub">Logs, retries and reports</span></span>
+                <span id="ws-meta-progress" class="ws-meta mono">IDLE</span>
+              </button>
+            </div>
+          </nav>
 
-              <div class="recipient-strip">
-                <span class="recipient-strip-label mono">TO</span>
-                <span id="recipient-to-label" class="recipient-strip-value">Valid emails (0)</span>
-                <button type="button" id="cc-bcc-toggle" class="link-btn">Cc / Bcc</button>
-              </div>
+          <div class="workspace-main">
+            <!-- VIEW: COMPOSE & PREVIEW (default, always the landing view) -->
+            <section class="workspace-view is-active" id="view-compose" data-view-panel="compose" aria-label="Compose and Preview">
+              <div class="compose-grid">
+                <!-- Left: composer -->
+                <div id="compose-editor-col" class="compose-editor">
+                  <div id="composer-card" class="card composer-card" data-viewport="desktop">
+                    <div class="panel-head panel-head--indigo">
+                      <div class="panel-head-copy">
+                        <span class="panel-head-kicker mono">WYSIWYG EDITOR: DESKTOP / PHONE VIEW</span>
+                        <h3>Message Creator</h3>
+                      </div>
+                      <div class="panel-head-aside">
+                        <div class="seg-control" role="group" aria-label="Editor viewport">
+                          <button type="button" class="seg-btn active" data-set-viewport="desktop" aria-pressed="true">DESKTOP</button>
+                          <button type="button" class="seg-btn" data-set-viewport="phone" aria-pressed="false">PHONE</button>
+                        </div>
+                      </div>
+                    </div>
 
-              <div id="cc-bcc-fields" class="cc-bcc-fields hidden">
-                <div class="field">
-                  <label for="cc-input">Cc</label>
-                  <input id="cc-input" class="input" type="text" placeholder="name@example.com, another@example.com" />
-                </div>
-                <div class="field">
-                  <label for="bcc-input">Bcc</label>
-                  <input id="bcc-input" class="input" type="text" placeholder="Hidden recipients (not shown to others)" />
-                </div>
-              </div>
+                    <div class="composer-header-tools">
+                      <button type="button" id="undo-btn" class="tb-btn" title="Undo (Ctrl+Z)">↶ UNDO</button>
+                      <button type="button" id="redo-btn" class="tb-btn" title="Redo (Ctrl+Y)">↷ REDO</button>
+                      <button type="button" id="export-draft-btn" class="tb-btn" title="Download editable draft (.json)">EXPORT DRAFT</button>
+                      <button type="button" id="export-html-btn" class="tb-btn" title="Download standalone Gmail HTML (.html)">EXPORT HTML</button>
+                      <button type="button" id="copy-gmail-btn" class="tb-btn tb-accent" title="Copy formatted email to paste straight into Gmail">COPY FOR GMAIL</button>
+                      <label class="tb-btn tb-file-btn" title="Import saved draft (.json) or email design (.html)">
+                        IMPORT DRAFT/HTML
+                        <input type="file" id="import-design-input" accept=".json,.html,.htm" hidden />
+                      </label>
+                      <button type="button" id="inspect-html-btn" class="tb-btn" title="Inspect editor HTML, clean pasted Word or Docs bloat and audit alt text">INSPECT</button>
+                      <label class="toggle-inline toggle-inline--caps" id="smart-compose-toggle-wrap" title="Toggle Smart Compose suggestions">
+                        <input type="checkbox" id="smart-compose-toggle" class="toggle" checked />
+                        <span>SMART COMPOSE</span>
+                      </label>
+                    </div>
 
-              <div class="field subject-field">
-                <label for="email-subject">Subject</label>
-                <input id="email-subject" class="input" type="text" placeholder="Enter email subject..." />
-              </div>
+                    <div class="recipient-strip">
+                      <span class="recipient-strip-label mono">TO</span>
+                      <span id="recipient-to-label" class="recipient-strip-value">Valid emails (0)</span>
+                      <button type="button" id="cc-bcc-toggle" class="link-btn">Cc / Bcc</button>
+                    </div>
 
-              <!-- Gmail-style formatting toolbar -->
-              <div id="wysiwyg-toolbar" class="wysiwyg-toolbar" role="toolbar" aria-label="Text formatting toolbar">
-                <div class="tb-group">
-                  <button type="button" class="tb-btn" data-cmd="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
-                  <button type="button" class="tb-btn" data-cmd="italic" title="Italic (Ctrl+I)"><em>I</em></button>
-                  <button type="button" class="tb-btn" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
-                  <button type="button" class="tb-btn" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
-                </div>
-
-                <div class="tb-group">
-                  <select id="tb-block-format" class="tb-select" title="Text size / heading" aria-label="Text style">
-                    <option value="P">Normal</option>
-                    <option value="H1">Title (H1)</option>
-                    <option value="H2">Heading (H2)</option>
-                    <option value="H3">Subheading (H3)</option>
-                  </select>
-                  <select id="tb-font-family" class="tb-select" title="Font family" aria-label="Font family">
-                    <option value="">Font...</option>
-                    <option value="Arial, Helvetica, sans-serif">Arial (Gmail Default)</option>
-                    <option value="'Exo 2', sans-serif">Exo 2 (G-Mailman UI)</option>
-                    <option value="'Chakra Petch', sans-serif">Chakra Petch (Display)</option>
-                    <option value="'Inter', sans-serif">Inter (Modern Clean)</option>
-                    <option value="'Montserrat', sans-serif">Montserrat (Bold Geometric)</option>
-                    <option value="'Segoe UI', sans-serif">Segoe UI</option>
-                    <option value="'Playfair Display', Georgia, serif">Playfair Display (Editorial)</option>
-                    <option value="'Lora', Georgia, serif">Lora (Classic Serif)</option>
-                    <option value="Georgia, serif">Georgia</option>
-                    <option value="'Times New Roman', serif">Times New Roman</option>
-                    <option value="Verdana, sans-serif">Verdana</option>
-                    <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
-                    <option value="'Fira Code', monospace">Fira Code (Monospace)</option>
-                    <option value="'Pacifico', cursive">Pacifico (Script / Cursive)</option>
-                  </select>
-                  <select id="tb-letter-style" class="tb-select" title="Letter &amp; case style" aria-label="Letter style">
-                    <option value="">Letter Style...</option>
-                    <option value="normal">Normal Case</option>
-                    <option value="uppercase-wide">UPPERCASE WIDE</option>
-                    <option value="uppercase-tight">UPPERCASE DISPLAY</option>
-                    <option value="small-caps">Small Caps</option>
-                    <option value="shadow">Elevated Drop Shadow</option>
-                  </select>
-                  <select id="tb-font-size" class="tb-select" title="Font size" aria-label="Font size">
-                    <option value="">Size...</option>
-                    <option value="2">Small</option>
-                    <option value="3">Normal</option>
-                    <option value="4">Large</option>
-                    <option value="5">X-Large</option>
-                    <option value="6">Huge</option>
-                    <option value="7">Massive</option>
-                  </select>
-                </div>
-
-                <div class="tb-group">
-                  <label class="tb-color-label" title="Text color">
-                    <span class="tb-color-glyph" aria-hidden="true">A</span>
-                    <input id="tb-text-color" type="color" value="#171717" class="tb-color" aria-label="Text color" />
-                  </label>
-                  <label class="tb-color-label" title="Highlight color">
-                    <span class="tb-color-glyph tb-color-glyph-hl" aria-hidden="true">A</span>
-                    <input id="tb-highlight-color" type="color" value="#ffe27a" class="tb-color" aria-label="Highlight color" />
-                  </label>
-                  <label class="tb-color-label" title="Email background color">
-                    <span class="tb-color-glyph tb-color-glyph-bg" aria-hidden="true">▧</span>
-                    <input id="tb-bg-color" type="color" value="#ffffff" class="tb-color" aria-label="Email background color" />
-                  </label>
-                  <button type="button" id="tb-clear-bg" class="tb-btn" title="Reset email background to white">CLR BG</button>
-                  <button type="button" id="tb-remove-format" class="tb-btn" title="Remove formatting">TX</button>
-                </div>
-
-                <div class="tb-group">
-                  <button type="button" class="tb-btn" data-cmd="justifyLeft" title="Align Left">Left</button>
-                  <button type="button" class="tb-btn" data-cmd="justifyCenter" title="Align Center">Center</button>
-                  <button type="button" class="tb-btn" data-cmd="justifyRight" title="Align Right">Right</button>
-                  <button type="button" class="tb-btn" data-cmd="insertUnorderedList" title="Bulleted list">List</button>
-                  <button type="button" class="tb-btn" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
-                </div>
-
-                <div class="tb-group">
-                  <button type="button" id="tb-link-btn" class="tb-btn tb-accent" title="Insert or edit hyperlink">LINK</button>
-                  <button type="button" id="tb-cta-btn" class="tb-btn tb-accent" title="Insert Form / RSVP Button">+ BUTTON</button>
-                  <button type="button" id="tb-img-btn" class="tb-btn tb-accent" title="Upload, paste, or link an image">+ IMAGE</button>
-                  <button type="button" id="tb-overlay-img-btn" class="tb-btn tb-accent" title="Place editable text directly above or over an image">+ TEXT OVER IMAGE</button>
-                  <button type="button" id="tb-drive-btn" class="tb-btn tb-accent" title="Insert a Google Drive file">+ DRIVE</button>
-                  <button type="button" id="tb-blocks-btn" class="tb-btn tb-accent" title="Insert a reusable content block">+ BLOCK</button>
-                  <button type="button" class="tb-btn" data-quick-block="divider" title="Insert horizontal divider">― DIVIDER</button>
-                  <button type="button" class="tb-btn" data-quick-block="spacer" title="Insert 24px spacer">↕ SPACER</button>
-                  <button type="button" id="tb-name-btn" class="tb-btn" title="Insert recipient name placeholder">{{name}}</button>
-                  <button type="button" id="tb-signature-btn" class="tb-btn" title="Insert saved signature">SIGNATURE</button>
-                </div>
-              </div>
-
-              <!-- Inline popover: Link -->
-              <div id="popover-link" class="editor-popover hidden">
-                <div class="popover-title">Insert Hyperlink</div>
-                <div class="field-row">
-                  <div class="field">
-                    <label for="link-text-input">Link Text</label>
-                    <input id="link-text-input" class="input" type="text" placeholder="e.g. Register here" />
-                  </div>
-                  <div class="field">
-                    <label for="link-url-input">URL</label>
-                    <input id="link-url-input" class="input" type="url" placeholder="https://example.com/register" />
-                  </div>
-                </div>
-                <div class="popover-actions">
-                  <button type="button" class="btn btn-outline btn-sm popover-close">CANCEL</button>
-                  <button type="button" id="confirm-link-btn" class="btn btn-primary btn-sm">INSERT LINK →</button>
-                </div>
-              </div>
-
-              <!-- Inline popover: CTA button -->
-              <div id="popover-button" class="editor-popover hidden">
-                <div class="popover-title">Insert Form / Action Button</div>
-                <div class="field-row">
-                  <div class="field">
-                    <label for="cta-label-input">Button Label</label>
-                    <input id="cta-label-input" class="input" type="text" placeholder="e.g. RSVP Now" />
-                  </div>
-                  <div class="field">
-                    <label for="cta-url-input">Form / Link URL</label>
-                    <input id="cta-url-input" class="input" type="url" placeholder="https://example.com/form" />
-                  </div>
-                </div>
-                <div class="field-row">
-                  <div class="field">
-                    <label for="cta-color-select">Button Color</label>
-                    <select id="cta-color-select" class="select-input">
-                      <option value="#CA3535">Primary Red (#CA3535)</option>
-                      <option value="#171717">Charcoal Black (#171717)</option>
-                      <option value="#2563EB">Royal Blue (#2563EB)</option>
-                      <option value="#16A34A">Emerald Green (#16A34A)</option>
-                      <option value="#A020F0">Neon Violet (#A020F0)</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label for="cta-align-select">Alignment</label>
-                    <select id="cta-align-select" class="select-input">
-                      <option value="center">Center</option>
-                      <option value="left">Left</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="popover-actions">
-                  <button type="button" class="btn btn-outline btn-sm popover-close">CANCEL</button>
-                  <button type="button" id="confirm-cta-btn" class="btn btn-primary btn-sm">INSERT BUTTON →</button>
-                </div>
-              </div>
-
-              <!-- Inline popover: Image -->
-              <div id="popover-image" class="editor-popover hidden">
-                <div class="popover-title">Insert Publication Image (or press Ctrl+V inside the editor)</div>
-                <div class="field-row">
-                  <div class="field">
-                    <label for="img-file-input">Upload Image from Computer</label>
-                    <input id="img-file-input" type="file" accept="image/*" />
-                  </div>
-                  <div class="field">
-                    <label for="img-url-input">Or Image URL / Google Drive File ID</label>
-                    <input id="img-url-input" class="input" type="text" placeholder="https://... or Drive File ID" />
-                  </div>
-                </div>
-                <div class="field">
-                  <label for="img-alt-input">Image Description (Alt Text)</label>
-                  <input id="img-alt-input" class="input" type="text" value="Publication material" />
-                </div>
-                <div class="field-row">
-                  <div class="field">
-                    <label for="img-size-select">Image Size</label>
-                    <select id="img-size-select" class="select-input">
-                      <option value="full">Full width</option>
-                      <option value="medium">Medium</option>
-                      <option value="small">Small</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label for="img-align-select">Alignment</label>
-                    <select id="img-align-select" class="select-input">
-                      <option value="center">Center</option>
-                      <option value="left">Left</option>
-                      <option value="right">Right</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="popover-actions">
-                  <button type="button" class="btn btn-outline btn-sm popover-close">CANCEL</button>
-                  <button type="button" id="confirm-img-btn" class="btn btn-primary btn-sm">INSERT IMAGE →</button>
-                </div>
-              </div>
-
-              <!-- Inline popover: Text over image -->
-              <div id="popover-overlay-image" class="editor-popover hidden">
-                <div class="popover-title">Place Text Above or Over an Image</div>
-                <div class="field-row">
-                  <div class="field">
-                    <label for="overlay-img-file">Upload Background Image</label>
-                    <input id="overlay-img-file" type="file" accept="image/*" />
-                  </div>
-                  <div class="field">
-                    <label for="overlay-img-url">Or Image URL / Google Drive File ID</label>
-                    <input id="overlay-img-url" class="input" type="text" placeholder="https://... or Drive File ID" />
-                  </div>
-                </div>
-                <div class="field-row">
-                  <div class="field">
-                    <label for="overlay-heading-input">Overlay Headline</label>
-                    <input id="overlay-heading-input" class="input" type="text" value="YOU'RE INVITED, {{name}}!" />
-                  </div>
-                  <div class="field">
-                    <label for="overlay-subtext-input">Overlay Subtext</label>
-                    <input id="overlay-subtext-input" class="input" type="text" value="Click directly on this text in the editor to customize." />
-                  </div>
-                </div>
-                <div class="field-row">
-                  <div class="field">
-                    <label for="overlay-text-color">Text Color</label>
-                    <input id="overlay-text-color" type="color" value="#ffffff" class="color-input" />
-                  </div>
-                  <div class="field">
-                    <label for="overlay-scrim-select">Dark Tint (Readability)</label>
-                    <select id="overlay-scrim-select" class="select-input">
-                      <option value="0.45">Medium Dark Tint (45%)</option>
-                      <option value="0.65">Strong Dark Tint (65%)</option>
-                      <option value="0.20">Light Tint (20%)</option>
-                      <option value="0">None (Full Brightness)</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="popover-actions">
-                  <button type="button" class="btn btn-outline btn-sm popover-close">CANCEL</button>
-                  <button type="button" id="confirm-overlay-img-btn" class="btn btn-primary btn-sm">INSERT BANNER →</button>
-                </div>
-              </div>
-
-              <!-- Inline popover: Google Drive -->
-              <div id="popover-drive" class="editor-popover hidden">
-                <div class="popover-title">Insert from Google Drive</div>
-                <div class="field">
-                  <label for="drive-url-input">Drive Share Link or File ID</label>
-                  <input id="drive-url-input" class="input" type="text" placeholder="https://drive.google.com/file/d/.../view or file ID" />
-                </div>
-                <div class="field-row">
-                  <div class="field">
-                    <label for="drive-title-input">Display Title</label>
-                    <input id="drive-title-input" class="input" type="text" placeholder="e.g. Event Banner" />
-                  </div>
-                  <div class="field">
-                    <label for="drive-mode-select">Insert As</label>
-                    <select id="drive-mode-select" class="select-input">
-                      <option value="auto">Auto-detect</option>
-                      <option value="image">Image preview</option>
-                      <option value="card">File card with button</option>
-                      <option value="link">Plain link</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="popover-actions">
-                  <button type="button" class="btn btn-outline btn-sm popover-close">CANCEL</button>
-                  <button type="button" id="confirm-drive-btn" class="btn btn-primary btn-sm">INSERT DRIVE FILE →</button>
-                </div>
-              </div>
-
-              <!-- Inline popover: Content blocks -->
-              <div id="popover-blocks" class="editor-popover hidden">
-                <div class="popover-title">Insert Content Block</div>
-                <div id="popover-block-grid" class="block-grid block-grid--compact"></div>
-                <div class="popover-actions">
-                  <button type="button" class="btn btn-outline btn-sm popover-close">CLOSE</button>
-                </div>
-              </div>
-
-              <!-- Editable email canvas with device stage -->
-              <div id="editor-canvas-wrap" class="editor-canvas-wrap" data-viewport="desktop">
-                <div class="editor-stage-bar mono" aria-hidden="true"><span class="device-dots"><i></i><i></i><i></i></span><span id="editor-device-label">EDITOR: DESKTOP PAPER 600PX</span></div>
-                <div class="editor-paper-wrap">
-                  <div id="rich-editor" class="rich-editor-canvas" contenteditable="true" spellcheck="true" data-placeholder="Start writing your email, or open Design Studio below to pick a themed template..." aria-label="Email message editor"></div>
-                </div>
-              </div>
-
-              <!-- Send options: Confidential Mode & Schedule Send -->
-              <details id="send-options-panel" class="send-options-panel">
-                <summary>
-                  <span class="send-options-title">Send Options</span>
-                  <span class="muted text-xs mono">CONFIDENTIAL MODE / SCHEDULE SEND</span>
-                </summary>
-                <div class="send-options-grid">
-                  <div class="send-option-block">
-                    <label class="toggle-inline">
-                      <input type="checkbox" id="confidential-toggle" class="toggle" />
-                      <span><strong>Confidential Mode</strong><br /><span class="muted text-xs">Adds an expiry notice and optional passcode reminder.</span></span>
-                    </label>
-                    <div id="confidential-options" class="confidential-options hidden">
+                    <div id="cc-bcc-fields" class="cc-bcc-fields hidden">
                       <div class="field">
-                        <label for="confidential-expiry">Expires after</label>
-                        <select id="confidential-expiry" class="select-input">
-                          <option value="1d">1 day</option>
-                          <option value="1w" selected>1 week</option>
-                          <option value="1m">1 month</option>
+                        <label for="cc-input">Cc</label>
+                        <input id="cc-input" class="input" type="text" placeholder="name@example.com, another@example.com" />
+                      </div>
+                      <div class="field">
+                        <label for="bcc-input">Bcc</label>
+                        <input id="bcc-input" class="input" type="text" placeholder="Hidden recipients (not shown to others)" />
+                      </div>
+                    </div>
+
+                    <div class="field subject-field">
+                      <label for="email-subject">Subject</label>
+                      <input id="email-subject" class="input" type="text" placeholder="Enter email subject..." />
+                    </div>
+
+                    <!-- Gmail-style formatting toolbar -->
+                    <div id="wysiwyg-toolbar" class="wysiwyg-toolbar" role="toolbar" aria-label="Text formatting toolbar">
+                      <div class="tb-group">
+                        <button type="button" class="tb-btn" data-cmd="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
+                        <button type="button" class="tb-btn" data-cmd="italic" title="Italic (Ctrl+I)"><em>I</em></button>
+                        <button type="button" class="tb-btn" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+                        <button type="button" class="tb-btn" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+                      </div>
+
+                      <div class="tb-group">
+                        <select id="tb-block-format" class="tb-select" title="Text size / heading" aria-label="Text style">
+                          <option value="P">Normal</option>
+                          <option value="H1">Title (H1)</option>
+                          <option value="H2">Heading (H2)</option>
+                          <option value="H3">Subheading (H3)</option>
+                        </select>
+                        <select id="tb-font-family" class="tb-select" title="Font family" aria-label="Font family">
+                          <option value="">Font...</option>
+                          <option value="Arial, Helvetica, sans-serif">Arial (Gmail Default)</option>
+                          <option value="'Exo 2', sans-serif">Exo 2 (G-Mailman UI)</option>
+                          <option value="'Chakra Petch', sans-serif">Chakra Petch (Display)</option>
+                          <option value="'Inter', sans-serif">Inter (Modern Clean)</option>
+                          <option value="'Montserrat', sans-serif">Montserrat (Bold Geometric)</option>
+                          <option value="'Segoe UI', sans-serif">Segoe UI</option>
+                          <option value="'Playfair Display', Georgia, serif">Playfair Display (Editorial)</option>
+                          <option value="'Lora', Georgia, serif">Lora (Classic Serif)</option>
+                          <option value="Georgia, serif">Georgia</option>
+                          <option value="'Times New Roman', serif">Times New Roman</option>
+                          <option value="Verdana, sans-serif">Verdana</option>
+                          <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+                          <option value="'Fira Code', monospace">Fira Code (Monospace)</option>
+                          <option value="'Pacifico', cursive">Pacifico (Script / Cursive)</option>
+                        </select>
+                        <select id="tb-letter-style" class="tb-select" title="Letter &amp; case style" aria-label="Letter style">
+                          <option value="">Letter Style...</option>
+                          <option value="normal">Normal Case</option>
+                          <option value="uppercase-wide">UPPERCASE WIDE</option>
+                          <option value="uppercase-tight">UPPERCASE DISPLAY</option>
+                          <option value="small-caps">Small Caps</option>
+                          <option value="shadow">Elevated Drop Shadow</option>
+                        </select>
+                        <select id="tb-font-size" class="tb-select" title="Font size" aria-label="Font size">
+                          <option value="">Size...</option>
+                          <option value="2">Small</option>
+                          <option value="3">Normal</option>
+                          <option value="4">Large</option>
+                          <option value="5">X-Large</option>
+                          <option value="6">Huge</option>
+                          <option value="7">Massive</option>
                         </select>
                       </div>
-                      <div class="field">
-                        <label for="confidential-passcode">Passcode reminder (optional)</label>
-                        <input id="confidential-passcode" class="input" type="text" placeholder="e.g. SEND2026" />
+
+                      <div class="tb-group">
+                        <label class="tb-color-label" title="Text color">
+                          <span class="tb-color-glyph" aria-hidden="true">A</span>
+                          <input id="tb-text-color" type="color" value="#171717" class="tb-color" aria-label="Text color" />
+                        </label>
+                        <label class="tb-color-label" title="Highlight color">
+                          <span class="tb-color-glyph tb-color-glyph-hl" aria-hidden="true">A</span>
+                          <input id="tb-highlight-color" type="color" value="#ffe27a" class="tb-color" aria-label="Highlight color" />
+                        </label>
+                        <label class="tb-color-label" title="Email background color">
+                          <span class="tb-color-glyph tb-color-glyph-bg" aria-hidden="true">▧</span>
+                          <input id="tb-bg-color" type="color" value="#ffffff" class="tb-color" aria-label="Email background color" />
+                        </label>
+                        <button type="button" id="tb-clear-bg" class="tb-btn" title="Reset email background to white">CLR BG</button>
+                        <button type="button" id="tb-remove-format" class="tb-btn" title="Remove formatting">TX</button>
+                      </div>
+
+                      <div class="tb-group">
+                        <button type="button" class="tb-btn" data-cmd="justifyLeft" title="Align Left">Left</button>
+                        <button type="button" class="tb-btn" data-cmd="justifyCenter" title="Align Center">Center</button>
+                        <button type="button" class="tb-btn" data-cmd="justifyRight" title="Align Right">Right</button>
+                        <button type="button" class="tb-btn" data-cmd="insertUnorderedList" title="Bulleted list">List</button>
+                        <button type="button" class="tb-btn" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+                      </div>
+
+                      <div class="tb-group">
+                        <button type="button" id="tb-link-btn" class="tb-btn tb-accent" title="Insert or edit hyperlink">LINK</button>
+                        <button type="button" id="tb-cta-btn" class="tb-btn tb-accent" title="Insert Form / RSVP Button">+ BUTTON</button>
+                        <button type="button" id="tb-img-btn" class="tb-btn tb-accent" title="Upload, paste, or link an image">+ IMAGE</button>
+                        <button type="button" id="tb-overlay-img-btn" class="tb-btn tb-accent" title="Place editable text directly above or over an image">+ TEXT OVER IMAGE</button>
+                        <button type="button" id="tb-drive-btn" class="tb-btn tb-accent" title="Insert a Google Drive file">+ DRIVE</button>
+                        <button type="button" id="tb-blocks-btn" class="tb-btn tb-accent" title="Insert a reusable content block">+ BLOCK</button>
+                        <button type="button" class="tb-btn" data-quick-block="divider" title="Insert horizontal divider">― DIVIDER</button>
+                        <button type="button" class="tb-btn" data-quick-block="spacer" title="Insert 24px spacer">↕ SPACER</button>
+                        <button type="button" id="tb-name-btn" class="tb-btn" title="Insert recipient name placeholder">{{name}}</button>
+                        <button type="button" id="tb-signature-btn" class="tb-btn" title="Insert saved signature">SIGNATURE</button>
                       </div>
                     </div>
-                  </div>
-                  <div id="schedule-controls" class="send-option-block">
-                    <label for="schedule-datetime"><strong>Schedule Send</strong></label>
-                    <p class="muted text-xs schedule-help">Pick a future date and time in your local timezone. Keep Gmail connected and this browser tab open when it is due.</p>
-                    <div class="schedule-row">
-                      <input id="schedule-datetime" type="datetime-local" class="select-input" />
-                      <button type="button" id="schedule-send-btn" class="btn btn-primary btn-sm">SCHEDULE SEND</button>
+
+                    <!-- Inline popover: Link -->
+                    <div id="popover-link" class="editor-popover hidden">
+                      <div class="popover-title">Insert Hyperlink</div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="link-text-input">Link Text</label>
+                          <input id="link-text-input" class="input" type="text" placeholder="e.g. Register here" />
+                        </div>
+                        <div class="field">
+                          <label for="link-url-input">URL</label>
+                          <input id="link-url-input" class="input" type="url" placeholder="https://example.com/register" />
+                        </div>
+                      </div>
+                      <div class="popover-actions">
+                        <button type="button" class="btn btn-outline btn-sm popover-close">CANCEL</button>
+                        <button type="button" id="confirm-link-btn" class="btn btn-primary btn-sm">INSERT LINK →</button>
+                      </div>
                     </div>
-                    <span id="schedule-timezone" class="muted text-xs mono schedule-tz">LOCAL TIME</span>
+
+                    <!-- Inline popover: CTA button -->
+                    <div id="popover-button" class="editor-popover hidden">
+                      <div class="popover-title">Insert Form / Action Button</div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="cta-label-input">Button Label</label>
+                          <input id="cta-label-input" class="input" type="text" placeholder="e.g. RSVP Now" />
+                        </div>
+                        <div class="field">
+                          <label for="cta-url-input">Form / Link URL</label>
+                          <input id="cta-url-input" class="input" type="url" placeholder="https://example.com/form" />
+                        </div>
+                      </div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="cta-color-select">Button Color</label>
+                          <select id="cta-color-select" class="select-input">
+                            <option value="#CA3535">Primary Red (#CA3535)</option>
+                            <option value="#171717">Charcoal Black (#171717)</option>
+                            <option value="#2563EB">Royal Blue (#2563EB)</option>
+                            <option value="#16A34A">Emerald Green (#16A34A)</option>
+                            <option value="#A020F0">Neon Violet (#A020F0)</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label for="cta-align-select">Alignment</label>
+                          <select id="cta-align-select" class="select-input">
+                            <option value="center">Center</option>
+                            <option value="left">Left</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="popover-actions">
+                        <button type="button" class="btn btn-outline btn-sm popover-close">CANCEL</button>
+                        <button type="button" id="confirm-cta-btn" class="btn btn-primary btn-sm">INSERT BUTTON →</button>
+                      </div>
+                    </div>
+
+                    <!-- Inline popover: Image -->
+                    <div id="popover-image" class="editor-popover hidden">
+                      <div class="popover-title">Insert Publication Image (or press Ctrl+V inside the editor)</div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="img-file-input">Upload Image from Computer</label>
+                          <input id="img-file-input" type="file" accept="image/*" />
+                        </div>
+                        <div class="field">
+                          <label for="img-url-input">Or Image URL / Google Drive File ID</label>
+                          <input id="img-url-input" class="input" type="text" placeholder="https://... or Drive File ID" />
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label for="img-alt-input">Image Description (Alt Text)</label>
+                        <input id="img-alt-input" class="input" type="text" value="Publication material" />
+                      </div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="img-size-select">Image Size</label>
+                          <select id="img-size-select" class="select-input">
+                            <option value="full">Full width</option>
+                            <option value="medium">Medium</option>
+                            <option value="small">Small</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label for="img-align-select">Alignment</label>
+                          <select id="img-align-select" class="select-input">
+                            <option value="center">Center</option>
+                            <option value="left">Left</option>
+                            <option value="right">Right</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="popover-actions">
+                        <button type="button" class="btn btn-outline btn-sm popover-close">CANCEL</button>
+                        <button type="button" id="confirm-img-btn" class="btn btn-primary btn-sm">INSERT IMAGE →</button>
+                      </div>
+                    </div>
+
+                    <!-- Inline popover: Text over image -->
+                    <div id="popover-overlay-image" class="editor-popover hidden">
+                      <div class="popover-title">Place Text Above or Over an Image</div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="overlay-img-file">Upload Background Image</label>
+                          <input id="overlay-img-file" type="file" accept="image/*" />
+                        </div>
+                        <div class="field">
+                          <label for="overlay-img-url">Or Image URL / Google Drive File ID</label>
+                          <input id="overlay-img-url" class="input" type="text" placeholder="https://... or Drive File ID" />
+                        </div>
+                      </div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="overlay-heading-input">Overlay Headline</label>
+                          <input id="overlay-heading-input" class="input" type="text" value="YOU'RE INVITED, {{name}}!" />
+                        </div>
+                        <div class="field">
+                          <label for="overlay-subtext-input">Overlay Subtext</label>
+                          <input id="overlay-subtext-input" class="input" type="text" value="Click directly on this text in the editor to customize." />
+                        </div>
+                      </div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="overlay-text-color">Text Color</label>
+                          <input id="overlay-text-color" type="color" value="#ffffff" class="color-input" />
+                        </div>
+                        <div class="field">
+                          <label for="overlay-scrim-select">Dark Tint (Readability)</label>
+                          <select id="overlay-scrim-select" class="select-input">
+                            <option value="0.45">Medium Dark Tint (45%)</option>
+                            <option value="0.65">Strong Dark Tint (65%)</option>
+                            <option value="0.20">Light Tint (20%)</option>
+                            <option value="0">None (Full Brightness)</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="popover-actions">
+                        <button type="button" class="btn btn-outline btn-sm popover-close">CANCEL</button>
+                        <button type="button" id="confirm-overlay-img-btn" class="btn btn-primary btn-sm">INSERT BANNER →</button>
+                      </div>
+                    </div>
+
+                    <!-- Inline popover: Google Drive -->
+                    <div id="popover-drive" class="editor-popover hidden">
+                      <div class="popover-title">Insert from Google Drive</div>
+                      <div class="field">
+                        <label for="drive-url-input">Drive Share Link or File ID</label>
+                        <input id="drive-url-input" class="input" type="text" placeholder="https://drive.google.com/file/d/.../view or file ID" />
+                      </div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="drive-title-input">Display Title</label>
+                          <input id="drive-title-input" class="input" type="text" placeholder="e.g. Event Banner" />
+                        </div>
+                        <div class="field">
+                          <label for="drive-mode-select">Insert As</label>
+                          <select id="drive-mode-select" class="select-input">
+                            <option value="auto">Auto-detect</option>
+                            <option value="image">Image preview</option>
+                            <option value="card">File card with button</option>
+                            <option value="link">Plain link</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="popover-actions">
+                        <button type="button" class="btn btn-outline btn-sm popover-close">CANCEL</button>
+                        <button type="button" id="confirm-drive-btn" class="btn btn-primary btn-sm">INSERT DRIVE FILE →</button>
+                      </div>
+                    </div>
+
+                    <!-- Inline popover: Content blocks -->
+                    <div id="popover-blocks" class="editor-popover hidden">
+                      <div class="popover-title">Insert Content Block</div>
+                      <div id="popover-block-grid" class="block-grid block-grid--compact"></div>
+                      <div class="popover-actions">
+                        <button type="button" class="btn btn-outline btn-sm popover-close">CLOSE</button>
+                      </div>
+                    </div>
+
+                    <!-- Editable email canvas with device stage -->
+                    <div id="editor-canvas-wrap" class="editor-canvas-wrap" data-viewport="desktop">
+                      <div class="editor-stage-bar mono" aria-hidden="true"><span class="device-dots"><i></i><i></i><i></i></span><span id="editor-device-label">EDITOR: DESKTOP PAPER 600PX</span></div>
+                      <div class="editor-paper-wrap">
+                        <div id="rich-editor" class="rich-editor-canvas" contenteditable="true" spellcheck="true" data-placeholder="Start writing your email, or open Design Studio to pick a themed template..." aria-label="Email message editor"></div>
+                      </div>
+                    </div>
+
+                    <!-- Send options: Confidential Mode & Schedule Send -->
+                    <details id="send-options-panel" class="send-options-panel">
+                      <summary>
+                        <span class="send-options-title">Send Options</span>
+                        <span class="muted text-xs mono">CONFIDENTIAL MODE / SCHEDULE SEND</span>
+                      </summary>
+                      <div class="send-options-grid">
+                        <div class="send-option-block">
+                          <label class="toggle-inline">
+                            <input type="checkbox" id="confidential-toggle" class="toggle" />
+                            <span><strong>Confidential Mode</strong><br /><span class="muted text-xs">Adds an expiry notice and optional passcode reminder.</span></span>
+                          </label>
+                          <div id="confidential-options" class="confidential-options hidden">
+                            <div class="field">
+                              <label for="confidential-expiry">Expires after</label>
+                              <select id="confidential-expiry" class="select-input">
+                                <option value="1d">1 day</option>
+                                <option value="1w" selected>1 week</option>
+                                <option value="1m">1 month</option>
+                              </select>
+                            </div>
+                            <div class="field">
+                              <label for="confidential-passcode">Passcode reminder (optional)</label>
+                              <input id="confidential-passcode" class="input" type="text" placeholder="e.g. SEND2026" />
+                            </div>
+                          </div>
+                        </div>
+                        <div id="schedule-controls" class="send-option-block">
+                          <label for="schedule-datetime"><strong>Schedule Send</strong></label>
+                          <p class="muted text-xs schedule-help">Pick a future date and time in your local timezone. Keep Gmail connected and this browser tab open when it is due.</p>
+                          <div class="schedule-row">
+                            <input id="schedule-datetime" type="datetime-local" class="select-input" />
+                            <button type="button" id="schedule-send-btn" class="btn btn-primary btn-sm">SCHEDULE SEND</button>
+                          </div>
+                          <span id="schedule-timezone" class="muted text-xs mono schedule-tz">LOCAL TIME</span>
+                        </div>
+                      </div>
+                    </details>
+
+                    <!-- Composer footer: discard draft (bottom-right) -->
+                    <div class="composer-foot">
+                      <span class="muted text-xs">Drafts live only in this tab until exported or saved as a template.</span>
+                      <button type="button" id="discard-draft-btn" class="btn btn-danger-ghost btn-sm" title="Permanently discard this draft (it is not moved to Trash)"><svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5.5h14M8 5.5V3.8h4v1.7M5.2 5.5l.8 10.2h8l.8-10.2M8.3 8.5v4.6M11.7 8.5v4.6"/></svg> DISCARD DRAFT</button>
+                    </div>
                   </div>
                 </div>
-              </details>
 
-              <!-- Composer footer: discard draft (bottom-right) -->
-              <div class="composer-foot">
-                <span class="muted text-xs">Drafts live only in this tab until exported or saved as a template.</span>
-                <button type="button" id="discard-draft-btn" class="btn btn-danger-ghost btn-sm" title="Permanently discard this draft (it is not moved to Trash)"><svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5.5h14M8 5.5V3.8h4v1.7M5.2 5.5l.8 10.2h8l.8-10.2M8.3 8.5v4.6M11.7 8.5v4.6"/></svg> DISCARD DRAFT</button>
+                <!-- Right: live preview (always beside the editor) -->
+                <div class="compose-preview">
+                  <div id="preview-card" class="card preview-card" data-device="desktop">
+                    <div class="panel-head panel-head--emerald">
+                      <div class="panel-head-copy">
+                        <span class="panel-head-kicker mono">LIVE RENDER: CLIENT SIMULATION</span>
+                        <h3>Live Email Preview</h3>
+                        <p class="muted text-xs">Previewing for: <strong id="preview-recipient-label">Friend</strong></p>
+                      </div>
+                      <div class="panel-head-aside">
+                        <button type="button" id="preview-expand-btn" class="btn btn-outline btn-sm" title="Open a large desktop reading pane">EXPAND</button>
+                      </div>
+                    </div>
+
+                    <div class="preview-toolbar">
+                      <div class="pv-group">
+                        <span class="pv-label mono">VIEW</span>
+                        <div class="seg-control" role="group" aria-label="Preview viewport">
+                          <button type="button" class="seg-btn active" data-set-viewport="desktop" aria-pressed="true">DESKTOP</button>
+                          <button type="button" class="seg-btn" data-set-viewport="phone" aria-pressed="false">PHONE</button>
+                        </div>
+                      </div>
+                      <div class="pv-group">
+                        <span class="pv-label mono">TOKENS</span>
+                        <div class="seg-control" role="group" aria-label="Token preview mode">
+                          <button type="button" class="seg-btn active" data-preview-raw="0" aria-pressed="true">RESOLVED</button>
+                          <button type="button" class="seg-btn" data-preview-raw="1" aria-pressed="false">RAW</button>
+                        </div>
+                      </div>
+                      <div class="pv-group">
+                        <span class="pv-label mono">CLIENT</span>
+                        <div class="seg-control" role="group" aria-label="Wrapper color mode">
+                          <button type="button" class="seg-btn active" data-preview-client="light" aria-pressed="true">LIGHT</button>
+                          <button type="button" class="seg-btn" data-preview-client="dark" aria-pressed="false">DARK</button>
+                        </div>
+                      </div>
+                      <div class="pv-group pv-group--recipient">
+                        <label class="pv-label mono" for="preview-recipient-select">SAMPLE RECIPIENT</label>
+                        <select id="preview-recipient-select" class="select-input select-sm select-auto" aria-label="Preview recipient"></select>
+                      </div>
+                    </div>
+
+                    <div id="preview-mode-note" class="preview-mode-note mono">Resolved preview / Light wrapper / Desktop 600px</div>
+                    <div id="preview-badges" class="preview-badges"></div>
+                    <div class="preview-meta">
+                      <div class="preview-subject-line"><span class="muted mono">SUBJECT</span> <strong id="preview-subject-text"></strong></div>
+                      <div id="preview-cc-line" class="preview-cc-line hidden"></div>
+                      <div id="preview-bcc-line" class="preview-bcc-line hidden"></div>
+                    </div>
+
+                    <div id="preview-stage" class="preview-stage" data-device="desktop">
+                      <div class="device-frame">
+                        <div class="device-bar">
+                          <span class="device-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                          <span id="preview-device-label" class="device-label mono">Gmail Desktop (600px reading pane)</span>
+                        </div>
+                        <div class="preview-frame-wrap">
+                          <iframe id="email-preview-frame" title="Email HTML preview. Links and buttons open in a new tab." sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Quick actions that jump to the other sidebar views -->
+                    <div class="preview-quick">
+                      <span class="pv-label mono">QUICK ACTIONS AND LINKS</span>
+                      <div class="quick-links">
+                        <button type="button" id="preview-edit-btn" class="quick-link">EDIT MESSAGE ↑</button>
+                        <button type="button" id="preview-test-btn" class="quick-link">TEST SEND TO SELF</button>
+                        <button type="button" class="quick-link" data-switch-view="studio">DESIGN STUDIO</button>
+                        <button type="button" class="quick-link" data-switch-view="signatures">SIGNATURES</button>
+                        <button type="button" class="quick-link" data-switch-view="tokens">TOKENS</button>
+                        <button type="button" class="quick-link" data-switch-view="preflight">PRE-SEND CHECK</button>
+                      </div>
+                      <p class="muted text-xs quick-note">Buttons and links inside the preview are clickable and open in a new tab, so you can test every call to action before sending.</p>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
+            </section>
+
+            <!-- VIEW: DESIGN STUDIO -->
+            <section class="workspace-view" id="view-studio" data-view-panel="studio" aria-label="Design Studio" hidden>
+              <div id="studio-card" class="card studio-card">
+                <div class="panel-head panel-head--ice">
+                  <div class="panel-head-copy">
+                    <span class="panel-head-kicker mono">CREATIVE CONTROL ROOM</span>
+                    <h3>Design Studio</h3>
+                    <p class="muted text-xs">Layouts, themed templates and your saved templates with theme metadata.</p>
+                  </div>
+                  <div class="panel-head-aside">
+                    <span class="tag tag--info">5 LAYOUTS / 20 TEMPLATES</span>
+                    <span id="studio-summary" class="head-summary mono">NO TEMPLATE SELECTED</span>
+                    <button type="button" class="quick-link" data-switch-view="compose" data-focus-editor="1">EDIT IN MESSAGE CREATOR ↑</button>
+                  </div>
+                </div>
+
+                <div id="studio-edit-bar" class="studio-edit-bar hidden">
+                  <span class="studio-edit-copy"><strong id="studio-edit-label">Template loaded.</strong> <span class="muted text-xs">Your message is ready in Compose &amp; Preview.</span></span>
+                  <button type="button" class="btn btn-primary btn-sm" data-switch-view="compose" data-focus-editor="1">EDIT IN MESSAGE CREATOR →</button>
+                </div>
+
+                <div class="studio-section">
+                  <div class="sub-head sub-head--cyan">
+                    <h4>Layouts</h4>
+                    <span class="muted text-xs">Structural starting points. Applying one replaces the current message.</span>
+                  </div>
+                  <div id="layout-choices" class="layout-choices" role="group" aria-label="Layout presets">
+                    <button type="button" class="layout-choice" data-layout="hero">
+                      <span class="layout-icon" aria-hidden="true">▣</span>
+                      <span class="layout-name">Hero Banner</span>
+                      <span class="layout-desc">Big banner, centered headline and CTA</span>
+                    </button>
+                    <button type="button" class="layout-choice" data-layout="twoCol">
+                      <span class="layout-icon" aria-hidden="true">▥</span>
+                      <span class="layout-name">Two-Column Updates</span>
+                      <span class="layout-desc">Greeting plus side-by-side story cards</span>
+                    </button>
+                    <button type="button" class="layout-choice" data-layout="sidebar">
+                      <span class="layout-icon" aria-hidden="true">▤</span>
+                      <span class="layout-name">Story + Sidebar</span>
+                      <span class="layout-desc">Long-form story beside quick links</span>
+                    </button>
+                    <button type="button" class="layout-choice" data-layout="minimal">
+                      <span class="layout-icon" aria-hidden="true">▭</span>
+                      <span class="layout-name">Minimal Note</span>
+                      <span class="layout-desc">Clean, left-aligned personal note</span>
+                    </button>
+                    <button type="button" class="layout-choice" data-layout="digest">
+                      <span class="layout-icon" aria-hidden="true">☰</span>
+                      <span class="layout-name">Digest List</span>
+                      <span class="layout-desc">Stacked updates with dividers and a CTA</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="studio-section">
+                  <div class="sub-head sub-head--rose">
+                    <h4>Templates</h4>
+                    <div class="studio-head-actions">
+                      <button type="button" id="save-template-btn" class="btn btn-outline btn-sm">SAVE CURRENT AS TEMPLATE</button>
+                      <button type="button" id="reset-sample-btn" class="btn btn-ghost btn-sm">RESET SAMPLE</button>
+                    </div>
+                  </div>
+
+                  <div class="template-toolbar">
+                    <div class="template-filters" role="group" aria-label="Filter templates by category">
+                      <button type="button" class="template-filter active" data-filter="all" aria-pressed="true">ALL <span class="tf-count">0</span></button>
+                      <button type="button" class="template-filter" data-filter="holidays" aria-pressed="false">HOLIDAYS <span class="tf-count">0</span></button>
+                      <button type="button" class="template-filter" data-filter="seasons" aria-pressed="false">SEASONS <span class="tf-count">0</span></button>
+                      <button type="button" class="template-filter" data-filter="business" aria-pressed="false">BUSINESS <span class="tf-count">0</span></button>
+                      <button type="button" class="template-filter" data-filter="saved" aria-pressed="false">SAVED <span class="tf-count">0</span></button>
+                    </div>
+                    <div class="theme-mode" role="group" aria-label="Template style mode">
+                      <span class="theme-mode-label mono">ON CLICK</span>
+                      <button type="button" class="theme-mode-btn active" data-theme-mode="full" aria-pressed="true" title="Load the full themed email HTML, palette and subject">FULL HOLIDAY EMAIL</button>
+                      <button type="button" class="theme-mode-btn" data-theme-mode="card" aria-pressed="false" title="Keep the themed card visual only and load a neutral email palette">CARD THEME ONLY</button>
+                    </div>
+                  </div>
+
+                  <div id="template-cards" class="template-cards" role="radiogroup" aria-label="Themed templates"></div>
+                  <p id="template-empty" class="muted text-xs template-empty hidden"></p>
+
+                  <div id="custom-template-block" class="custom-template-block">
+                    <div class="sub-head sub-head--violet">
+                      <h4>My Saved Templates</h4>
+                      <span class="muted text-xs">Stored in this browser with their theme metadata</span>
+                    </div>
+                    <div id="custom-template-list" class="custom-template-list"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW: CUSTOM SIGNATURES -->
+            <section class="workspace-view" id="view-signatures" data-view-panel="signatures" aria-label="Custom Signatures" hidden>
+              <div id="signature-panel" class="card card--signature">
+                <div class="panel-head panel-head--crimson">
+                  <div class="panel-head-copy">
+                    <span class="panel-head-kicker mono">BRAND IDENTITY</span>
+                    <span class="panel-head-title-row">
+                      <h3>Custom Signatures</h3>
+                      <span id="signature-status-pill" class="sig-status-pill enabled">
+                        <span class="sig-status-dot"></span>
+                        <span id="signature-status-text">Enabled</span>
+                      </span>
+                    </span>
+                    <span id="signature-summary-hint" class="muted text-xs">Auto-appended to the bottom of every email</span>
+                  </div>
+                  <div class="panel-head-aside">
+                    <button type="button" class="quick-link" data-switch-view="compose" data-focus-editor="1">EDIT IN MESSAGE CREATOR ↑</button>
+                  </div>
+                </div>
+                <div class="view-body">
+                  <div class="signature-grid">
+                    <div class="signature-form">
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="sig-name">Full Name</label>
+                          <input id="sig-name" class="input" type="text" placeholder="Alex Morgan" />
+                        </div>
+                        <div class="field">
+                          <label for="sig-role">Role / Position</label>
+                          <input id="sig-role" class="input" type="text" placeholder="Communications Lead" />
+                        </div>
+                      </div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="sig-org">Organization</label>
+                          <input id="sig-org" class="input" type="text" placeholder="Northstar Studio" />
+                        </div>
+                        <div class="field">
+                          <label for="sig-email">Email</label>
+                          <input id="sig-email" class="input" type="email" placeholder="hello@yourdomain.com" />
+                        </div>
+                      </div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="sig-phone">Phone</label>
+                          <input id="sig-phone" class="input" type="text" placeholder="+1 555 010 0199" />
+                        </div>
+                        <div class="field">
+                          <label for="sig-accent">Accent Color</label>
+                          <input id="sig-accent" type="color" value="#CA3535" class="color-input" />
+                        </div>
+                      </div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="sig-link-label">Link Label</label>
+                          <input id="sig-link-label" class="input" type="text" placeholder="Visit our website" />
+                        </div>
+                        <div class="field">
+                          <label for="sig-link-url">Link URL</label>
+                          <input id="sig-link-url" class="input" type="url" placeholder="https://example.com" />
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label for="sig-logo-url">Logo URL or Google Drive File ID</label>
+                        <div class="sig-logo-input-row">
+                          <input id="sig-logo-url" class="input" type="text" placeholder="https://... or Drive File ID" />
+                          <button type="button" id="sig-logo-browse-btn" class="btn btn-outline btn-sm">UPLOAD IMAGE / GIF</button>
+                        </div>
+                        <div id="sig-logo-dropzone" class="sig-logo-dropzone" role="button" tabindex="0" aria-label="Drag and drop logo image or GIF">
+                          <span class="sig-dropzone-title">Drag and drop logo image or animated GIF here, or <u>click to browse</u></span>
+                          <span class="sig-dropzone-sub muted text-xs">Supports PNG, JPG, WEBP, and animated GIF</span>
+                          <input type="file" id="sig-logo-file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
+                        </div>
+                      </div>
+                      <div id="signature-toggle-banner" class="signature-toggle-banner is-enabled">
+                        <label class="toggle-inline">
+                          <input type="checkbox" id="append-signature-toggle" class="toggle" checked />
+                          <span>Automatically append this signature to every email</span>
+                        </label>
+                        <span id="signature-toggle-state-label" class="sig-toggle-state-label mono">ENABLED: ACTIVE ON ALL EMAILS</span>
+                      </div>
+                      <div class="signature-actions">
+                        <div class="signature-buttons">
+                          <button type="button" id="insert-signature-btn" class="btn btn-outline btn-sm">INSERT AT BOTTOM / CURSOR</button>
+                          <button type="button" id="save-signature-btn" class="btn btn-primary btn-sm">SAVE SIGNATURE</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="signature-preview-wrap">
+                      <div class="sig-editor-header">
+                        <span class="muted text-xs">Interactive Signature Editor: edit text directly and click images to resize</span>
+                        <div class="sig-mini-toolbar" role="toolbar" aria-label="Signature formatting">
+                          <button type="button" class="sig-mini-btn" data-sig-cmd="bold" title="Bold"><strong>B</strong></button>
+                          <button type="button" class="sig-mini-btn" data-sig-cmd="italic" title="Italic"><em>I</em></button>
+                          <button type="button" class="sig-mini-btn" data-sig-cmd="underline" title="Underline"><u>U</u></button>
+                          <input type="color" id="sig-editor-color" class="sig-mini-color" value="#171717" title="Text Color" />
+                          <button type="button" id="sig-reset-editor-btn" class="sig-mini-btn sig-mini-reset" title="Rebuild signature from form fields">RESET FROM FORM</button>
+                        </div>
+                      </div>
+                      <div id="signature-preview" class="signature-preview signature-rich-editor" contenteditable="true" spellcheck="true" aria-label="Editable custom signature"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW: BLOCKS & BRAND KIT -->
+            <section class="workspace-view" id="view-brand" data-view-panel="brand" aria-label="Blocks and Brand Kit" hidden>
+              <div id="brand-panel" class="card card--brand">
+                <div class="panel-head panel-head--green">
+                  <div class="panel-head-copy">
+                    <span class="panel-head-kicker mono">REUSABLE CONTENT AND BRAND PALETTE</span>
+                    <span class="panel-head-title-row">
+                      <h3>Blocks &amp; Brand Kit</h3>
+                      <span id="brand-status" class="tag tag--ok mono">BRAND KIT</span>
+                    </span>
+                    <span class="muted text-xs">Insert modular snippets, or save brand colors, font, logo and footer for every email.</span>
+                  </div>
+                  <div class="panel-head-aside">
+                    <button type="button" class="quick-link" data-switch-view="compose" data-focus-editor="1">EDIT IN MESSAGE CREATOR ↑</button>
+                  </div>
+                </div>
+                <div class="view-body">
+                  <div class="brand-grid">
+                    <div class="brand-col">
+                      <div class="sub-head sub-head--teal">
+                        <h4>Content Blocks</h4>
+                        <span class="muted text-xs">Click to insert at the editor caret</span>
+                      </div>
+                      <div id="block-grid" class="block-grid"></div>
+                    </div>
+                    <div class="brand-col">
+                      <div class="sub-head sub-head--green">
+                        <h4>Brand Kit</h4>
+                        <span class="muted text-xs">Saved locally in this browser</span>
+                      </div>
+                      <div class="field-row brand-colors">
+                        <div class="field"><label for="bk-accent">Accent</label><input id="bk-accent" type="color" class="color-input" value="#CA3535" /></div>
+                        <div class="field"><label for="bk-bg">Email background</label><input id="bk-bg" type="color" class="color-input" value="#ffffff" /></div>
+                        <div class="field"><label for="bk-ink">Text color</label><input id="bk-ink" type="color" class="color-input" value="#171717" /></div>
+                        <div class="field"><label for="bk-muted">Muted text</label><input id="bk-muted" type="color" class="color-input" value="#525252" /></div>
+                      </div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="bk-font">Default font</label>
+                          <select id="bk-font" class="select-input">
+                            <option value="Arial, Helvetica, sans-serif">Arial (Gmail default)</option>
+                            <option value="Georgia, 'Times New Roman', serif">Georgia</option>
+                            <option value="Verdana, sans-serif">Verdana</option>
+                            <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+                            <option value="'Times New Roman', serif">Times New Roman</option>
+                            <option value="'Segoe UI', sans-serif">Segoe UI</option>
+                            <option value="'Exo 2', sans-serif">Exo 2</option>
+                            <option value="'Inter', sans-serif">Inter</option>
+                            <option value="'Montserrat', sans-serif">Montserrat</option>
+                            <option value="'Lora', Georgia, serif">Lora</option>
+                            <option value="'Fira Code', monospace">Fira Code</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label for="bk-sender-name">Sender name</label>
+                          <input id="bk-sender-name" class="input" type="text" placeholder="G-Mailman" />
+                        </div>
+                      </div>
+                      <div class="field-row">
+                        <div class="field">
+                          <label for="bk-logo-url">Logo URL / Drive ID</label>
+                          <input id="bk-logo-url" class="input" type="text" placeholder="https://... or Drive file ID" />
+                        </div>
+                        <div class="field">
+                          <label for="bk-unsub-email">Unsubscribe email</label>
+                          <input id="bk-unsub-email" class="input" type="email" placeholder="unsubscribe@example.com" />
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label for="bk-footer-text">Default footer text</label>
+                        <input id="bk-footer-text" class="input" type="text" placeholder="You are receiving this email because..." />
+                      </div>
+                      <div class="brand-toggle-row">
+                        <label class="toggle-inline">
+                          <input type="checkbox" id="bk-append-footer" class="toggle" />
+                          <span>Automatically append brand footer and unsubscribe link (<code>{{unsubscribe_url}}</code>) to every email</span>
+                        </label>
+                      </div>
+                      <div class="brand-actions">
+                        <button type="button" id="bk-save-btn" class="btn btn-primary btn-sm">SAVE BRAND KIT</button>
+                        <button type="button" id="bk-apply-btn" class="btn btn-outline btn-sm">APPLY PALETTE TO EMAIL</button>
+                        <button type="button" id="bk-contrast-btn" class="btn btn-outline btn-sm">CHECK CONTRAST</button>
+                        <button type="button" id="bk-reset-btn" class="btn btn-ghost btn-sm">RESET</button>
+                      </div>
+                      <div id="contrast-results" class="contrast-results"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW: PERSONALIZATION & TOKENS -->
+            <section class="workspace-view" id="view-tokens" data-view-panel="tokens" aria-label="Personalization and Tokens" hidden>
+              <div id="tokens-panel" class="card card--tokens">
+                <div class="panel-head panel-head--violet">
+                  <div class="panel-head-copy">
+                    <span class="panel-head-kicker mono">EXTENSIBLE TOKENS, FALLBACKS AND LINTER</span>
+                    <span class="panel-head-title-row">
+                      <h3>Personalization &amp; Tokens</h3>
+                      <span class="tag tag--vio mono">{{name}}</span>
+                    </span>
+                    <span class="muted text-xs">Insert built-in tokens, or define custom tokens mapped to campaign values and recipient fields.</span>
+                  </div>
+                  <div class="panel-head-aside">
+                    <span id="tokens-summary" class="head-summary mono">NO TOKENS</span>
+                    <button type="button" class="quick-link" data-switch-view="compose" data-focus-editor="1">EDIT IN MESSAGE CREATOR ↑</button>
+                  </div>
+                </div>
+                <div class="view-body">
+                  <div class="tokens-grid">
+                    <div>
+                      <div class="sub-head sub-head--violet">
+                        <h4>Built-in Tokens</h4>
+                        <span class="muted text-xs">Click a chip to insert it, hover for details</span>
+                      </div>
+                      <div id="tokens-builtin" class="tokens-builtin"></div>
+                      <div class="subject-toggle-row">
+                        <label class="toggle-inline">
+                          <input type="checkbox" id="subject-tokens-toggle" class="toggle" />
+                          <span>Allow tokens in the <strong>Subject line</strong> <span class="muted text-xs">(off by default, subjects are sent exactly as typed)</span></span>
+                        </label>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="sub-head sub-head--violet">
+                        <h4>Custom Tokens</h4>
+                        <button type="button" id="add-token-btn" class="btn btn-outline btn-sm">+ ADD TOKEN</button>
+                      </div>
+                      <div id="token-rows" class="token-rows"></div>
+                      <p class="muted text-xs token-syntax-hint">Fallback syntax: <code>{{company | default:"your team"}}</code>. Unknown or malformed tokens are flagged by the linter and can be replaced with fallbacks in one click.</p>
+                    </div>
+                  </div>
+                  <div class="tokens-footer">
+                    <span id="tokens-lint" class="tokens-lint mono">LINTER: No personalization tokens used yet</span>
+                    <button type="button" id="fix-tokens-btn" class="btn btn-outline btn-sm" disabled>REPLACE MISSING WITH FALLBACK</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW: PRE-SEND CHECK -->
+            <section class="workspace-view" id="view-preflight" data-view-panel="preflight" aria-label="Pre-Send Check" hidden>
+              <div id="preflight-card" class="card">
+                <div class="panel-head panel-head--teal">
+                  <div class="panel-head-copy">
+                    <span class="panel-head-kicker mono">AUDIENCE AND DELIVERY GUARDRAILS</span>
+                    <span class="panel-head-title-row">
+                      <h3>Pre-Send Check</h3>
+                      <span class="tag tag--info">PREFLIGHT</span>
+                    </span>
+                    <span class="muted text-xs">Live summary before you send. Suppressed addresses are excluded from every delivery mode.</span>
+                  </div>
+                  <div class="panel-head-aside">
+                    <span id="pf-summary" class="head-summary mono">2 TO SEND / READY</span>
+                  </div>
+                </div>
+                <div class="view-body">
+                  <div class="pf-grid">
+                    <div class="pf-tile pf-tile--audience">
+                      <span class="pf-label mono">AUDIENCE</span>
+                      <strong id="pf-audience" class="pf-value pf-value--sm">VALID (@GMAIL &amp; OTHER DOMAINS)</strong>
+                    </div>
+                    <div class="pf-tile pf-tile--send">
+                      <span class="pf-label mono">TO SEND</span>
+                      <strong id="pf-to-send" class="pf-value">0</strong>
+                    </div>
+                    <div class="pf-tile pf-tile--excluded">
+                      <span class="pf-label mono">EXCLUDED (INVALID)</span>
+                      <strong id="pf-excluded" class="pf-value">0</strong>
+                    </div>
+                    <div class="pf-tile pf-tile--suppressed">
+                      <span class="pf-label mono">SUPPRESSED</span>
+                      <strong id="pf-suppressed" class="pf-value">0</strong>
+                    </div>
+                    <div class="pf-tile pf-tile--names">
+                      <span class="pf-label mono">MISSING NAMES (USES “FRIEND”)</span>
+                      <strong id="pf-missing-names" class="pf-value">0</strong>
+                    </div>
+                    <div class="pf-tile pf-tile--tokens">
+                      <span class="pf-label mono">TOKEN LINT</span>
+                      <strong id="pf-token-warn" class="pf-value pf-value--sm">0</strong>
+                    </div>
+                    <div class="pf-tile pf-tile--alt">
+                      <span class="pf-label mono">IMAGES NEEDING ALT</span>
+                      <strong id="pf-alt-warn" class="pf-value">0</strong>
+                    </div>
+                  </div>
+
+                  <div class="pf-controls">
+                    <div class="pf-throttle">
+                      <div class="field">
+                        <label for="throttle-delay">Delay between emails (ms)</label>
+                        <input id="throttle-delay" class="input" type="number" min="0" max="15000" step="100" value="600" />
+                      </div>
+                      <div class="field">
+                        <label for="throttle-domain-cap">Per-domain cap / minute</label>
+                        <input id="throttle-domain-cap" class="input" type="number" min="1" max="500" step="1" value="20" />
+                      </div>
+                      <div class="field">
+                        <label for="throttle-retries">Retries with backoff</label>
+                        <input id="throttle-retries" class="input" type="number" min="0" max="5" step="1" value="2" />
+                      </div>
+                    </div>
+                    <div class="pf-test">
+                      <div class="field">
+                        <label for="test-send-address">Test send address</label>
+                        <input id="test-send-address" class="input" type="email" placeholder="you@example.com" />
+                      </div>
+                      <button type="button" id="test-send-btn" class="btn btn-outline">TEST SEND TO SELF</button>
+                    </div>
+                  </div>
+
+                  <details class="pf-suppression">
+                    <summary>
+                      <span class="mono">SUPPRESSION LIST</span>
+                      <span id="suppression-count" class="tab-count tab-count--static">0</span>
+                      <span class="muted text-xs">Unsubscribed contacts excluded from all sends</span>
+                    </summary>
+                    <div class="supp-row">
+                      <input id="suppression-input" class="input" type="email" placeholder="unsubscribed@example.com" aria-label="Email to suppress" />
+                      <button type="button" id="add-suppression-btn" class="btn btn-outline btn-sm">ADD TO SUPPRESSION LIST</button>
+                    </div>
+                    <div id="suppression-list" class="supp-list"></div>
+                  </details>
+
+                  <p class="pf-note muted text-xs">Bulk sends run sequentially with per-domain throttling, retry with backoff and a unique batch ID for idempotent Apps Script retries. Test sends never include Cc or Bcc and never mark recipients as Sent.</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW: SEND TO RECIPIENT -->
+            <section class="workspace-view" id="view-recipient" data-view-panel="recipient" aria-label="Send to Recipient" hidden>
+              <div id="stepper-card" class="card stepper-card">
+                <div class="panel-head panel-head--amber">
+                  <div class="panel-head-copy">
+                    <span class="panel-head-kicker mono">SINGLE TARGET</span>
+                    <span class="panel-head-title-row">
+                      <h3>Send to a Specific Selected Recipient</h3>
+                      <span class="tag tag--warn">ONE RECIPIENT</span>
+                    </span>
+                    <span class="muted text-xs">Sends the full template with every token, including <code>{{name}}</code>, resolved for the chosen email.</span>
+                  </div>
+                  <div class="panel-head-aside">
+                    <span id="stepper-summary" class="head-summary mono">ALEX.MORGAN@GMAIL.COM</span>
+                  </div>
+                </div>
+                <div class="view-body">
+                  <div class="stepper-controls stepper-controls--body">
+                    <select id="specific-recipient-select" class="select-input select-auto" aria-label="Select specific recipient"></select>
+                    <button type="button" id="send-specific-btn" class="btn btn-primary">SEND TO SPECIFIC EMAIL →</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW: SCHEDULED SENDS -->
+            <section class="workspace-view" id="view-scheduled" data-view-panel="scheduled" aria-label="Scheduled Sends" hidden>
+              <div id="scheduled-card" class="card scheduled-card">
+                <div class="panel-head panel-head--slate">
+                  <div class="panel-head-copy">
+                    <span class="panel-head-kicker mono">QUEUE: PAUSE, RESUME, RESCHEDULE</span>
+                    <span class="panel-head-title-row">
+                      <h3>Scheduled Sends</h3>
+                      <span id="scheduled-count" class="tab-count tab-count--static">0</span>
+                    </span>
+                    <span class="muted text-xs">Emails are queued in your browser. Keep this tab open and Gmail connected when they are due.</span>
+                  </div>
+                  <div class="panel-head-aside">
+                    <span id="scheduled-timezone" class="head-summary mono">LOCAL TIME</span>
+                  </div>
+                </div>
+                <div class="view-body">
+                  <div id="scheduled-list" class="scheduled-list"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW: DELIVERY PROGRESS -->
+            <section class="workspace-view" id="view-progress" data-view-panel="progress" aria-label="Delivery Progress" hidden>
+              <div id="progress-empty" class="card progress-empty">
+                <div class="panel-head panel-head--blue">
+                  <div class="panel-head-copy">
+                    <span class="panel-head-kicker mono">DISPATCH LOG, RETRIES AND REPORTS</span>
+                    <h3>Delivery Progress</h3>
+                    <p class="muted text-xs">Live send progress, per-recipient results, failed-only retry and downloadable reports appear here.</p>
+                  </div>
+                  <div class="panel-head-aside">
+                    <button type="button" id="progress-test-btn" class="btn btn-outline btn-sm">TEST SEND TO SELF</button>
+                  </div>
+                </div>
+                <div class="view-body">
+                  <p class="muted text-sm">Nothing has been sent in this tab yet. Run a test send, send to one recipient, or use Send All Now at the top of this page.</p>
+                </div>
+              </div>
+
+              <div id="send-progress-card" class="card hidden">
+                <div class="panel-head panel-head--blue">
+                  <div class="panel-head-copy">
+                    <span class="panel-head-kicker mono">DISPATCH LOG</span>
+                    <h3>Automatic Delivery Progress</h3>
+                    <p class="muted text-xs">Only successfully delivered addresses are marked Sent. Batch IDs keep retries traceable.</p>
+                  </div>
+                  <div class="progress-head-actions">
+                    <span id="progress-badge" class="tag tag--info mono">BATCH</span>
+                    <span id="send-progress-text" class="progress-counter mono">[ 0 / 0 ]</span>
+                  </div>
+                </div>
+                <div class="view-body">
+                  <div class="progress-bar-track"><div id="send-progress-bar" class="progress-bar-fill" style="width: 0%"></div></div>
+                  <div class="progress-actions">
+                    <button type="button" id="retry-failed-btn" class="btn btn-warning btn-sm hidden">RETRY FAILED ONLY</button>
+                    <button type="button" id="download-report-csv-btn" class="btn btn-outline btn-sm">DOWNLOAD REPORT (CSV)</button>
+                    <button type="button" id="download-report-json-btn" class="btn btn-outline btn-sm">DOWNLOAD REPORT (JSON)</button>
+                  </div>
+                  <ul id="send-log-list" class="log-list"></ul>
+                </div>
+              </div>
+            </section>
           </div>
-
-          <!-- Right: live preview (always visible) -->
-          <div class="compose-preview">
-            <div id="preview-card" class="card preview-card" data-device="desktop">
-              <div class="panel-head panel-head--emerald">
-                <div class="panel-head-copy">
-                  <span class="panel-head-kicker mono">LIVE RENDER: CLIENT SIMULATION</span>
-                  <h3>Live Email Preview</h3>
-                  <p class="muted text-xs">Previewing for: <strong id="preview-recipient-label">Friend</strong></p>
-                </div>
-                <div class="panel-head-aside">
-                  <button type="button" id="preview-expand-btn" class="btn btn-outline btn-sm" title="Open a large desktop reading pane">EXPAND</button>
-                </div>
-              </div>
-
-              <div class="preview-toolbar">
-                <div class="pv-group">
-                  <span class="pv-label mono">VIEW</span>
-                  <div class="seg-control" role="group" aria-label="Preview viewport">
-                    <button type="button" class="seg-btn active" data-set-viewport="desktop" aria-pressed="true">DESKTOP</button>
-                    <button type="button" class="seg-btn" data-set-viewport="phone" aria-pressed="false">PHONE</button>
-                  </div>
-                </div>
-                <div class="pv-group">
-                  <span class="pv-label mono">TOKENS</span>
-                  <div class="seg-control" role="group" aria-label="Token preview mode">
-                    <button type="button" class="seg-btn active" data-preview-raw="0" aria-pressed="true">RESOLVED</button>
-                    <button type="button" class="seg-btn" data-preview-raw="1" aria-pressed="false">RAW</button>
-                  </div>
-                </div>
-                <div class="pv-group">
-                  <span class="pv-label mono">CLIENT</span>
-                  <div class="seg-control" role="group" aria-label="Wrapper color mode">
-                    <button type="button" class="seg-btn active" data-preview-client="light" aria-pressed="true">LIGHT</button>
-                    <button type="button" class="seg-btn" data-preview-client="dark" aria-pressed="false">DARK</button>
-                  </div>
-                </div>
-                <div class="pv-group pv-group--recipient">
-                  <label class="pv-label mono" for="preview-recipient-select">SAMPLE RECIPIENT</label>
-                  <select id="preview-recipient-select" class="select-input select-sm select-auto" aria-label="Preview recipient"></select>
-                </div>
-              </div>
-
-              <div id="preview-mode-note" class="preview-mode-note mono">Resolved preview / Light wrapper / Desktop 600px</div>
-              <div id="preview-badges" class="preview-badges"></div>
-              <div class="preview-meta">
-                <div class="preview-subject-line"><span class="muted mono">SUBJECT</span> <strong id="preview-subject-text"></strong></div>
-                <div id="preview-cc-line" class="preview-cc-line hidden"></div>
-                <div id="preview-bcc-line" class="preview-bcc-line hidden"></div>
-              </div>
-
-              <div id="preview-stage" class="preview-stage" data-device="desktop">
-                <div class="device-frame">
-                  <div class="device-bar">
-                    <span class="device-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                    <span id="preview-device-label" class="device-label mono">Gmail Desktop (600px reading pane)</span>
-                  </div>
-                  <div class="preview-frame-wrap">
-                    <iframe id="email-preview-frame" title="Email HTML preview. Links and buttons open in a new tab." sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Quick actions and links that are always accessible from the live preview -->
-              <div class="preview-quick">
-                <span class="pv-label mono">QUICK ACTIONS AND LINKS</span>
-                <div class="quick-links">
-                  <button type="button" id="preview-edit-btn" class="quick-link">EDIT MESSAGE ↑</button>
-                  <button type="button" id="preview-test-btn" class="quick-link">TEST SEND TO SELF</button>
-                  <button type="button" class="quick-link" data-open-section="#studio-card">DESIGN STUDIO</button>
-                  <button type="button" class="quick-link" data-open-section="#signature-panel">SIGNATURES</button>
-                  <button type="button" class="quick-link" data-open-section="#tokens-panel">TOKENS</button>
-                  <button type="button" class="quick-link" data-open-section="#preflight-card">PRE-SEND CHECK</button>
-                </div>
-                <p class="muted text-xs quick-note">Buttons and links inside the preview are clickable and open in a new tab, so you can test every call to action before sending.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ===================== 02 CUSTOMIZE (collapsed accordions) ===================== -->
-        <div class="group-head">
-          <span class="group-index mono">02</span>
-          <h3 class="group-title">Customize Your Email</h3>
-          <span class="group-line" aria-hidden="true"></span>
-          <span class="group-note muted text-xs">Collapsed to keep this page tidy. Open only what you need.</span>
-        </div>
-
-        <div class="accordion-stack">
-          <!-- Design Studio -->
-          <details id="studio-card" class="card card--collapsible studio-card">
-            <summary class="panel-head panel-head--ice panel-head--summary">
-              <span class="panel-head-copy">
-                <span class="panel-head-kicker mono">CREATIVE CONTROL ROOM</span>
-                <span class="panel-head-title-row">
-                  <h3>Design Studio</h3>
-                  <span class="tag tag--info">5 LAYOUTS / 20 TEMPLATES</span>
-                </span>
-                <span class="muted text-xs">Layouts, themed templates and your saved templates with theme metadata.</span>
-              </span>
-              <span class="panel-head-aside">
-                <span id="studio-summary" class="head-summary mono">NO TEMPLATE SELECTED</span>
-                <span class="collapse-hint" aria-hidden="true"></span>
-              </span>
-            </summary>
-            <div class="card-collapsible-body">
-              <div class="studio-section">
-                <div class="sub-head sub-head--cyan">
-                  <h4>Layouts</h4>
-                  <span class="muted text-xs">Structural starting points. Applying one replaces the current message.</span>
-                </div>
-                <div id="layout-choices" class="layout-choices" role="group" aria-label="Layout presets">
-                  <button type="button" class="layout-choice" data-layout="hero">
-                    <span class="layout-icon" aria-hidden="true">▣</span>
-                    <span class="layout-name">Hero Banner</span>
-                    <span class="layout-desc">Big banner, centered headline and CTA</span>
-                  </button>
-                  <button type="button" class="layout-choice" data-layout="twoCol">
-                    <span class="layout-icon" aria-hidden="true">▥</span>
-                    <span class="layout-name">Two-Column Updates</span>
-                    <span class="layout-desc">Greeting plus side-by-side story cards</span>
-                  </button>
-                  <button type="button" class="layout-choice" data-layout="sidebar">
-                    <span class="layout-icon" aria-hidden="true">▤</span>
-                    <span class="layout-name">Story + Sidebar</span>
-                    <span class="layout-desc">Long-form story beside quick links</span>
-                  </button>
-                  <button type="button" class="layout-choice" data-layout="minimal">
-                    <span class="layout-icon" aria-hidden="true">▭</span>
-                    <span class="layout-name">Minimal Note</span>
-                    <span class="layout-desc">Clean, left-aligned personal note</span>
-                  </button>
-                  <button type="button" class="layout-choice" data-layout="digest">
-                    <span class="layout-icon" aria-hidden="true">☰</span>
-                    <span class="layout-name">Digest List</span>
-                    <span class="layout-desc">Stacked updates with dividers and a CTA</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="studio-section">
-                <div class="sub-head sub-head--rose">
-                  <h4>Templates</h4>
-                  <div class="studio-head-actions">
-                    <button type="button" id="save-template-btn" class="btn btn-outline btn-sm">SAVE CURRENT AS TEMPLATE</button>
-                    <button type="button" id="reset-sample-btn" class="btn btn-ghost btn-sm">RESET SAMPLE</button>
-                  </div>
-                </div>
-
-                <div class="template-toolbar">
-                  <div class="template-filters" role="group" aria-label="Filter templates by category">
-                    <button type="button" class="template-filter active" data-filter="all" aria-pressed="true">ALL <span class="tf-count">0</span></button>
-                    <button type="button" class="template-filter" data-filter="holidays" aria-pressed="false">HOLIDAYS <span class="tf-count">0</span></button>
-                    <button type="button" class="template-filter" data-filter="seasons" aria-pressed="false">SEASONS <span class="tf-count">0</span></button>
-                    <button type="button" class="template-filter" data-filter="business" aria-pressed="false">BUSINESS <span class="tf-count">0</span></button>
-                    <button type="button" class="template-filter" data-filter="saved" aria-pressed="false">SAVED <span class="tf-count">0</span></button>
-                  </div>
-                  <div class="theme-mode" role="group" aria-label="Template style mode">
-                    <span class="theme-mode-label mono">ON CLICK</span>
-                    <button type="button" class="theme-mode-btn active" data-theme-mode="full" aria-pressed="true" title="Load the full themed email HTML, palette and subject">FULL HOLIDAY EMAIL</button>
-                    <button type="button" class="theme-mode-btn" data-theme-mode="card" aria-pressed="false" title="Keep the themed card visual only and load a neutral email palette">CARD THEME ONLY</button>
-                  </div>
-                </div>
-
-                <div id="template-cards" class="template-cards" role="radiogroup" aria-label="Themed templates"></div>
-                <p id="template-empty" class="muted text-xs template-empty hidden"></p>
-
-                <div id="custom-template-block" class="custom-template-block">
-                  <div class="sub-head sub-head--violet">
-                    <h4>My Saved Templates</h4>
-                    <span class="muted text-xs">Stored in this browser with their theme metadata</span>
-                  </div>
-                  <div id="custom-template-list" class="custom-template-list"></div>
-                </div>
-              </div>
-            </div>
-          </details>
-
-          <!-- Custom Signatures -->
-          <details id="signature-panel" class="card card--collapsible card--signature">
-            <summary class="panel-head panel-head--crimson panel-head--summary">
-              <span class="panel-head-copy">
-                <span class="panel-head-kicker mono">BRAND IDENTITY</span>
-                <span class="panel-head-title-row">
-                  <h3>Custom Signatures</h3>
-                  <span id="signature-status-pill" class="sig-status-pill enabled">
-                    <span class="sig-status-dot"></span>
-                    <span id="signature-status-text">Enabled</span>
-                  </span>
-                </span>
-                <span id="signature-summary-hint" class="muted text-xs">Auto-appended to the bottom of every email</span>
-              </span>
-              <span class="panel-head-aside"><span class="collapse-hint" aria-hidden="true"></span></span>
-            </summary>
-            <div class="card-collapsible-body">
-              <div class="signature-grid">
-                <div class="signature-form">
-                  <div class="field-row">
-                    <div class="field">
-                      <label for="sig-name">Full Name</label>
-                      <input id="sig-name" class="input" type="text" placeholder="Alex Morgan" />
-                    </div>
-                    <div class="field">
-                      <label for="sig-role">Role / Position</label>
-                      <input id="sig-role" class="input" type="text" placeholder="Communications Lead" />
-                    </div>
-                  </div>
-                  <div class="field-row">
-                    <div class="field">
-                      <label for="sig-org">Organization</label>
-                      <input id="sig-org" class="input" type="text" placeholder="Northstar Studio" />
-                    </div>
-                    <div class="field">
-                      <label for="sig-email">Email</label>
-                      <input id="sig-email" class="input" type="email" placeholder="hello@yourdomain.com" />
-                    </div>
-                  </div>
-                  <div class="field-row">
-                    <div class="field">
-                      <label for="sig-phone">Phone</label>
-                      <input id="sig-phone" class="input" type="text" placeholder="+1 555 010 0199" />
-                    </div>
-                    <div class="field">
-                      <label for="sig-accent">Accent Color</label>
-                      <input id="sig-accent" type="color" value="#CA3535" class="color-input" />
-                    </div>
-                  </div>
-                  <div class="field-row">
-                    <div class="field">
-                      <label for="sig-link-label">Link Label</label>
-                      <input id="sig-link-label" class="input" type="text" placeholder="Visit our website" />
-                    </div>
-                    <div class="field">
-                      <label for="sig-link-url">Link URL</label>
-                      <input id="sig-link-url" class="input" type="url" placeholder="https://example.com" />
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label for="sig-logo-url">Logo URL or Google Drive File ID</label>
-                    <div class="sig-logo-input-row">
-                      <input id="sig-logo-url" class="input" type="text" placeholder="https://... or Drive File ID" />
-                      <button type="button" id="sig-logo-browse-btn" class="btn btn-outline btn-sm">UPLOAD IMAGE / GIF</button>
-                    </div>
-                    <div id="sig-logo-dropzone" class="sig-logo-dropzone" role="button" tabindex="0" aria-label="Drag and drop logo image or GIF">
-                      <span class="sig-dropzone-title">Drag and drop logo image or animated GIF here, or <u>click to browse</u></span>
-                      <span class="sig-dropzone-sub muted text-xs">Supports PNG, JPG, WEBP, and animated GIF</span>
-                      <input type="file" id="sig-logo-file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
-                    </div>
-                  </div>
-                  <div id="signature-toggle-banner" class="signature-toggle-banner is-enabled">
-                    <label class="toggle-inline">
-                      <input type="checkbox" id="append-signature-toggle" class="toggle" checked />
-                      <span>Automatically append this signature to every email</span>
-                    </label>
-                    <span id="signature-toggle-state-label" class="sig-toggle-state-label mono">ENABLED: ACTIVE ON ALL EMAILS</span>
-                  </div>
-                  <div class="signature-actions">
-                    <div class="signature-buttons">
-                      <button type="button" id="insert-signature-btn" class="btn btn-outline btn-sm">INSERT AT BOTTOM / CURSOR</button>
-                      <button type="button" id="save-signature-btn" class="btn btn-primary btn-sm">SAVE SIGNATURE</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="signature-preview-wrap">
-                  <div class="sig-editor-header">
-                    <span class="muted text-xs">Interactive Signature Editor: edit text directly and click images to resize</span>
-                    <div class="sig-mini-toolbar" role="toolbar" aria-label="Signature formatting">
-                      <button type="button" class="sig-mini-btn" data-sig-cmd="bold" title="Bold"><strong>B</strong></button>
-                      <button type="button" class="sig-mini-btn" data-sig-cmd="italic" title="Italic"><em>I</em></button>
-                      <button type="button" class="sig-mini-btn" data-sig-cmd="underline" title="Underline"><u>U</u></button>
-                      <input type="color" id="sig-editor-color" class="sig-mini-color" value="#171717" title="Text Color" />
-                      <button type="button" id="sig-reset-editor-btn" class="sig-mini-btn sig-mini-reset" title="Rebuild signature from form fields">RESET FROM FORM</button>
-                    </div>
-                  </div>
-                  <div id="signature-preview" class="signature-preview signature-rich-editor" contenteditable="true" spellcheck="true" aria-label="Editable custom signature"></div>
-                </div>
-              </div>
-            </div>
-          </details>
-
-          <!-- Blocks & Brand Kit -->
-          <details id="brand-panel" class="card card--collapsible card--brand">
-            <summary class="panel-head panel-head--green panel-head--summary">
-              <span class="panel-head-copy">
-                <span class="panel-head-kicker mono">REUSABLE CONTENT AND BRAND PALETTE</span>
-                <span class="panel-head-title-row">
-                  <h3>Blocks &amp; Brand Kit</h3>
-                  <span id="brand-status" class="tag tag--ok mono">BRAND KIT</span>
-                </span>
-                <span class="muted text-xs">Insert modular snippets, or save brand colors, font, logo and footer for every email.</span>
-              </span>
-              <span class="panel-head-aside"><span class="collapse-hint" aria-hidden="true"></span></span>
-            </summary>
-            <div class="card-collapsible-body">
-              <div class="brand-grid">
-                <div class="brand-col">
-                  <div class="sub-head sub-head--teal">
-                    <h4>Content Blocks</h4>
-                    <span class="muted text-xs">Click to insert at the editor caret</span>
-                  </div>
-                  <div id="block-grid" class="block-grid"></div>
-                </div>
-                <div class="brand-col">
-                  <div class="sub-head sub-head--green">
-                    <h4>Brand Kit</h4>
-                    <span class="muted text-xs">Saved locally in this browser</span>
-                  </div>
-                  <div class="field-row brand-colors">
-                    <div class="field"><label for="bk-accent">Accent</label><input id="bk-accent" type="color" class="color-input" value="#CA3535" /></div>
-                    <div class="field"><label for="bk-bg">Email background</label><input id="bk-bg" type="color" class="color-input" value="#ffffff" /></div>
-                    <div class="field"><label for="bk-ink">Text color</label><input id="bk-ink" type="color" class="color-input" value="#171717" /></div>
-                    <div class="field"><label for="bk-muted">Muted text</label><input id="bk-muted" type="color" class="color-input" value="#525252" /></div>
-                  </div>
-                  <div class="field-row">
-                    <div class="field">
-                      <label for="bk-font">Default font</label>
-                      <select id="bk-font" class="select-input">
-                        <option value="Arial, Helvetica, sans-serif">Arial (Gmail default)</option>
-                        <option value="Georgia, 'Times New Roman', serif">Georgia</option>
-                        <option value="Verdana, sans-serif">Verdana</option>
-                        <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
-                        <option value="'Times New Roman', serif">Times New Roman</option>
-                        <option value="'Segoe UI', sans-serif">Segoe UI</option>
-                        <option value="'Exo 2', sans-serif">Exo 2</option>
-                        <option value="'Inter', sans-serif">Inter</option>
-                        <option value="'Montserrat', sans-serif">Montserrat</option>
-                        <option value="'Lora', Georgia, serif">Lora</option>
-                        <option value="'Fira Code', monospace">Fira Code</option>
-                      </select>
-                    </div>
-                    <div class="field">
-                      <label for="bk-sender-name">Sender name</label>
-                      <input id="bk-sender-name" class="input" type="text" placeholder="G-Mailman" />
-                    </div>
-                  </div>
-                  <div class="field-row">
-                    <div class="field">
-                      <label for="bk-logo-url">Logo URL / Drive ID</label>
-                      <input id="bk-logo-url" class="input" type="text" placeholder="https://... or Drive file ID" />
-                    </div>
-                    <div class="field">
-                      <label for="bk-unsub-email">Unsubscribe email</label>
-                      <input id="bk-unsub-email" class="input" type="email" placeholder="unsubscribe@example.com" />
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label for="bk-footer-text">Default footer text</label>
-                    <input id="bk-footer-text" class="input" type="text" placeholder="You are receiving this email because..." />
-                  </div>
-                  <div class="brand-toggle-row">
-                    <label class="toggle-inline">
-                      <input type="checkbox" id="bk-append-footer" class="toggle" />
-                      <span>Automatically append brand footer and unsubscribe link (<code>{{unsubscribe_url}}</code>) to every email</span>
-                    </label>
-                  </div>
-                  <div class="brand-actions">
-                    <button type="button" id="bk-save-btn" class="btn btn-primary btn-sm">SAVE BRAND KIT</button>
-                    <button type="button" id="bk-apply-btn" class="btn btn-outline btn-sm">APPLY PALETTE TO EMAIL</button>
-                    <button type="button" id="bk-contrast-btn" class="btn btn-outline btn-sm">CHECK CONTRAST</button>
-                    <button type="button" id="bk-reset-btn" class="btn btn-ghost btn-sm">RESET</button>
-                  </div>
-                  <div id="contrast-results" class="contrast-results"></div>
-                </div>
-              </div>
-            </div>
-          </details>
-
-          <!-- Personalization & Tokens -->
-          <details id="tokens-panel" class="card card--collapsible card--tokens">
-            <summary class="panel-head panel-head--violet panel-head--summary">
-              <span class="panel-head-copy">
-                <span class="panel-head-kicker mono">EXTENSIBLE TOKENS, FALLBACKS AND LINTER</span>
-                <span class="panel-head-title-row">
-                  <h3>Personalization &amp; Tokens</h3>
-                  <span class="tag tag--vio mono">{{name}}</span>
-                </span>
-                <span class="muted text-xs">Insert built-in tokens, or define custom tokens mapped to campaign values and recipient fields.</span>
-              </span>
-              <span class="panel-head-aside">
-                <span id="tokens-summary" class="head-summary mono">NO TOKENS</span>
-                <span class="collapse-hint" aria-hidden="true"></span>
-              </span>
-            </summary>
-            <div class="card-collapsible-body">
-              <div class="tokens-grid">
-                <div>
-                  <div class="sub-head sub-head--violet">
-                    <h4>Built-in Tokens</h4>
-                    <span class="muted text-xs">Click a chip to insert it, hover for details</span>
-                  </div>
-                  <div id="tokens-builtin" class="tokens-builtin"></div>
-                  <div class="subject-toggle-row">
-                    <label class="toggle-inline">
-                      <input type="checkbox" id="subject-tokens-toggle" class="toggle" />
-                      <span>Allow tokens in the <strong>Subject line</strong> <span class="muted text-xs">(off by default, subjects are sent exactly as typed)</span></span>
-                    </label>
-                  </div>
-                </div>
-                <div>
-                  <div class="sub-head sub-head--violet">
-                    <h4>Custom Tokens</h4>
-                    <button type="button" id="add-token-btn" class="btn btn-outline btn-sm">+ ADD TOKEN</button>
-                  </div>
-                  <div id="token-rows" class="token-rows"></div>
-                  <p class="muted text-xs token-syntax-hint">Fallback syntax: <code>{{company | default:"your team"}}</code>. Unknown or malformed tokens are flagged by the linter and can be replaced with fallbacks in one click.</p>
-                </div>
-              </div>
-              <div class="tokens-footer">
-                <span id="tokens-lint" class="tokens-lint mono">LINTER: No personalization tokens used yet</span>
-                <button type="button" id="fix-tokens-btn" class="btn btn-outline btn-sm" disabled>REPLACE MISSING WITH FALLBACK</button>
-              </div>
-            </div>
-          </details>
-        </div>
-
-        <!-- ===================== 03 REVIEW AND DELIVER (collapsed accordions) ===================== -->
-        <div class="group-head">
-          <span class="group-index mono">03</span>
-          <h3 class="group-title">Review &amp; Deliver</h3>
-          <span class="group-line" aria-hidden="true"></span>
-          <span class="group-note muted text-xs">Check your audience, run a test, then send or schedule.</span>
-        </div>
-
-        <div class="accordion-stack">
-          <!-- Pre-Send Check / Preflight -->
-          <details id="preflight-card" class="card card--collapsible">
-            <summary class="panel-head panel-head--teal panel-head--summary">
-              <span class="panel-head-copy">
-                <span class="panel-head-kicker mono">AUDIENCE AND DELIVERY GUARDRAILS</span>
-                <span class="panel-head-title-row">
-                  <h3>Pre-Send Check</h3>
-                  <span class="tag tag--info">PREFLIGHT</span>
-                </span>
-                <span class="muted text-xs">Live summary before you send. Suppressed addresses are excluded from every delivery mode.</span>
-              </span>
-              <span class="panel-head-aside">
-                <span id="pf-summary" class="head-summary mono">2 TO SEND / READY</span>
-                <span class="collapse-hint" aria-hidden="true"></span>
-              </span>
-            </summary>
-            <div class="card-collapsible-body">
-              <div class="pf-grid">
-                <div class="pf-tile pf-tile--audience">
-                  <span class="pf-label mono">AUDIENCE</span>
-                  <strong id="pf-audience" class="pf-value pf-value--sm">VALID (@GMAIL &amp; OTHER DOMAINS)</strong>
-                </div>
-                <div class="pf-tile pf-tile--send">
-                  <span class="pf-label mono">TO SEND</span>
-                  <strong id="pf-to-send" class="pf-value">0</strong>
-                </div>
-                <div class="pf-tile pf-tile--excluded">
-                  <span class="pf-label mono">EXCLUDED (INVALID)</span>
-                  <strong id="pf-excluded" class="pf-value">0</strong>
-                </div>
-                <div class="pf-tile pf-tile--suppressed">
-                  <span class="pf-label mono">SUPPRESSED</span>
-                  <strong id="pf-suppressed" class="pf-value">0</strong>
-                </div>
-                <div class="pf-tile pf-tile--names">
-                  <span class="pf-label mono">MISSING NAMES (USES “FRIEND”)</span>
-                  <strong id="pf-missing-names" class="pf-value">0</strong>
-                </div>
-                <div class="pf-tile pf-tile--tokens">
-                  <span class="pf-label mono">TOKEN LINT</span>
-                  <strong id="pf-token-warn" class="pf-value pf-value--sm">0</strong>
-                </div>
-                <div class="pf-tile pf-tile--alt">
-                  <span class="pf-label mono">IMAGES NEEDING ALT</span>
-                  <strong id="pf-alt-warn" class="pf-value">0</strong>
-                </div>
-              </div>
-
-              <div class="pf-controls">
-                <div class="pf-throttle">
-                  <div class="field">
-                    <label for="throttle-delay">Delay between emails (ms)</label>
-                    <input id="throttle-delay" class="input" type="number" min="0" max="15000" step="100" value="600" />
-                  </div>
-                  <div class="field">
-                    <label for="throttle-domain-cap">Per-domain cap / minute</label>
-                    <input id="throttle-domain-cap" class="input" type="number" min="1" max="500" step="1" value="20" />
-                  </div>
-                  <div class="field">
-                    <label for="throttle-retries">Retries with backoff</label>
-                    <input id="throttle-retries" class="input" type="number" min="0" max="5" step="1" value="2" />
-                  </div>
-                </div>
-                <div class="pf-test">
-                  <div class="field">
-                    <label for="test-send-address">Test send address</label>
-                    <input id="test-send-address" class="input" type="email" placeholder="you@example.com" />
-                  </div>
-                  <button type="button" id="test-send-btn" class="btn btn-outline">TEST SEND TO SELF</button>
-                </div>
-              </div>
-
-              <details class="pf-suppression">
-                <summary>
-                  <span class="mono">SUPPRESSION LIST</span>
-                  <span id="suppression-count" class="tab-count tab-count--static">0</span>
-                  <span class="muted text-xs">Unsubscribed contacts excluded from all sends</span>
-                </summary>
-                <div class="supp-row">
-                  <input id="suppression-input" class="input" type="email" placeholder="unsubscribed@example.com" aria-label="Email to suppress" />
-                  <button type="button" id="add-suppression-btn" class="btn btn-outline btn-sm">ADD TO SUPPRESSION LIST</button>
-                </div>
-                <div id="suppression-list" class="supp-list"></div>
-              </details>
-
-              <p class="pf-note muted text-xs">Bulk sends run sequentially with per-domain throttling, retry with backoff and a unique batch ID for idempotent Apps Script retries. Test sends never include Cc or Bcc and never mark recipients as Sent.</p>
-            </div>
-          </details>
-
-          <!-- Specific recipient -->
-          <details id="stepper-card" class="card card--collapsible stepper-card">
-            <summary class="panel-head panel-head--amber panel-head--summary">
-              <span class="panel-head-copy">
-                <span class="panel-head-kicker mono">SINGLE TARGET</span>
-                <span class="panel-head-title-row">
-                  <h3>Send to a Specific Selected Recipient</h3>
-                  <span class="tag tag--warn">ONE RECIPIENT</span>
-                </span>
-                <span class="muted text-xs">Sends the full template with every token, including <code>{{name}}</code>, resolved for the chosen email.</span>
-              </span>
-              <span class="panel-head-aside">
-                <span id="stepper-summary" class="head-summary mono">NO RECIPIENT</span>
-                <span class="collapse-hint" aria-hidden="true"></span>
-              </span>
-            </summary>
-            <div class="card-collapsible-body">
-              <div class="stepper-controls stepper-controls--body">
-                <select id="specific-recipient-select" class="select-input select-auto" aria-label="Select specific recipient"></select>
-                <button type="button" id="send-specific-btn" class="btn btn-primary">SEND TO SPECIFIC EMAIL →</button>
-              </div>
-            </div>
-          </details>
-
-          <!-- Delivery progress (appears while sending) -->
-          <div id="send-progress-card" class="card hidden">
-            <div class="panel-head panel-head--blue">
-              <div class="panel-head-copy">
-                <span class="panel-head-kicker mono">DISPATCH LOG</span>
-                <h3>Automatic Delivery Progress</h3>
-                <p class="muted text-xs">Only successfully delivered addresses are marked Sent. Batch IDs keep retries traceable.</p>
-              </div>
-              <div class="progress-head-actions">
-                <span id="progress-badge" class="tag tag--info mono">BATCH</span>
-                <span id="send-progress-text" class="progress-counter mono">[ 0 / 0 ]</span>
-              </div>
-            </div>
-            <div class="card-body-pad">
-              <div class="progress-bar-track"><div id="send-progress-bar" class="progress-bar-fill" style="width: 0%"></div></div>
-              <div class="progress-actions">
-                <button type="button" id="retry-failed-btn" class="btn btn-warning btn-sm hidden">RETRY FAILED ONLY</button>
-                <button type="button" id="download-report-csv-btn" class="btn btn-outline btn-sm">DOWNLOAD REPORT (CSV)</button>
-                <button type="button" id="download-report-json-btn" class="btn btn-outline btn-sm">DOWNLOAD REPORT (JSON)</button>
-              </div>
-              <ul id="send-log-list" class="log-list"></ul>
-            </div>
-          </div>
-
-          <!-- Scheduled sends queue -->
-          <details id="scheduled-card" class="card card--collapsible scheduled-card">
-            <summary class="panel-head panel-head--slate panel-head--summary">
-              <span class="panel-head-copy">
-                <span class="panel-head-kicker mono">QUEUE: PAUSE, RESUME, RESCHEDULE</span>
-                <span class="panel-head-title-row">
-                  <h3>Scheduled Sends</h3>
-                  <span id="scheduled-count" class="tab-count tab-count--static">0</span>
-                </span>
-                <span class="muted text-xs">Emails are queued in your browser. Keep this tab open and Gmail connected when they are due.</span>
-              </span>
-              <span class="panel-head-aside">
-                <span id="scheduled-timezone" class="head-summary mono">LOCAL TIME</span>
-                <span class="collapse-hint" aria-hidden="true"></span>
-              </span>
-            </summary>
-            <div class="card-collapsible-body">
-              <div id="scheduled-list" class="scheduled-list"></div>
-            </div>
-          </details>
         </div>
       </section>
 
@@ -1210,6 +1285,14 @@
         <div id="manual-grid" class="manual-grid"></div>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <span class="muted text-xs mono">G-MAILMAN // GMAIL PUB SENDER</span>
+      <span class="site-footer-links">
+        <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
+        <span class="muted text-xs">Sign-in sessions, Gmail scope and data handling</span>
+      </span>
+    </footer>
   </div>
 
   <!-- ============================================================
@@ -1239,44 +1322,187 @@
        SENDER SETUP MODAL
        ============================================================ -->
   <div id="sender-setup-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sender-modal-title">
-    <div class="modal-card modal-lg">
+    <div class="modal-card modal-connect">
       <div class="modal-header">
         <div>
-          <span class="modal-kicker mono">CONNECTION</span>
-          <h3 id="sender-modal-title">Connect Gmail Auto-Sender</h3>
+          <span class="modal-kicker mono">GMAIL CONNECTION</span>
+          <h3 id="sender-modal-title">Connect a Gmail Sender</h3>
+          <p class="muted text-xs connect-sub">Choose how this browser sends email. The included server-side OAuth broker keeps users signed in for up to 30 days; a shared Client ID, browser Client ID or script URL also works.</p>
         </div>
         <button type="button" id="close-sender-modal" class="icon-btn" aria-label="Close modal">&times;</button>
       </div>
-      <div class="modal-body form-stack">
-        <div class="setup-option-box">
-          <span class="setup-option-tag mono">OPTION A // RECOMMENDED</span>
-          <h4>Connect Current User's Gmail (Google Sign-In)</h4>
-          <p class="muted text-xs">Sends directly from whichever account signs in with Google. Your Client ID is pre-filled:</p>
-          <div class="inline-form">
-            <div class="field">
-              <label for="oauth-client-id">Google OAuth Client ID</label>
-              <input id="oauth-client-id" class="input" type="text" value="714732463143-4ek23f2mppb12nr47msuiuoreej5o85p.apps.googleusercontent.com" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
-            </div>
-            <button type="button" id="oauth-connect-btn" class="btn btn-primary">SIGN IN WITH GOOGLE</button>
-          </div>
-        </div>
 
-        <div class="setup-option-box">
-          <span class="setup-option-tag mono">OPTION B // NO CLOUD SETUP</span>
-          <h4>Standalone Gmail Script URL</h4>
-          <p class="muted text-xs">Paste a deployed standalone <code>script.google.com</code> Web App URL (see the User Manual for the snippet and deployment steps):</p>
-          <div class="inline-form">
-            <div class="field">
-              <label for="auto-sender-url">Gmail Sender Web App URL</label>
-              <input id="auto-sender-url" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-            </div>
-            <button type="button" id="save-auto-sender-btn" class="btn btn-outline">SAVE SCRIPT URL</button>
-          </div>
+      <div id="connect-status" class="connect-status">
+        <span class="connect-status-dot" aria-hidden="true"></span>
+        <div class="connect-status-copy">
+          <strong id="connect-status-title">No Gmail sender connected</strong>
+          <span id="connect-status-detail" class="muted text-xs">Pick a tab below to connect Google Sign-In or a shared Gmail script.</span>
+        </div>
+        <div class="connect-status-actions">
+          <button type="button" id="connect-reconnect-btn" class="btn btn-primary btn-sm hidden">RECONNECT</button>
+          <button type="button" id="disconnect-sender-btn" class="btn btn-ghost btn-sm hidden">DISCONNECT</button>
         </div>
       </div>
+
+      <div class="connect-tabs" role="tablist" aria-label="Connection method">
+        <button type="button" id="connect-tab-oauth" class="connect-tab active" role="tab" aria-selected="true" aria-controls="connect-panel-oauth" data-connect-tab="oauth">
+          <span class="connect-tab-title">A // SIGN IN WITH GOOGLE</span>
+          <span class="connect-tab-hint">Each person sends from their own Gmail</span>
+        </button>
+        <button type="button" id="connect-tab-script" class="connect-tab" role="tab" aria-selected="false" aria-controls="connect-panel-script" data-connect-tab="script">
+          <span class="connect-tab-title">B // SHARED GMAIL SCRIPT</span>
+          <span class="connect-tab-hint">No Google Cloud setup, works for every visitor</span>
+        </button>
+      </div>
+
+      <div class="modal-body connect-body">
+        <!-- ============ TAB A: GOOGLE SIGN-IN ============ -->
+        <section id="connect-panel-oauth" class="connect-panel" role="tabpanel" aria-labelledby="connect-tab-oauth">
+          <!-- Recommended: server-side OAuth broker (functions/ folder) -->
+          <div id="broker-box" class="connect-broker hidden">
+            <div class="connect-broker-copy">
+              <span class="connect-label mono">RECOMMENDED // SECURE SERVER-SIDE SIGN-IN</span>
+              <strong id="broker-title">Sign in once. Stay connected on this browser.</strong>
+              <p id="broker-desc" class="muted text-xs">Google sign-in runs through this site's OAuth broker. Refresh tokens stay encrypted on the server, sessions renew automatically and the browser never receives a Google token.</p>
+              <div class="connect-broker-meta">
+                <span id="broker-status" class="connect-broker-status mono">NOT CONNECTED</span>
+                <span id="broker-endpoint" class="connect-broker-endpoint muted text-xs mono"></span>
+              </div>
+            </div>
+            <div class="connect-broker-actions">
+              <button type="button" id="broker-signin-btn" class="btn btn-primary">SIGN IN WITH GOOGLE</button>
+              <button type="button" id="broker-check-btn" class="btn btn-outline btn-sm">CHECK BROKER</button>
+              <button type="button" id="broker-signout-btn" class="btn btn-ghost btn-sm hidden">SIGN OUT OF BROKER</button>
+            </div>
+            <div id="broker-test-result" class="connect-test-result hidden" role="status"></div>
+            <p class="connect-broker-note muted text-xs">Google still requires OAuth verification for an app that requests Gmail send access at public scale. The broker is the recommended architecture: sessions last up to 30 days, no popups, and tokens never touch the browser.</p>
+          </div>
+
+          <div id="broker-promo" class="connect-broker connect-broker--promo">
+            <div class="connect-broker-copy">
+              <span class="connect-label mono">RECOMMENDED // ADD THE INCLUDED OAUTH BROKER</span>
+              <strong>Keep every user signed in for up to 30 days</strong>
+              <p class="muted text-xs">The <code>functions/</code> folder in this site is a complete Cloudflare Pages OAuth broker: Authorization Code flow with PKCE, encrypted refresh tokens in KV and HttpOnly cookies. Deploy it with the site, then set <code>oauthBrokerUrl: 'same-origin'</code> in <code>js/deploy-config.js</code>.</p>
+              <div class="connect-broker-meta">
+                <span class="muted text-xs">Setup guide: <code>docs/BACKEND_SETUP.md</code></span>
+              </div>
+            </div>
+          </div>
+
+          <div id="oauth-error-box" class="connect-alert connect-alert--err hidden" role="alert">
+            <strong id="oauth-error-title">Google sign-in was blocked</strong>
+            <p id="oauth-error-text"></p>
+            <div class="connect-alert-actions">
+              <a id="oauth-error-console-link" class="btn btn-outline btn-sm" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">OPEN GOOGLE CLOUD CREDENTIALS ↗</a>
+              <button type="button" id="oauth-error-retry-btn" class="btn btn-ghost btn-sm">RETRY SIGN-IN</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-connect-tab-jump="script">USE SHARED SCRIPT INSTEAD</button>
+            </div>
+          </div>
+
+          <details id="oauth-manual-flow" class="connect-manual" open>
+            <summary>
+              <span class="mono">BROWSER CLIENT ID SIGN-IN</span>
+              <span class="muted text-xs">No server: popup token, re-click after the tab closes</span>
+            </summary>
+            <div class="connect-manual-body">
+
+          <div id="connect-origin" class="connect-origin">
+            <div class="connect-origin-copy">
+              <span class="connect-label mono">THIS PAGE'S ORIGIN (ADD TO AUTHORIZED JAVASCRIPT ORIGINS)</span>
+              <code id="connect-origin-value" class="connect-origin-value">http://localhost:8765</code>
+              <span id="connect-origin-note" class="muted text-xs">Use this exact value: scheme, host and port only, no path and no trailing slash.</span>
+            </div>
+            <button type="button" id="copy-origin-btn" class="btn btn-outline btn-sm">COPY ORIGIN</button>
+          </div>
+
+          <div id="deploy-sender-box" class="connect-deploy hidden">
+            <div>
+              <span class="connect-label mono">SHARED SITE SENDER</span>
+              <strong id="deploy-sender-name">G-Mailman Shared Sender</strong>
+              <p id="deploy-sender-desc" class="muted text-xs"></p>
+            </div>
+          </div>
+
+          <div class="connect-box">
+            <div class="field connect-client-field">
+              <label for="oauth-client-id">Google OAuth Client ID (Web application)</label>
+              <input id="oauth-client-id" class="input mono" type="text" placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false" />
+              <span id="oauth-client-hint" class="connect-field-hint muted text-xs"></span>
+            </div>
+            <div class="connect-actions">
+              <button type="button" id="oauth-connect-btn" class="btn btn-primary">SIGN IN WITH GOOGLE</button>
+              <button type="button" id="oauth-save-client-btn" class="btn btn-outline btn-sm">SAVE CLIENT ID</button>
+              <button type="button" id="oauth-clear-client-btn" class="btn btn-ghost btn-sm">CLEAR SAVED</button>
+            </div>
+            <p class="connect-footnote muted text-xs">Sign-in opens Google's own popup and returns a short-lived access token. The token stays in memory, expires after about one hour and is never written to localStorage.</p>
+          </div>
+
+          <details id="oauth-wizard" class="connect-steps" open>
+            <summary><span class="mono">ONE-TIME SETUP: LET ANYONE SIGN IN</span><span class="muted text-xs">Google Cloud Console</span></summary>
+            <ol class="connect-step-list">
+              <li><strong>Create a project and enable the Gmail API.</strong> Open the <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Gmail API library</a> in the same project and click <em>Enable</em>.</li>
+              <li><strong>Configure the OAuth consent screen.</strong> In <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">Google Auth Platform &gt; Audience</a> choose User type <em>External</em> (or <em>Internal</em> only if every sender is in your Google Workspace organization).</li>
+              <li class="connect-step-key"><strong>Publish the app so ALL Google accounts can sign in.</strong> Click <em>Publish app</em> so Publishing status becomes <em>In production</em>. Testing status only allows the test users you add (maximum 100), which is why sign-in looks limited. Unverified production apps show a warning screen and are capped at 100 new users; complete Google verification to remove both for public use.</li>
+              <li><strong>Create a Web application OAuth client.</strong> In <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> click <em>Create credentials &gt; OAuth client ID &gt; Web application</em>. Under <em>Authorized JavaScript origins</em> add <code class="connect-inline-origin">this origin</code> (exact match, no path or trailing slash) and save.</li>
+              <li><strong>Paste the Client ID above and click Sign in with Google.</strong> Anyone who opens this site can now sign in with their own Gmail and send from their own account. Site owners can place the Client ID in <code>js/deploy-config.js</code> so visitors never type it.</li>
+            </ol>
+          </details>
+
+          <details id="oauth-troubleshoot" class="connect-steps connect-steps--trouble">
+            <summary><span class="mono">TROUBLESHOOT SIGN-IN</span><span class="muted text-xs">origin_mismatch, access_denied, popup blocked</span></summary>
+            <div class="connect-trouble-grid">
+              <div><strong>Error 400: origin_mismatch</strong><span>This page's origin is not listed on the OAuth client. Add the origin shown above under Authorized JavaScript origins and wait a few minutes before retrying.</span></div>
+              <div><strong>Access blocked or access_denied</strong><span>The OAuth app is in Testing status and this Gmail is not a test user, or the app has not been published. Add the Gmail as a test user or publish the app to In production.</span></div>
+              <div><strong>Popup blocked or closed</strong><span>Allow popups for this page, keep the Google window open until it returns, then click Sign in with Google again.</span></div>
+              <div><strong>Opened from file:// or plain http://</strong><span>Google Sign-In only runs on https://, http://localhost or http://127.0.0.1. Serve the folder from a local web server or from hosting.</span></div>
+              <div><strong>Gmail API is not enabled</strong><span>Sign-in can succeed while sending fails with 403. Enable the Gmail API in the same Google Cloud project as the Client ID.</span></div>
+              <div><strong>Unverified app warning or 100-user cap</strong><span>Apps requesting gmail.send are limited to 100 new users until Google verifies them. For instant use with any audience, switch to the Shared Gmail Script tab.</span></div>
+              <div><strong>Broker redirect_uri_mismatch or state_mismatch</strong><span>Add the callback URL reported by CHECK BROKER as an Authorized redirect URI on the Web application OAuth client, and finish sign-in within 10 minutes in the same browser.</span></div>
+            </div>
+          </details>
+            </div>
+          </details>
+          <p class="connect-privacy-note muted text-xs">Sign-in sessions, Google scopes and data handling are described in the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+        </section>
+
+        <!-- ============ TAB B: SHARED GMAIL SCRIPT ============ -->
+        <section id="connect-panel-script" class="connect-panel hidden" role="tabpanel" aria-labelledby="connect-tab-script">
+          <div class="connect-alert connect-alert--ok">
+            <strong>Works for every visitor with zero Google Cloud setup.</strong>
+            <p>Deploy one Apps Script Web App that sends through the script owner's Gmail, then share its URL. Visitors never sign in to Google. Put the URL in <code>js/deploy-config.js</code> (<code>appsScriptUrl</code>) so everyone is connected automatically.</p>
+          </div>
+
+          <div class="connect-box">
+            <div class="field">
+              <label for="auto-sender-url">Gmail Sender Web App URL</label>
+              <input id="auto-sender-url" class="input mono" type="url" placeholder="https://script.google.com/macros/s/AKfy.../exec" autocomplete="off" spellcheck="false" />
+              <span id="auto-sender-hint" class="connect-field-hint muted text-xs"></span>
+            </div>
+            <div class="connect-actions">
+              <button type="button" id="save-auto-sender-btn" class="btn btn-primary">SAVE AND USE SCRIPT SENDER</button>
+              <button type="button" id="test-auto-sender-btn" class="btn btn-outline btn-sm">TEST CONNECTION</button>
+              <button type="button" id="copy-script-code-btn" class="btn btn-outline btn-sm">COPY CODE.GS</button>
+            </div>
+            <div id="script-test-result" class="connect-test-result hidden" role="status"></div>
+          </div>
+
+          <ol class="connect-step-list">
+            <li>Open <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> and create a new project.</li>
+            <li>Replace the contents of <code>Code.gs</code> with the snippet below (click <em>Copy Code.gs</em> above). It personalizes every recipient, inlines images and de-duplicates retries.</li>
+            <li>Click <strong>Deploy &gt; New deployment &gt; Web app</strong>. Set <em>Execute as: Me</em> and <em>Who has access: Anyone</em>, then copy the Web App URL that ends in <code>/exec</code>.</li>
+            <li>Paste the URL above and click <strong>Save and use script sender</strong>. Use <em>Test Connection</em> to confirm the deployment answers.</li>
+            <li><strong>For all visitors:</strong> put the URL in <code>js/deploy-config.js</code> as <code>appsScriptUrl</code>. Emails are sent from the script owner's Gmail, so that account's Apps Script quota applies (about 100 recipients per day for consumer Gmail, about 1,500 for Google Workspace).</li>
+          </ol>
+
+          <details class="connect-steps">
+            <summary><span class="mono">VIEW CODE.GS SNIPPET</span><span class="muted text-xs">Copy into your Apps Script project</span></summary>
+            <pre id="connect-script-code" class="connect-code mono"></pre>
+          </details>
+        </section>
+      </div>
+
       <div class="modal-footer">
-        <button type="button" id="disconnect-sender-btn" class="btn btn-ghost">DISCONNECT SENDER</button>
-        <button type="button" id="done-sender-modal-btn" class="btn btn-primary">DONE</button>
+        <button type="button" id="done-sender-modal-btn" class="btn btn-outline">DONE</button>
       </div>
     </div>
   </div>
@@ -1372,6 +1598,7 @@
   </div>
 
   <!-- Application scripts (classic scripts sharing the window.GM namespace) -->
+  <script src="js/deploy-config.js"></script>
   <script src="js/config.js"></script>
   <script src="js/assets.js"></script>
   <script src="js/assets-seasonal.js"></script>

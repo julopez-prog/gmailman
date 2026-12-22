@@ -46,7 +46,6 @@
   }
 
   function updateStudioSummary() {
-    if (!el.studioSummary) return;
     let label = '';
     if (state.activeTemplate) {
       const tpl = GM.getTemplateByKey(state.activeTemplate);
@@ -56,13 +55,24 @@
         if (layout) label = `${layout.label} (layout)`;
       }
     }
-    if (label) {
-      el.studioSummary.textContent = `${label.toUpperCase()} / 20 TEMPLATES`;
-      el.studioSummary.classList.add('is-ok');
-    } else {
-      el.studioSummary.textContent = 'NO TEMPLATE SELECTED';
-      el.studioSummary.classList.remove('is-ok');
+    if (el.studioSummary) {
+      if (label) {
+        el.studioSummary.textContent = `${label.toUpperCase()} / 20 TEMPLATES`;
+        el.studioSummary.classList.add('is-ok');
+      } else {
+        el.studioSummary.textContent = 'NO TEMPLATE SELECTED';
+        el.studioSummary.classList.remove('is-ok');
+      }
     }
+    if (el.wsSubStudio) {
+      el.wsSubStudio.textContent = label || 'No template selected';
+    }
+  }
+
+  function revealStudioEditBar(label) {
+    if (!el.studioEditBar) return;
+    if (el.studioEditLabel) el.studioEditLabel.textContent = label ? `${label} loaded.` : 'Template loaded.';
+    el.studioEditBar.classList.remove('hidden');
   }
 
   function renderTemplateChoices() {
@@ -177,6 +187,7 @@
     setEmailBackground('#ffffff');
     renderTemplateChoices();
     GM.renderPreview();
+    revealStudioEditBar(`${layout.label} layout`);
     if (GM.pushEditorHistory) GM.pushEditorHistory(true);
     GM.showToast(`Applied the ${layout.label} layout.`, 'success');
   }
@@ -357,6 +368,11 @@
         ? 'ENABLED: ACTIVE ON ALL EMAILS'
         : 'DISABLED: OFF FOR OUTGOING EMAILS';
     }
+    if (el.wsMetaSignatures) {
+      el.wsMetaSignatures.textContent = isEnabled ? 'ENABLED' : 'DISABLED';
+      el.wsMetaSignatures.classList.toggle('is-ok', isEnabled);
+      el.wsMetaSignatures.classList.toggle('is-off', !isEnabled);
+    }
   }
 
   async function handleSignatureLogoFile(file) {
@@ -414,10 +430,11 @@
       loadSampleIntoEditor(btn.dataset.template);
       const content = GM.getTemplateContent(btn.dataset.template);
       const themed = content && content.theme && content.theme.palette && state.templateThemeMode !== 'card';
+      revealStudioEditBar((content && content.label) || 'Template');
       GM.showToast(
         themed
-          ? `Loaded “${content.label}” with its seasonal palette & subject.`
-          : 'Template loaded into the Message Creator.',
+          ? `Loaded “${content.label}” with its seasonal palette & subject. Open Compose & Preview to edit it.`
+          : 'Template loaded. Open Compose & Preview or click EDIT IN MESSAGE CREATOR to edit it.',
         themed ? 'success' : 'info'
       );
     });
@@ -431,7 +448,8 @@
       const loadBtn = e.target.closest('[data-template]');
       if (loadBtn) {
         loadSampleIntoEditor(loadBtn.dataset.template);
-        GM.showToast('Saved template loaded.', 'info');
+        revealStudioEditBar('Saved template');
+        GM.showToast('Saved template loaded. Open Compose & Preview to edit it.', 'info');
       }
     });
 
@@ -610,5 +628,6 @@
     renderSignaturePreview,
     updateSignatureStatusUI,
     insertSignatureNow,
+    revealStudioEditBar,
   });
 })();
