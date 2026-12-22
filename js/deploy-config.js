@@ -50,7 +50,7 @@
    ============================================================ */
 window.GM_DEPLOY_CONFIG = {
   /* 'same-origin' when functions/ is deployed with the site, or a full https:// URL */
-  oauthBrokerUrl: '',
+  oauthBrokerUrl: 'same-origin',
 
   /* Example: '1234567890-abc123def456.apps.googleusercontent.com' */
   oauthClientId: '',
@@ -59,7 +59,7 @@ window.GM_DEPLOY_CONFIG = {
   appsScriptUrl: '',
 
   /* true: visitors may enter their own Client ID / script URL in the dialog */
-  allowUserOverride: true,
+  allowUserOverride: false,
 
   /* Name shown in the Connect dialog when a shared sender is configured */
   label: 'G-Mailman Shared Sender',
