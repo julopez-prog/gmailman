@@ -185,7 +185,7 @@
   --shape-hex: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
 
   /* ---------- Layout ---------- */
-  --container: 1280px;
+  --container: 1600px;
   --topbar-h: 60px;
   --subnav-h: 44px;
   --radius: 0px;

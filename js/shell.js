@@ -11,13 +11,18 @@
   const { state, el } = GM;
 
   const DELIVERY_VIEWS = ['preflight', 'recipient', 'scheduled', 'progress'];
-  const COMPOSE_VIEWS = ['compose', 'studio', 'signatures', 'brand', 'tokens'];
-  const WORKSPACE_VIEWS = ['compose', 'studio', 'signatures', 'brand', 'tokens', 'preflight', 'recipient', 'scheduled', 'progress'];
+  const COMPOSE_VIEWS = ['compose', 'layout', 'templates', 'signatures', 'blocks', 'brand', 'tokens'];
+  const WORKSPACE_VIEWS = ['compose', 'layout', 'templates', 'signatures', 'blocks', 'brand', 'tokens', 'preflight', 'recipient', 'scheduled', 'progress'];
   const SECTION_TO_VIEW = {
     '#composer-card': 'compose',
     '#preview-card': 'compose',
-    '#studio-card': 'studio',
+    '#layout-panel': 'layout',
+    '#layout-choices': 'layout',
+    '#studio-card': 'templates',
+    '#template-cards': 'templates',
     '#signature-panel': 'signatures',
+    '#blocks-panel': 'blocks',
+    '#block-grid': 'blocks',
     '#brand-panel': 'brand',
     '#tokens-panel': 'tokens',
     '#preflight-card': 'preflight',
