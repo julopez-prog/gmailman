@@ -63,21 +63,21 @@
       target: '#schedule-controls',
       details: '#send-options-panel',
       title: 'Schedule Send & Queue Controls',
-      body: 'In Send Options, pick a future date and time in your local timezone and click “Schedule Send”. The Scheduled Sends ribbon tab opens automatically, where each job can be paused, resumed, rescheduled or canceled. Keep this browser tab open and a Gmail sender connected when a job is due.',
+      body: 'In Send Options, pick a future date and time in your local timezone and click “Schedule Send”. The Delivery tab opens on its Scheduled Sends ribbon automatically, where each job can be paused, resumed, rescheduled or canceled. Keep this browser tab open and a Gmail sender connected when a job is due.',
     },
     {
-      tab: 'compose',
+      tab: 'delivery',
       view: 'recipient',
       target: '#stepper-card',
       title: 'Send to a Specific Selected Recipient',
-      body: 'The Send to Recipient ribbon tab messages one person. Pick their email from the dropdown, or click Send on their row in the Recipient List, and press “Send to Specific Email”. Every token is resolved with that recipient’s data automatically, and the ribbon tab badge shows who is selected.',
+      body: 'In the Delivery tab, open the Send to Recipient ribbon tab to message one person. Pick their email from the dropdown, or click Send on their row in the Recipient List, and press “Send to Specific Email”. Every token is resolved with that recipient’s data automatically, and the ribbon tab badge shows who is selected.',
     },
     {
-      tab: 'compose',
+      tab: 'delivery',
       view: 'preflight',
       target: '#preflight-card',
       title: 'Pre-Send Check, Test Send, Throttle & Retry',
-      body: 'The Pre-Send Check ribbon tab summarises the audience, suppressed addresses, missing names, token warnings and alt-text gaps, and its tab badge shows how many emails are ready. Test Send to Self previews a real delivery without marking anyone as Sent. Tune delay, per-domain cap and retries before using Send All Now. Any send switches the ribbon to Delivery Progress with the live log, Retry Failed Only and CSV or JSON report downloads.',
+      body: 'In the Delivery tab, open the Pre-Send Check ribbon tab to review the audience, suppressed addresses, missing names, token warnings and alt-text gaps; its tab badge shows how many emails are ready. Test Send to Self previews a real delivery without marking anyone as Sent. Tune delay, per-domain cap and retries before using Send All Now. Any send switches the ribbon to Delivery Progress with the live log, Retry Failed Only and CSV or JSON report downloads.',
     },
     {
       tab: 'checker',
@@ -117,7 +117,7 @@
     },
     {
       title: 'Design Studio in the Ribbon',
-      html: 'The Compose tab uses a <strong>Word-style ribbon workspace</strong>. Tabs across the top replace the old sidebar and open their tools in a compact ribbon dock above the Message Creator, while the editor and Live Preview stay visible below. Tabs are grouped for <strong>Compose &amp; Preview</strong>, <strong>Customize</strong> (Design Studio, Custom Signatures, Blocks &amp; Brand Kit, Personalization &amp; Tokens) and <strong>Deliver</strong> (Pre-Send Check, Send to Recipient, Scheduled Sends, Delivery Progress), and live badges show the active template, signature state, token status, pre-send readiness, chosen recipient, scheduled jobs and delivery result. On narrow screens the tab strip scrolls horizontally. In <strong>Design Studio</strong>, pick a structural <strong>Layout</strong> (Hero Banner, Two-Column Updates, Story + Sidebar, Minimal Note, Digest List) or one of <strong>20 themed Templates</strong>: 10 seasonal or holiday designs with their own card backgrounds and 10 business utility designs. Filter them with <strong>All, Holidays, Seasons, Business, Saved</strong>. The <strong>Full holiday email styling / Card theme only</strong> toggle decides whether clicking a seasonal card loads its themed HTML, palette and subject, or keeps the card visual with a neutral email palette. The layout and template rows scroll horizontally when designs overflow. Clicking a layout or template loads it and returns straight to <strong>Compose &amp; Preview</strong>. Save your own designs with <strong>Save Current as Template</strong>; the chosen theme is stored too.',
+      html: 'The Compose tab uses a <strong>Word-style ribbon workspace</strong>. Tabs across the top replace the old sidebar and open their tools in a compact ribbon dock attached to the Message Creator, while the editor and Live Preview stay visible below. The Compose ribbon has <strong>Compose &amp; Preview</strong> and <strong>Customize</strong> tabs (Design Studio, Custom Signatures, Blocks &amp; Brand Kit, Personalization &amp; Tokens) with live badges for the active template, signature state, token status and more. The separate <strong>Delivery</strong> top tab holds its own larger Word-style ribbon for <strong>Pre-Send Check, Send to Recipient, Scheduled Sends and Delivery Progress</strong>, paired with the Live Preview instead of the editor. On narrow screens tab strips scroll horizontally. In <strong>Design Studio</strong>, pick a structural <strong>Layout</strong> (Hero Banner, Two-Column Updates, Story + Sidebar, Minimal Note, Digest List) or one of <strong>20 themed Templates</strong>: 10 seasonal or holiday designs with their own card backgrounds and 10 business utility designs. Filter them with <strong>All, Holidays, Seasons, Business, Saved</strong>. The <strong>Full holiday email styling / Card theme only</strong> toggle decides whether clicking a seasonal card loads its themed HTML, palette and subject, or keeps the card visual with a neutral email palette. The layout and template rows scroll horizontally when designs overflow. Clicking a layout or template loads it and returns straight to <strong>Compose &amp; Preview</strong>. Save your own designs with <strong>Save Current as Template</strong>; the chosen theme is stored too.',
     },
     {
       title: 'Edit Like Gmail: Desktop or Phone View',
@@ -137,15 +137,15 @@
     },
     {
       title: 'Schedule Send & Queue Controls',
-      html: 'In <strong>Compose &amp; Preview, Send Options</strong>, use <strong>Schedule Send</strong> to pick a future date and time. The local timezone is shown beside the picker and in the queue. Queuing a job switches the ribbon to the <strong>Scheduled Sends</strong> tab automatically, where each job can be <strong>paused, resumed, rescheduled or canceled</strong>. A background check every 20 seconds sends due jobs while a Gmail sender stays connected. Failed recipients are retried up to 3 attempts before the job pauses with the last error shown.',
+      html: 'In <strong>Compose &amp; Preview, Send Options</strong>, use <strong>Schedule Send</strong> to pick a future date and time. The local timezone is shown beside the picker and in the queue. Queuing a job switches to the <strong>Delivery</strong> top tab and opens its <strong>Scheduled Sends</strong> ribbon automatically, where each job can be <strong>paused, resumed, rescheduled or canceled</strong>. A background check every 20 seconds sends due jobs while a Gmail sender stays connected. Failed recipients are retried up to 3 attempts before the job pauses with the last error shown.',
     },
     {
       title: 'Send to a Specific Selected Recipient',
-      html: 'Open the <strong>Send to Recipient</strong> ribbon tab to message one person. Pick their email from the dropdown, or click <strong>Send</strong> on their row in the Recipient List, and click <strong>Send to Specific Email</strong>. Every token is resolved with that recipient’s data. Suppressed addresses are blocked here too, and the tab badge shows the selected address.',
+      html: 'Open the <strong>Delivery</strong> top tab, then its <strong>Send to Recipient</strong> ribbon to message one person. Pick their email from the dropdown, or click <strong>Send</strong> on their row in the Recipient List, and click <strong>Send to Specific Email</strong>. Every token is resolved with that recipient’s data. Suppressed addresses are blocked here too, and the tab badge shows the selected address.',
     },
     {
       title: 'Pre-Send Check, Test Send, Throttle & Reports',
-      html: 'Open the <strong>Pre-Send Check</strong> ribbon tab to review the active audience, how many emails will be sent, excluded typos or invalid rows, suppressed addresses, missing-name fallbacks, unknown-token warnings and images without alt text. Its tab badge shows the live ready count. <strong>Test Send to Self</strong> sends one personalized copy to your test address without marking recipients as Sent. Set <strong>delay between emails, per-domain cap per minute and retry count</strong>. Bulk sends run sequentially with per-domain throttling and exponential backoff. Every send switches the ribbon to <strong>Delivery Progress</strong>, with the live log, <strong>Retry Failed Only</strong> and downloadable <strong>CSV or JSON</strong> reports carrying the batch ID. If the Gmail session expires mid-batch, the remaining recipients are marked “Not sent” instead of failing one by one; reconnect and use Retry Failed Only.',
+      html: 'Open the <strong>Delivery</strong> top tab, then its <strong>Pre-Send Check</strong> ribbon to review the active audience, how many emails will be sent, excluded typos or invalid rows, suppressed addresses, missing-name fallbacks, unknown-token warnings and images without alt text. Its tab badge shows the live ready count. <strong>Test Send to Self</strong> sends one personalized copy to your test address without marking recipients as Sent. Set <strong>delay between emails, per-domain cap per minute and retry count</strong>. Bulk sends run sequentially with per-domain throttling and exponential backoff. Every send switches the ribbon to <strong>Delivery Progress</strong>, with the live log, <strong>Retry Failed Only</strong> and downloadable <strong>CSV or JSON</strong> reports carrying the batch ID. If the Gmail session expires mid-batch, the remaining recipients are marked “Not sent” instead of failing one by one; reconnect and use Retry Failed Only.',
     },
     {
       title: 'Export Your List to a .TXT File',

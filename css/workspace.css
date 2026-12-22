@@ -42,7 +42,7 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0, rgba(255, 255, 255, 0) 100%),
     var(--surface-1);
   border: 1px solid var(--line-1);
-  clip-path: var(--shape-sm);
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px);
   scrollbar-width: thin;
   scrollbar-color: var(--line-2) transparent;
   -webkit-overflow-scrolling: touch;
@@ -585,9 +585,98 @@
   padding: 22px 24px;
 }
 
+/* Attach the compose ribbon and Message Creator into one continuous UI stack */
+.compose-workspace .workspace-nav {
+  border-bottom: 0;
+}
+
+.compose-workspace #ribbon-home,
+.compose-workspace .workspace-view:not(#view-compose) {
+  margin: 0;
+  border-top: 0;
+  border-bottom: 0;
+  clip-path: none;
+}
+
+.compose-workspace #composer-card {
+  border-top: 1px solid var(--line-1);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+}
+
+/* ---------- Delivery tab (larger ribbon workspace with Live Preview only) ---------- */
+.delivery-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr);
+  align-items: start;
+  column-gap: 18px;
+  min-width: 0;
+}
+
+.delivery-left { min-width: 0; }
+
+#tab-delivery .workspace-nav {
+  border-bottom: 0;
+}
+
+.delivery-dock { min-width: 0; }
+
+#tab-delivery .workspace-view:not(#view-compose) {
+  grid-column: auto;
+  grid-row: auto;
+  max-height: none;
+  margin: 0;
+  padding: 14px 16px 17px;
+  overflow: visible;
+  border-top: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+#tab-delivery .workspace-view:not(#view-compose) > .card > .panel-head {
+  margin-bottom: 11px;
+  padding-bottom: 8px;
+}
+
+#tab-delivery .workspace-view:not(#view-compose) .panel-head h3 {
+  font-size: 1.05rem;
+}
+
+#tab-delivery .workspace-view:not(#view-compose) .sub-head {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+}
+
+#tab-delivery .pf-grid { gap: 8px; margin-bottom: 11px; }
+#tab-delivery .pf-tile { gap: 3px; padding: 9px 10px 10px; }
+#tab-delivery .pf-label { font-size: 8.5px; letter-spacing: 0.09em; }
+#tab-delivery .pf-value { font-size: 1.35rem; }
+#tab-delivery .pf-value--sm { font-size: 10px; }
+#tab-delivery .pf-controls { gap: 10px; margin-bottom: 10px; }
+#tab-delivery .pf-throttle,
+#tab-delivery .pf-test { gap: 8px; padding: 10px 11px; }
+#tab-delivery .pf-throttle .field label,
+#tab-delivery .pf-test .field label { font-size: 9px; }
+#tab-delivery .pf-throttle .input,
+#tab-delivery .pf-test .input { min-height: 36px; padding: 7px 9px; font-size: 12px; }
+#tab-delivery .pf-test .btn { padding: 9px 12px; font-size: 10.5px; }
+#tab-delivery .pf-suppression { margin-bottom: 9px; padding: 9px 11px; }
+#tab-delivery .pf-note { font-size: 10.5px; line-height: 1.55; }
+#tab-delivery .stepper-controls--body { gap: 10px; }
+#tab-delivery .stepper-controls--body .select-input { min-width: 300px; min-height: 42px; padding: 8px 34px 8px 12px; font-size: 13px; }
+#tab-delivery .scheduled-list { gap: 8px; }
+#tab-delivery .scheduled-item { gap: 8px 10px; padding: 10px 12px; }
+#tab-delivery .log-list { max-height: 240px; overflow-y: auto; }
+#tab-delivery .progress-actions { gap: 8px; }
+
+.delivery-preview-slot {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
 /* ---------- Narrow layouts ---------- */
 @media (max-width: 980px) {
-  .compose-workspace {
+  .compose-workspace,
+  .delivery-workspace {
     grid-template-columns: minmax(0, 1fr);
     column-gap: 0;
   }
@@ -605,13 +694,16 @@
     grid-row: 3;
   }
 
-  .compose-preview {
+  .compose-preview,
+  .delivery-preview-slot {
     grid-column: 1;
     grid-row: 4;
     margin-top: 16px;
   }
 
+  .delivery-preview-slot { grid-row: auto; }
   .workspace-view:not(#view-compose) { max-height: min(54vh, 470px); }
+  #tab-delivery .workspace-view:not(#view-compose) { max-height: none; }
   #view-studio .template-choice { flex-basis: 204px; }
   .workspace-view { scroll-margin-top: 96px; }
 }

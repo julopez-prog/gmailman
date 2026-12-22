@@ -72,6 +72,7 @@
             Recipient List <span id="nav-recipient-count" class="tab-count">0</span>
           </button>
           <button type="button" class="nav-tab" data-tab="compose" role="tab">Compose &amp; Send</button>
+          <button type="button" id="nav-tab-delivery" class="nav-tab" data-tab="delivery" role="tab">Delivery</button>
           <button type="button" id="nav-tab-manual" class="nav-tab is-last" data-tab="manual" role="tab">User Manual</button>
         </div>
       </nav>
@@ -260,28 +261,6 @@
               </button>
             </div>
 
-            <div class="ws-group">
-              <span class="ws-group-label mono">Deliver</span>
-              <button type="button" class="ws-item ws-item--teal" data-view="preflight">
-                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2.5 16.5 5v4.8c0 3.8-2.6 6.6-6.5 7.7-3.9-1.1-6.5-3.9-6.5-7.7V5L10 2.5Z"/><path d="m6.8 10 2.2 2.2 4.2-4.4"/></svg>
-                <span class="ws-copy"><span class="ws-label">Pre-Send Check</span><span class="ws-sub">Audience and guardrails</span></span>
-                <span id="ws-meta-preflight" class="ws-meta mono is-ok">2 READY</span>
-              </button>
-              <button type="button" class="ws-item ws-item--amber" data-view="recipient">
-                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="6.5" r="3"/><path d="M3.5 17c.6-3.2 3.2-5 6.5-5s5.9 1.8 6.5 5"/></svg>
-                <span class="ws-copy"><span class="ws-label">Send to Recipient</span><span class="ws-sub" id="ws-sub-recipient">alex.morgan@gmail.com</span></span>
-              </button>
-              <button type="button" class="ws-item ws-item--slate" data-view="scheduled">
-                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10.5" r="6.5"/><path d="M10 6.8v4l2.6 1.7M7 2.8h6M10 2.8V4"/></svg>
-                <span class="ws-copy"><span class="ws-label">Scheduled Sends</span><span class="ws-sub">Pause, resume or reschedule</span></span>
-                <span id="ws-meta-scheduled" class="ws-meta mono">0</span>
-              </button>
-              <button type="button" class="ws-item ws-item--blue" data-view="progress">
-                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 15V9M7.7 15V4M12.3 15v-7M17 15V6.5"/></svg>
-                <span class="ws-copy"><span class="ws-label">Delivery Progress</span><span class="ws-sub">Logs, retries and reports</span></span>
-                <span id="ws-meta-progress" class="ws-meta mono">IDLE</span>
-              </button>
-            </div>
           </nav>
 
           <div class="workspace-main">
@@ -1090,6 +1069,51 @@
               </div>
             </section>
 
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== TAB 3: DELIVERY ===================== -->
+      <section id="tab-delivery" class="tab-panel" role="tabpanel">
+        <div class="page-header">
+          <div class="page-title">
+            <span class="eyebrow mono">DELIVERY WORKSPACE</span>
+            <h2>Pre-Send Check &amp; Delivery</h2>
+            <p class="muted">Review the audience, pick a recipient, manage scheduled sends and watch delivery progress while keeping the live email preview visible.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="delivery-connect-btn" class="btn btn-outline">CONNECT / SWITCH GMAIL</button>
+            <button type="button" id="delivery-back-compose-btn" class="btn btn-ghost">BACK TO COMPOSE</button>
+          </div>
+        </div>
+        <div class="delivery-workspace">
+          <div class="delivery-left">
+            <nav class="workspace-nav delivery-nav" aria-label="Delivery workspace">
+            <div class="ws-group">
+              <span class="ws-group-label mono">Deliver</span>
+              <button type="button" class="ws-item ws-item--teal" data-view="preflight">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2.5 16.5 5v4.8c0 3.8-2.6 6.6-6.5 7.7-3.9-1.1-6.5-3.9-6.5-7.7V5L10 2.5Z"/><path d="m6.8 10 2.2 2.2 4.2-4.4"/></svg>
+                <span class="ws-copy"><span class="ws-label">Pre-Send Check</span><span class="ws-sub">Audience and guardrails</span></span>
+                <span id="ws-meta-preflight" class="ws-meta mono is-ok">2 READY</span>
+              </button>
+              <button type="button" class="ws-item ws-item--amber" data-view="recipient">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="6.5" r="3"/><path d="M3.5 17c.6-3.2 3.2-5 6.5-5s5.9 1.8 6.5 5"/></svg>
+                <span class="ws-copy"><span class="ws-label">Send to Recipient</span><span class="ws-sub" id="ws-sub-recipient">alex.morgan@gmail.com</span></span>
+              </button>
+              <button type="button" class="ws-item ws-item--slate" data-view="scheduled">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10.5" r="6.5"/><path d="M10 6.8v4l2.6 1.7M7 2.8h6M10 2.8V4"/></svg>
+                <span class="ws-copy"><span class="ws-label">Scheduled Sends</span><span class="ws-sub">Pause, resume or reschedule</span></span>
+                <span id="ws-meta-scheduled" class="ws-meta mono">0</span>
+              </button>
+              <button type="button" class="ws-item ws-item--blue" data-view="progress">
+                <svg class="ws-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 15V9M7.7 15V4M12.3 15v-7M17 15V6.5"/></svg>
+                <span class="ws-copy"><span class="ws-label">Delivery Progress</span><span class="ws-sub">Logs, retries and reports</span></span>
+                <span id="ws-meta-progress" class="ws-meta mono">IDLE</span>
+              </button>
+            </div>
+            </nav>
+            <div id="delivery-dock" class="delivery-dock">
             <!-- VIEW: PRE-SEND CHECK -->
             <section class="workspace-view" id="view-preflight" data-view-panel="preflight" aria-label="Pre-Send Check" hidden>
               <div id="preflight-card" class="card">
@@ -1268,15 +1292,17 @@
                 </div>
               </div>
             </section>
+            </div>
           </div>
+          <div id="delivery-preview-slot" class="delivery-preview-slot" aria-label="Live email preview"></div>
         </div>
       </section>
 
-      <!-- ===================== TAB 3 / USER MANUAL ===================== -->
+      <!-- ===================== TAB 4 / USER MANUAL ===================== -->
       <section id="tab-manual" class="tab-panel" role="tabpanel">
         <div class="page-header">
           <div class="page-title">
-            <span class="eyebrow mono">MODULE 03 // REFERENCE</span>
+            <span class="eyebrow mono">MODULE 04 // REFERENCE</span>
             <h2>Step-by-Step User Manual</h2>
             <p class="muted">Follow the 14-step workflow, plus reference cards for themes, tokens, blocks, delivery and constraints.</p>
           </div>

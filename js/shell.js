@@ -10,6 +10,8 @@
   const GM = (window.GM = window.GM || {});
   const { state, el } = GM;
 
+  const DELIVERY_VIEWS = ['preflight', 'recipient', 'scheduled', 'progress'];
+  const COMPOSE_VIEWS = ['compose', 'studio', 'signatures', 'brand', 'tokens'];
   const WORKSPACE_VIEWS = ['compose', 'studio', 'signatures', 'brand', 'tokens', 'preflight', 'recipient', 'scheduled', 'progress'];
   const SECTION_TO_VIEW = {
     '#composer-card': 'compose',
@@ -67,6 +69,22 @@
     if (GM.updatePreflight) GM.updatePreflight();
   }
 
+  /* Keep the single Live Preview element mounted in the active tab column */
+  function movePreviewTo(tabName) {
+    const preview = document.querySelector('.compose-preview');
+    if (!preview) return;
+    if (tabName === 'delivery') {
+      if (el.deliveryPreviewSlot && preview.parentElement !== el.deliveryPreviewSlot) {
+        el.deliveryPreviewSlot.appendChild(preview);
+      }
+      return;
+    }
+    if (tabName === 'compose') {
+      const host = document.getElementById('view-compose');
+      if (host && preview.parentElement !== host) host.appendChild(preview);
+    }
+  }
+
   function switchTab(tabName) {
     el.navTabs.forEach((tab) => {
       const active = tab.dataset.tab === tabName;
@@ -76,7 +94,21 @@
     el.tabPanels.forEach((panel) => {
       panel.classList.toggle('active', panel.id === `tab-${tabName}`);
     });
-    if (tabName === 'compose' && GM.renderPreview) GM.renderPreview();
+
+    if (tabName === 'delivery') {
+      movePreviewTo('delivery');
+      if (!DELIVERY_VIEWS.includes(state.workspaceView)) {
+        const target = DELIVERY_VIEWS.includes(state.lastDeliveryView) ? state.lastDeliveryView : 'preflight';
+        showWorkspaceView(target, { ensureTab: false, scroll: false });
+      }
+    } else if (tabName === 'compose') {
+      movePreviewTo('compose');
+      if (DELIVERY_VIEWS.includes(state.workspaceView)) {
+        const target = COMPOSE_VIEWS.includes(state.lastComposeView) ? state.lastComposeView : 'compose';
+        showWorkspaceView(target, { ensureTab: false, scroll: false });
+      }
+      if (GM.renderPreview) GM.renderPreview();
+    }
   }
 
   function stickyOffset() {
@@ -87,7 +119,17 @@
   /* ---------- Word-style ribbon tabs and tool panels ---------- */
   function showWorkspaceView(view, options = {}) {
     const key = WORKSPACE_VIEWS.includes(view) ? view : 'compose';
+    const isDelivery = DELIVERY_VIEWS.includes(key);
     state.workspaceView = key;
+    if (isDelivery) state.lastDeliveryView = key;
+    else state.lastComposeView = key;
+
+    /* Each workspace group lives under its own top-level tab */
+    if (options.ensureTab !== false) {
+      const tabName = isDelivery ? 'delivery' : 'compose';
+      const panel = document.getElementById(`tab-${tabName}`);
+      if (panel && !panel.classList.contains('active')) switchTab(tabName);
+    }
 
     let activeBtn = null;
     el.workspaceViewBtns.forEach((btn) => {
@@ -101,7 +143,7 @@
       }
     });
 
-    /* The Message Creator remains visible; the active tab swaps only the ribbon dock */
+    /* The Message Creator stays visible; compose ribbon tabs swap only the dock above it */
     if (el.ribbonHome) el.ribbonHome.classList.toggle('hidden', key !== 'compose');
     el.workspaceViews.forEach((section) => {
       if (section.id === 'view-compose') {
@@ -114,14 +156,8 @@
       section.hidden = !on;
     });
 
-    /* Make sure the Compose tab is the visible tab whenever a workspace view is requested */
-    if (options.ensureTab !== false) {
-      const composePanel = document.getElementById('tab-compose');
-      if (composePanel && !composePanel.classList.contains('active')) switchTab('compose');
-    }
-
     /* Narrow screens scroll the ribbon tabs: keep the active tab in view */
-    const nav = el.workspaceNav;
+    const nav = activeBtn ? activeBtn.closest('.workspace-nav') : null;
     if (activeBtn && nav && nav.scrollWidth > nav.clientWidth + 4) {
       const navRect = nav.getBoundingClientRect();
       const btnRect = activeBtn.getBoundingClientRect();
@@ -130,14 +166,15 @@
     }
 
     if (options.scroll !== false) {
-      const ws = document.querySelector('.compose-workspace');
+      const rootSelector = isDelivery ? '.delivery-workspace' : '.compose-workspace';
+      const ws = document.querySelector(rootSelector);
       if (ws) {
         /* Instant jump: switching ribbon tabs should feel like changing pages, not a long scroll */
         const top = Math.max(0, ws.getBoundingClientRect().top + window.scrollY - stickyOffset());
         window.scrollTo(0, top);
         requestAnimationFrame(() => {
           if (state.workspaceView !== key) return;
-          const wsNow = document.querySelector('.compose-workspace');
+          const wsNow = document.querySelector(rootSelector);
           if (!wsNow) return;
           const topNow = Math.max(0, wsNow.getBoundingClientRect().top + window.scrollY - stickyOffset());
           if (Math.abs(window.scrollY - topNow) > 2) window.scrollTo(0, topNow);
@@ -223,6 +260,15 @@
     /* Preview quick actions: keep the editor and test send one click away from the live preview */
     el.previewEditBtn?.addEventListener('click', jumpToComposer);
     el.previewTestBtn?.addEventListener('click', () => GM.testSendToSelf());
+
+    /* Delivery tab header actions */
+    document.getElementById('delivery-connect-btn')?.addEventListener('click', () => {
+      if (GM.openSenderModal) GM.openSenderModal('oauth');
+    });
+    document.getElementById('delivery-back-compose-btn')?.addEventListener('click', () => {
+      switchTab('compose');
+      showWorkspaceView('compose', { scroll: true });
+    });
 
     activateApp();
   }

@@ -70,6 +70,8 @@
     brokerChecked: false,
     pendingRetryRestored: false,
     workspaceView: 'compose',
+    lastComposeView: 'compose',
+    lastDeliveryView: 'preflight',
     sending: false,
     tutorStep: 0,
     tutorActive: false,
@@ -151,9 +153,12 @@
 
     /* Workspace ribbon */
     workspaceNav: document.querySelector('.workspace-nav'),
+    workspaceNavs: all('.workspace-nav'),
     ribbonHome: byId('ribbon-home'),
     workspaceViews: all('.workspace-view'),
     workspaceViewBtns: all('.ws-item[data-view]'),
+    deliveryWorkspace: byId('tab-delivery'),
+    deliveryPreviewSlot: byId('delivery-preview-slot'),
     wsSubStudio: byId('ws-sub-studio'),
     wsMetaSignatures: byId('ws-meta-signatures'),
     wsMetaTokens: byId('ws-meta-tokens'),
