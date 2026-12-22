@@ -634,11 +634,13 @@
     el.brokerBox.classList.toggle('hidden', !enabled);
     el.brokerPromo?.classList.toggle('hidden', enabled);
     if (el.oauthManualFlow) {
+      el.oauthManualFlow.classList.toggle('hidden', enabled);
       el.oauthManualFlow.classList.toggle('is-primary', !enabled);
       if (!el.oauthManualFlow.dataset.initialized) {
         el.oauthManualFlow.open = !enabled;
         el.oauthManualFlow.dataset.initialized = '1';
       }
+      if (enabled) el.oauthManualFlow.open = false;
     }
     if (!enabled) return;
 
