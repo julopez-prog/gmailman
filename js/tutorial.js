@@ -1,0 +1,212 @@
+/* ============================================================
+   G-MAILMAN: SPOTLIGHT TOUR ENGINE
+   Launched on demand from the top bar or the User Manual tab.
+   Automatically opens the collapsed section a step points at.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  const GM = (window.GM = window.GM || {});
+  const { state, el } = GM;
+
+  let scrollRaf = 0;
+  const ACCORDION_TARGETS = new Set(['#studio-card', '#preflight-card', '#stepper-card', '#scheduled-card', '#signature-panel', '#brand-panel', '#tokens-panel']);
+  let tutorOpenedDetails = [];
+
+  function closeTutorAccordions(keepSelector) {
+    tutorOpenedDetails.forEach((sel) => {
+      if (sel === keepSelector) return;
+      const node = document.querySelector(sel);
+      if (node && node.tagName === 'DETAILS') node.open = false;
+    });
+    tutorOpenedDetails = tutorOpenedDetails.filter((sel) => sel === keepSelector);
+  }
+
+  /* Place the cut-out spotlight and explanation card around a target element */
+  function positionSpotlight(targetEl) {
+    if (!targetEl) return;
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const pad = 8;
+    const gap = 18;
+
+    const rect = targetEl.getBoundingClientRect();
+    const top = Math.max(8, rect.top - pad);
+    const left = Math.max(8, rect.left - pad);
+    const right = Math.min(vw - 8, rect.right + pad);
+    const bottom = Math.min(vh - 8, rect.bottom + pad);
+    const width = Math.max(24, right - left);
+    const height = Math.max(24, bottom - top);
+
+    el.tutorSpotlight.style.top = `${Math.round(top)}px`;
+    el.tutorSpotlight.style.left = `${Math.round(left)}px`;
+    el.tutorSpotlight.style.width = `${Math.round(width)}px`;
+    el.tutorSpotlight.style.height = `${Math.round(height)}px`;
+
+    const cardW = Math.min(el.tutorCard.offsetWidth || 342, vw - 24);
+    const cardH = el.tutorCard.offsetHeight || 250;
+    const spaceRight = vw - right - gap - 8;
+    const spaceLeft = left - gap - 8;
+    const spaceBelow = vh - bottom - gap - 8;
+    const spaceAbove = top - gap - 8;
+
+    let cLeft;
+    let cTop;
+
+    if (height > vh * 0.62) {
+      /* Tall target: dock the card beside it when possible, otherwise to a corner */
+      if (spaceLeft >= cardW) {
+        cLeft = left - gap - cardW;
+        cTop = 16;
+      } else if (spaceRight >= cardW) {
+        cLeft = right + gap;
+        cTop = 16;
+      } else {
+        cLeft = vw - cardW - 16;
+        cTop = vh - cardH - 16;
+      }
+    } else if (spaceRight >= cardW) {
+      cLeft = right + gap;
+      cTop = rect.top;
+    } else if (spaceBelow >= cardH) {
+      cLeft = rect.left;
+      cTop = bottom + gap;
+    } else if (spaceAbove >= cardH) {
+      cLeft = rect.left;
+      cTop = top - gap - cardH;
+    } else if (spaceLeft >= cardW) {
+      cLeft = left - gap - cardW;
+      cTop = rect.top;
+    } else {
+      cLeft = vw - cardW - 16;
+      cTop = vh - cardH - 16;
+    }
+
+    cLeft = Math.min(Math.max(12, cLeft), Math.max(12, vw - cardW - 12));
+    cTop = Math.min(Math.max(12, cTop), Math.max(12, vh - cardH - 12));
+
+    el.tutorCard.style.left = `${Math.round(cLeft)}px`;
+    el.tutorCard.style.top = `${Math.round(cTop)}px`;
+  }
+
+  function repositionActiveSpotlight() {
+    if (!state.tutorActive) return;
+    const step = GM.TUTOR_STEPS[state.tutorStep];
+    if (!step) return;
+    const targetEl = document.querySelector(step.target);
+    if (targetEl) positionSpotlight(targetEl);
+  }
+
+  function renderTutorStep() {
+    const step = GM.TUTOR_STEPS[state.tutorStep];
+    if (!step) return;
+
+    GM.switchTab(step.tab);
+
+    const accordionStep = step.details && ACCORDION_TARGETS.has(step.details) ? step.details : null;
+    closeTutorAccordions(accordionStep);
+
+    if (step.details) {
+      const detailsEl = document.querySelector(step.details);
+      if (detailsEl) {
+        detailsEl.open = true;
+        if (accordionStep && !tutorOpenedDetails.includes(accordionStep)) tutorOpenedDetails.push(accordionStep);
+      }
+    }
+
+    el.tutorStepPill.textContent = `STEP ${state.tutorStep + 1} OF ${GM.TUTOR_STEPS.length}`;
+    el.tutorStepTitle.textContent = step.title;
+    el.tutorStepBody.textContent = step.body;
+
+    el.tutorDots.innerHTML = '';
+    GM.TUTOR_STEPS.forEach((_, i) => {
+      const dot = document.createElement('span');
+      dot.className = `tutor-dot${i === state.tutorStep ? ' active' : ''}`;
+      el.tutorDots.appendChild(dot);
+    });
+
+    el.tutorPrevBtn.disabled = state.tutorStep === 0;
+    el.tutorNextBtn.textContent = state.tutorStep === GM.TUTOR_STEPS.length - 1 ? 'FINISH ✓' : 'NEXT →';
+
+    requestAnimationFrame(() => {
+      const targetEl = document.querySelector(step.target);
+      if (!targetEl) return;
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      positionSpotlight(targetEl);
+    });
+  }
+
+  function startTutorial() {
+    state.tutorActive = true;
+    state.tutorStep = 0;
+    el.tutorOverlay.classList.remove('hidden');
+
+    GM.updateSenderStatusUI();
+    GM.renderAll();
+    renderTutorStep();
+  }
+
+  function finishTutorial(message, type = 'info') {
+    state.tutorActive = false;
+    state.tutorStep = 0;
+    el.tutorOverlay.classList.add('hidden');
+    closeTutorAccordions(null);
+    if (message) GM.showToast(message, type);
+  }
+
+  function nextTutorStep() {
+    if (state.tutorStep >= GM.TUTOR_STEPS.length - 1) {
+      finishTutorial('Tutorial complete! You’re all set.', 'success');
+      return;
+    }
+    state.tutorStep += 1;
+    renderTutorStep();
+  }
+
+  function prevTutorStep() {
+    if (state.tutorStep <= 0) return;
+    state.tutorStep -= 1;
+    renderTutorStep();
+  }
+
+  function initTutorial() {
+    el.replayTutorialBtn.addEventListener('click', startTutorial);
+    el.manualStartTourBtn.addEventListener('click', startTutorial);
+
+    el.tutorNextBtn.addEventListener('click', nextTutorStep);
+    el.tutorPrevBtn.addEventListener('click', prevTutorStep);
+    el.tutorSkipBtn.addEventListener('click', () => {
+      finishTutorial('Tutorial skipped. You can reopen it anytime from the Tutorial button.');
+    });
+
+    window.addEventListener('resize', repositionActiveSpotlight);
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!state.tutorActive) return;
+        cancelAnimationFrame(scrollRaf);
+        scrollRaf = requestAnimationFrame(repositionActiveSpotlight);
+      },
+      true
+    );
+
+    window.addEventListener('keydown', (e) => {
+      if (!state.tutorActive) return;
+      if (e.key === 'Escape') {
+        finishTutorial('Tutorial closed. You can reopen it anytime from the Tutorial button.');
+      } else if (e.key === 'ArrowRight') {
+        nextTutorStep();
+      } else if (e.key === 'ArrowLeft') {
+        prevTutorStep();
+      }
+    });
+  }
+
+  Object.assign(GM, {
+    initTutorial,
+    startTutorial,
+    finishTutorial,
+  });
+})();

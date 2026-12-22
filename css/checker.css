@@ -1,0 +1,306 @@
+/* ============================================================
+   G-MAILMAN - TAB 1 / CHECKER & RECIPIENT LIST
+   ============================================================ */
+
+/* ---------- KPI stat tiles ---------- */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stat-card {
+  --stat-accent: var(--n-50);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 18px 15px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0, rgba(255, 255, 255, 0) 72%),
+    var(--surface-1);
+  border: 1px solid var(--line-1);
+  clip-path: var(--shape-md);
+}
+
+.stat-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--stat-accent), transparent 72%);
+  opacity: 0.85;
+}
+
+.stat-card::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  right: 14px;
+  width: 5px;
+  height: 5px;
+  background: var(--stat-accent);
+  transform: rotate(45deg);
+  opacity: 0.75;
+}
+
+.stat-card--total {
+  --stat-accent: var(--n-50);
+}
+
+.stat-card--gmail {
+  --stat-accent: var(--info);
+}
+
+.stat-card--other {
+  --stat-accent: var(--ok);
+}
+
+.stat-card--flagged {
+  --stat-accent: var(--warn);
+}
+
+.stat-card--sent {
+  --stat-accent: var(--vio);
+}
+
+.stat-index {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--ink-5);
+}
+
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 2.5vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: 0.02em;
+  color: var(--stat-accent);
+}
+
+/* ---------- Live validation hint ---------- */
+.live-hint {
+  max-width: 460px;
+  padding-left: 10px;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  line-height: 1.55;
+  text-align: right;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  border-left: 2px solid var(--line-3);
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.live-hint.is-ok {
+  color: var(--ok);
+  border-color: var(--ok-line);
+}
+
+.live-hint.is-warn {
+  color: var(--warn);
+  border-color: var(--warn-line);
+}
+
+.live-hint.is-err {
+  color: var(--err);
+  border-color: var(--err-line);
+}
+
+.live-hint.is-info {
+  color: var(--info);
+  border-color: var(--info-line);
+}
+
+/* ---------- List toolbar ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  flex: 1 1 340px;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.search-box {
+  flex: 0 1 260px;
+  min-width: 190px;
+}
+
+.search-box .search-input {
+  min-height: 36px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.filter-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-1);
+  clip-path: var(--shape-sm);
+}
+
+.filter-pill {
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  clip-path: var(--shape-xs);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.filter-pill:hover {
+  color: var(--ink-1);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.filter-pill:focus-visible {
+  outline: none;
+  color: var(--focus);
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.filter-pill.active {
+  color: var(--ink-inverse);
+  background: var(--n-50);
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.selection-summary {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--ink-4);
+  white-space: nowrap;
+}
+
+/* ---------- Recipient table ---------- */
+.table-wrap {
+  overflow-x: auto;
+  background: var(--bg-deep);
+  border: 1px solid var(--line-1);
+  clip-path: var(--shape-md);
+}
+
+.data-table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: 11px 14px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.data-table th {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-4);
+  background: var(--surface-2);
+}
+
+.data-table tbody tr {
+  transition: background-color var(--dur-fast) ease;
+}
+
+.data-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.028);
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table td strong {
+  font-weight: 600;
+  color: var(--ink-1);
+}
+
+.data-table td code {
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.col-check {
+  width: 44px;
+  text-align: center !important;
+}
+
+.col-actions {
+  width: 240px;
+  text-align: right !important;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.empty-state {
+  padding: 32px 16px 16px;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.empty-mark {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--ink-5);
+}

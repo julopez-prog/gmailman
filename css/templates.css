@@ -1,0 +1,428 @@
+/* ============================================================
+   G-MAILMAN - THEMED TEMPLATE CARDS, FILTERS & THEME MODES
+   Each template card carries its own holiday / occasion
+   background, badge and readability scrim.
+   ============================================================ */
+
+/* ---------- Template toolbar: filters + theme mode ---------- */
+.template-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.template-filters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-1);
+  clip-path: var(--shape-sm);
+}
+
+.template-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  clip-path: var(--shape-xs);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.template-filter:hover {
+  color: var(--ink-1);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.template-filter:focus-visible {
+  outline: none;
+  color: var(--focus);
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.template-filter.active {
+  color: var(--ink-inverse);
+  background: var(--n-50);
+}
+
+.tf-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--red-500);
+}
+
+.template-filter.active .tf-count {
+  color: #fff;
+  background: var(--ink-inverse);
+}
+
+.theme-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-1);
+  clip-path: var(--shape-sm);
+}
+
+.theme-mode-label {
+  padding: 0 6px;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--ink-4);
+}
+
+.theme-mode-btn {
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  clip-path: var(--shape-xs);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.theme-mode-btn:hover { color: var(--ink-1); background: rgba(255, 255, 255, 0.06); }
+.theme-mode-btn:focus-visible { outline: none; color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+
+.theme-mode-btn.active {
+  color: #1a1206;
+  background: linear-gradient(180deg, #ffd76a, #ffb800);
+}
+
+/* ---------- Themed card base ---------- */
+.tpl-themed {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  min-height: 94px;
+  padding: 12px 38px 12px 14px;
+  text-align: left;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: #141418;
+  background-size: cover;
+  background-position: center;
+  clip-path: var(--shape-md);
+  cursor: pointer;
+  transition: transform var(--dur-fast) ease, filter var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+/* Frosted readability scrim so title + subtitle stay WCAG AA+ on every theme */
+.tpl-themed::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(4, 6, 12, 0.12) 0%, rgba(4, 6, 12, 0.44) 42%, rgba(4, 6, 12, 0.88) 100%);
+}
+
+.tpl-themed .tpl-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+
+.tpl-themed .template-title {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 14px rgba(0, 0, 0, 0.55);
+}
+
+.tpl-themed .template-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.4;
+  color: rgba(242, 245, 250, 0.94);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+.tpl-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  background: rgba(4, 6, 12, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  clip-path: var(--shape-xs);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.tpl-check {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  display: none;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: #08080a;
+  background: var(--tpl-accent, #ffffff);
+  clip-path: var(--shape-xs);
+}
+
+.tpl-check::after {
+  content: " SELECTED";
+}
+
+.tpl-themed:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.09);
+}
+
+.tpl-themed:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--focus), inset 0 0 0 4px rgba(0, 0, 0, 0.55);
+}
+
+.tpl-themed.active {
+  box-shadow: inset 0 0 0 2px var(--tpl-accent, #ffffff), inset 0 0 26px rgba(0, 0, 0, 0.28);
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.16));
+}
+
+.tpl-themed.active .tpl-check {
+  display: inline-flex;
+}
+
+.tpl-themed.active::after {
+  background: linear-gradient(180deg, rgba(4, 6, 12, 0.18) 0%, rgba(4, 6, 12, 0.5) 44%, rgba(4, 6, 12, 0.9) 100%);
+}
+
+/* ============================================================
+   CARD THEME BACKGROUNDS
+   ============================================================ */
+
+/* ---------- Seasonal / Holidays ---------- */
+.tpl-christmas {
+  background-color: #0f3a2b;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52'%3E%3Cg fill='%23ffffff' fill-opacity='.55'%3E%3Ccircle cx='6' cy='8' r='1.6'/%3E%3Ccircle cx='30' cy='20' r='1.2'/%3E%3Ccircle cx='44' cy='6' r='1'/%3E%3Ccircle cx='14' cy='38' r='1.4'/%3E%3Ccircle cx='40' cy='42' r='1.8'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 86% 16%, rgba(242, 193, 78, 0.85) 0 7%, rgba(242, 193, 78, 0.22) 9% 12%, transparent 13%),
+    radial-gradient(circle at 72% 78%, rgba(192, 57, 43, 0.75) 0 6%, transparent 8%),
+    linear-gradient(135deg, #0c3024 0%, #14503a 46%, #5c1420 100%);
+}
+
+.tpl-halloween {
+  background-color: #1e1036;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='48'%3E%3Cg fill='%230b0516' fill-opacity='.75'%3E%3Cpath d='M10 10 Q6 5 2 8 Q5 9 5 11 Q7 10 8 12 Q9 10 11 11 Q11 9 14 8 Q10 5 10 10Z'/%3E%3Cpath d='M42 34 Q38 29 34 32 Q37 33 37 35 Q39 34 40 36 Q41 34 43 35 Q43 33 46 32 Q42 29 42 34Z'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 84% 26%, rgba(255, 150, 54, 0.92) 0 11%, rgba(255, 150, 54, 0.25) 13% 20%, transparent 22%),
+    linear-gradient(135deg, #150a28 0%, #341a5c 55%, #5a2a1a 100%);
+}
+
+.tpl-newyear {
+  background-color: #0b1238;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70'%3E%3Cg fill='none' stroke='%23f5d06f' stroke-opacity='.55' stroke-width='1.2'%3E%3Cpath d='M16 16 L24 16 M16 16 L16 24 M16 16 L21 21'/%3E%3C/g%3E%3Cg fill='%23ff6ba9' fill-opacity='.7'%3E%3Ccircle cx='52' cy='14' r='1.4'/%3E%3Ccircle cx='43' cy='48' r='1.2'/%3E%3Ccircle cx='60' cy='40' r='1.6'/%3E%3C/g%3E%3Cg fill='%235ee6ff' fill-opacity='.7'%3E%3Ccircle cx='30' cy='52' r='1.3'/%3E%3Ccircle cx='62' cy='62' r='1.1'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 82% 22%, rgba(245, 208, 111, 0.55) 0 8%, transparent 10%),
+    radial-gradient(circle at 66% 70%, rgba(255, 107, 169, 0.4) 0 6%, transparent 8%),
+    linear-gradient(140deg, #070b26 0%, #14205a 52%, #40235e 100%);
+}
+
+.tpl-valentine {
+  background-color: #7a1430;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='52'%3E%3Cg fill='%23ffd0da' fill-opacity='.55'%3E%3Cpath d='M14 18 C14 13 8 13 8 18 C8 22 14 25 14 25 C14 25 20 22 20 18 C20 13 14 13 14 18Z'/%3E%3Cpath d='M44 42 C44 39 40 39 40 42 C40 44 44 46 44 46 C44 46 48 44 48 42 C48 39 44 39 44 42Z'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 84% 20%, rgba(255, 170, 190, 0.75) 0 10%, transparent 14%),
+    linear-gradient(135deg, #5a0f26 0%, #b13054 55%, #e26988 100%);
+}
+
+.tpl-lunar {
+  background-color: #7a1010;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='64'%3E%3Cg%3E%3Crect x='22' y='0' width='2' height='10' fill='%23f7c948' fill-opacity='.8'/%3E%3Cellipse cx='23' cy='22' rx='9' ry='11' fill='%23f7c948' fill-opacity='.85'/%3E%3Crect x='19' y='32' width='8' height='2' fill='%23f7c948' fill-opacity='.8'/%3E%3Cpath d='M20 34 L19 42 M23 34 L23 43 M26 34 L27 42' stroke='%23f7c948' stroke-opacity='.8' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 14% 80%, rgba(255, 157, 181, 0.5) 0 9%, transparent 12%),
+    linear-gradient(135deg, #5e0b0b 0%, #a31616 55%, #c92a1e 100%);
+}
+
+.tpl-eid {
+  background-color: #063b2f;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23f2c94c' stroke-opacity='.32' stroke-width='1.2'%3E%3Crect x='16' y='16' width='24' height='24' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='7'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 84% 22%, rgba(242, 201, 76, 0.85) 0 10%, transparent 13%),
+    linear-gradient(135deg, #042c24 0%, #0b4d3d 55%, #137a5e 100%);
+}
+
+/* ---------- Seasonal / Seasons ---------- */
+.tpl-easter {
+  background-color: #bfe6f5;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='52'%3E%3Cg fill-opacity='.8'%3E%3Cellipse cx='14' cy='16' rx='6' ry='8' fill='%23ff9db8'/%3E%3Cellipse cx='42' cy='36' rx='7' ry='9' fill='%237c4dff' fill-opacity='.55'/%3E%3Cellipse cx='44' cy='12' rx='4' ry='5' fill='%23ffd166'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 86% 82%, rgba(255, 214, 224, 0.85) 0 16%, transparent 20%),
+    linear-gradient(135deg, #c6f0ff 0%, #ffe1ee 52%, #fff3d6 100%);
+}
+
+.tpl-summer {
+  background-color: #0a6f80;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='50'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.38' stroke-width='1.6'%3E%3Cpath d='M4 34 Q14 28 24 34 T44 34 T64 34'/%3E%3C/g%3E%3Cg fill='%2306383d' fill-opacity='.85'%3E%3Cpath d='M14 50 Q12 34 20 22 Q8 26 6 20 Q14 20 20 24 Q16 14 24 10 Q24 18 22 24 Q30 16 36 18 Q28 24 24 26 Q22 38 22 50Z'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 82% 24%, rgba(255, 246, 214, 0.95) 0 9%, rgba(255, 220, 150, 0.4) 11% 15%, transparent 17%),
+    linear-gradient(160deg, #0a6f80 0%, #37b3ab 40%, #ffb36b 72%, #ff7a59 100%);
+}
+
+.tpl-autumn {
+  background-color: #8a3d16;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='54'%3E%3Cg fill='%23f59e0b' fill-opacity='.7'%3E%3Cpath d='M16 10 L19 16 L26 15 L21 20 L24 27 L17 23 L10 27 L13 20 L8 15 L15 16Z'/%3E%3C/g%3E%3Cg fill='%23ef4444' fill-opacity='.65'%3E%3Cpath d='M44 34 L46 38 L51 37 L48 41 L50 46 L45 43 L40 46 L42 41 L39 37 L44 38Z'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 84% 22%, rgba(255, 233, 194, 0.85) 0 8%, transparent 11%),
+    linear-gradient(135deg, #3f1c0c 0%, #8a3d16 52%, #c2641f 100%);
+}
+
+.tpl-school {
+  background-color: #1e3a33;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cg fill='none' stroke='%23f4f1e6' stroke-opacity='.6' stroke-width='1.6'%3E%3Ccircle cx='16' cy='16' r='6'/%3E%3Cpath d='M16 12 L16 20 M12 16 L20 16'/%3E%3C/g%3E%3Cg fill='%23ef4444' fill-opacity='.85'%3E%3Ccircle cx='44' cy='42' r='6'/%3E%3C/g%3E%3C/svg%3E"),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 24px),
+    linear-gradient(135deg, #172d27 0%, #23453c 55%, #335447 100%);
+}
+
+/* ---------- Business / Utility themes ---------- */
+.tpl-launch {
+  background-color: #0e2a5e;
+  background-image:
+    radial-gradient(ellipse at 76% 118%, rgba(202, 53, 53, 0.72) 0%, rgba(202, 53, 53, 0.18) 34%, transparent 55%),
+    radial-gradient(ellipse at 16% -10%, rgba(120, 170, 255, 0.5) 0%, transparent 52%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 30px),
+    linear-gradient(135deg, #081433 0%, #0f2a5c 52%, #2c1220 100%);
+}
+
+.tpl-newsletter {
+  background-color: #16233f;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 26px),
+    radial-gradient(circle at 86% 18%, rgba(90, 169, 255, 0.55) 0 9%, transparent 12%),
+    linear-gradient(135deg, #0f1729 0%, #1d3057 55%, #2d4d86 100%);
+}
+
+.tpl-blank {
+  background-color: #202026;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 22px),
+    radial-gradient(circle at 86% 20%, rgba(255, 255, 255, 0.16) 0 9%, transparent 11%),
+    linear-gradient(160deg, #19191e 0%, #26262d 60%, #33333c 100%);
+}
+
+.tpl-announcement {
+  background-color: #2a141c;
+  background-image:
+    linear-gradient(112deg, transparent 62%, rgba(255, 77, 128, 0.55) 62% 71%, rgba(202, 53, 53, 0.34) 71% 79%, transparent 79%),
+    radial-gradient(circle at 12% 22%, rgba(255, 122, 150, 0.35) 0 8%, transparent 11%),
+    linear-gradient(135deg, #170f15 0%, #2c151d 55%, #431b28 100%);
+}
+
+.tpl-thankyou {
+  background-color: #8a2c48;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='48'%3E%3Cg fill='%23ffd0da' fill-opacity='.5'%3E%3Cpath d='M14 18 C14 13 8 13 8 18 C8 22 14 25 14 25 C14 25 20 22 20 18 C20 13 14 13 14 18Z'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 84% 22%, rgba(255, 170, 190, 0.75) 0 11%, transparent 14%),
+    linear-gradient(135deg, #5a1e33 0%, #a13a58 55%, #db8298 100%);
+}
+
+.tpl-recruitment {
+  background-color: #2b3140;
+  background-image:
+    repeating-linear-gradient(-45deg, rgba(255, 184, 0, 0.16) 0 9px, transparent 9px 22px),
+    radial-gradient(circle at 86% 22%, rgba(255, 184, 0, 0.62) 0 9%, transparent 12%),
+    linear-gradient(135deg, #171a22 0%, #2c3344 55%, #4d3d1d 100%);
+}
+
+.tpl-event {
+  background-color: #1c255c;
+  background-image:
+    radial-gradient(circle at 14% 18%, rgba(245, 208, 111, 0.75) 0 4%, transparent 6%),
+    radial-gradient(circle at 88% 78%, rgba(245, 208, 111, 0.45) 0 6%, transparent 8%),
+    radial-gradient(circle at 72% 16%, rgba(143, 157, 255, 0.5) 0 8%, transparent 11%),
+    linear-gradient(135deg, #0f1538 0%, #1f2a63 55%, #3c2f6e 100%);
+}
+
+.tpl-reminder {
+  background-color: #6b3d10;
+  background-image:
+    radial-gradient(circle at 86% 100%, rgba(255, 190, 40, 0.8) 0%, rgba(255, 184, 0, 0.22) 34%, transparent 52%),
+    linear-gradient(115deg, transparent 60%, rgba(255, 200, 60, 0.24) 60% 70%, transparent 70%),
+    linear-gradient(135deg, #2c1a07 0%, #6b3d10 55%, #b85c00 100%);
+}
+
+.tpl-partnership {
+  background-color: #124234;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(242, 201, 76, 0.16) 0 2px, transparent 2px 32px),
+    radial-gradient(circle at 86% 20%, rgba(52, 211, 153, 0.55) 0 9%, transparent 12%),
+    linear-gradient(135deg, #0a241f 0%, #14493b 55%, #1f6652 100%);
+}
+
+.tpl-followup {
+  background-color: #17603a;
+  background-image:
+    radial-gradient(circle at 84% 18%, rgba(140, 255, 102, 0.6) 0 10%, transparent 13%),
+    radial-gradient(circle at 14% 86%, rgba(57, 241, 20, 0.3) 0 10%, transparent 13%),
+    linear-gradient(135deg, #0b2c1b 0%, #17603a 55%, #2f9160 100%);
+}
+
+.tpl-saved {
+  background-color: #3a2566;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 18px),
+    radial-gradient(circle at 84% 20%, rgba(245, 176, 80, 0.6) 0 9%, transparent 12%),
+    linear-gradient(135deg, #231544 0%, #47307a 55%, #7a4a2a 100%);
+}

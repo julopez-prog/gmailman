@@ -1,0 +1,163 @@
+/* ============================================================
+   G-MAILMAN - INTERACTIVE SPOTLIGHT TUTORIAL OVERLAY
+   ============================================================ */
+.tutor-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-tutor);
+  pointer-events: none;
+}
+
+.tutor-click-shield {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.tutor-spotlight {
+  position: absolute;
+  z-index: 1;
+  background: transparent;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.74);
+  pointer-events: none;
+  transition: top 0.28s var(--ease), left 0.28s var(--ease), width 0.28s var(--ease), height 0.28s var(--ease);
+}
+
+.tutor-spotlight::before,
+.tutor-spotlight::after {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #ffffff;
+}
+
+.tutor-spotlight::before {
+  top: -2px;
+  left: -2px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.tutor-spotlight::after {
+  right: -2px;
+  bottom: -2px;
+  border-top: 0;
+  border-left: 0;
+}
+
+.tutor-card {
+  position: absolute;
+  z-index: 2;
+  width: 342px;
+  max-width: calc(100vw - 24px);
+  padding: 18px 18px 16px;
+  background: var(--surface-1);
+  border: 1px solid var(--line-3);
+  clip-path: var(--shape-lg);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+}
+
+.tutor-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--cut-lg);
+  width: 56px;
+  height: 2px;
+  background: var(--red-500);
+  box-shadow: 0 0 12px rgba(202, 53, 53, 0.8);
+}
+
+.tutor-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.tutor-step-pill {
+  display: inline-flex;
+  padding: 3px 9px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--red-200);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  clip-path: var(--shape-xs);
+}
+
+.tutor-skip-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.tutor-skip-btn:hover {
+  color: var(--ink-1);
+}
+
+.tutor-card-title {
+  margin-bottom: 8px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.tutor-card-body {
+  margin-bottom: 16px;
+  font-size: 0.8125rem;
+  line-height: 1.62;
+  color: var(--ink-3);
+}
+
+.tutor-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tutor-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 168px;
+}
+
+.tutor-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--ink-6);
+  transform: rotate(45deg);
+  transition: background-color var(--dur-med) ease, transform var(--dur-med) ease;
+}
+
+.tutor-dot.active {
+  background: var(--red-400);
+  transform: rotate(45deg) scale(1.25);
+  box-shadow: 0 0 8px rgba(202, 53, 53, 0.85);
+}
+
+.tutor-nav-btns {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}

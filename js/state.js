@@ -1,0 +1,491 @@
+/* ============================================================
+   G-MAILMAN - APPLICATION STATE, DOM REFS & PERSISTENCE
+   ============================================================ */
+(function () {
+  'use strict';
+
+  const GM = (window.GM = window.GM || {});
+  const K = GM.STORAGE_KEYS;
+
+  function loadSignatureState() {
+    const saved = GM.readJsonStorage(K.SIGNATURE, null);
+    return saved && typeof saved === 'object' ? { ...GM.DEFAULT_SIGNATURE, ...saved } : { ...GM.DEFAULT_SIGNATURE };
+  }
+
+  function loadPrefsState() {
+    const saved = GM.readJsonStorage(K.PREFS, {});
+    return saved && typeof saved === 'object' ? saved : {};
+  }
+
+  function loadScheduledState() {
+    const saved = GM.readJsonStorage(K.SCHEDULED, []);
+    return Array.isArray(saved) ? saved : [];
+  }
+
+  function loadCustomTemplatesState() {
+    const saved = GM.readJsonStorage(K.CUSTOM_TEMPLATES, []);
+    return Array.isArray(saved) ? saved : [];
+  }
+
+  function loadSuppressedState() {
+    const saved = GM.readJsonStorage(K.SUPPRESSED, []);
+    return new Set(Array.isArray(saved) ? saved.map((e) => GM.normalizeEmail(e)).filter(Boolean) : []);
+  }
+
+  const PREFS = loadPrefsState();
+
+  const state = {
+    list: [],
+    selectedEmails: new Set(),
+    searchQuery: '',
+    activeFilter: 'all',
+    activeTemplate: GM.DEFAULT_TEMPLATE_KEY,
+    activeTheme: null,
+    templateFilter: 'all',
+    templateThemeMode: PREFS.templateThemeMode === 'card' ? 'card' : 'full',
+    savedRange: null,
+    oauthClientId: localStorage.getItem(K.OAUTH_CLIENT_ID) || GM.DEFAULT_OAUTH_CLIENT_ID,
+    oauthToken: '',
+    senderEmail: '',
+    autoSenderUrl: localStorage.getItem(K.AUTO_SENDER_URL) || '',
+    sending: false,
+    tutorStep: 0,
+    tutorActive: false,
+    cc: '',
+    bcc: '',
+    emailBg: '#ffffff',
+    signature: loadSignatureState(),
+    appendSignature: PREFS.appendSignature !== false,
+    smartCompose: PREFS.smartCompose !== false,
+    confidential: { enabled: false, expiry: '1w', passcode: '' },
+    scheduled: loadScheduledState(),
+    customTemplates: loadCustomTemplatesState(),
+    smartSuggestion: '',
+    warnedScheduleIds: new Set(),
+    /* Viewport & preview simulation - defaults to phone on small screens, desktop on wide screens */
+    viewport: PREFS.viewport === 'phone' ? 'phone' : PREFS.viewport === 'desktop' ? 'desktop' : (window.innerWidth <= 700 ? 'phone' : 'desktop'),
+    previewRaw: Boolean(PREFS.previewRaw),
+    previewDark: Boolean(PREFS.previewDark),
+    /* Delivery & preflight */
+    suppressed: loadSuppressedState(),
+    throttle: { ...GM.DEFAULT_THROTTLE, ...(PREFS.throttle && typeof PREFS.throttle === 'object' ? PREFS.throttle : {}) },
+    testAddress: PREFS.testAddress || '',
+    lastRun: null,
+  };
+
+  const byId = (id) => document.getElementById(id);
+  const all = (sel) => document.querySelectorAll(sel);
+
+  /* Cached DOM references (keeps event wiring + render code terse) */
+  const el = {
+    toastContainer: byId('toast-container'),
+    smartHint: byId('smart-compose-hint'),
+    smartHintText: byId('smart-compose-hint-text'),
+
+    /* Shell */
+    topbarSenderBtn: byId('topbar-sender-btn'),
+    topbarSenderText: byId('topbar-sender-text'),
+    replayTutorialBtn: byId('replay-tutorial-btn'),
+    navTabs: all('.nav-tab'),
+    tabPanels: all('.tab-panel'),
+    navRecipientCount: byId('nav-recipient-count'),
+
+    /* Stats */
+    statTotal: byId('stat-total'),
+    statGmail: byId('stat-gmail'),
+    statOther: byId('stat-other'),
+    statFlagged: byId('stat-flagged'),
+    statSent: byId('stat-sent'),
+
+    /* Checker & list */
+    addGmailForm: byId('add-gmail-form'),
+    newName: byId('new-name'),
+    newEmail: byId('new-email'),
+    liveCheckHint: byId('live-check-hint'),
+    openImportModalBtn: byId('open-import-modal-btn'),
+    exportTxtBtn: byId('export-txt-btn'),
+    exportEmailsTxtBtn: byId('export-emails-txt-btn'),
+    searchGmails: byId('search-gmails'),
+    filterPills: all('.filter-pill'),
+    selectAllCheckbox: byId('select-all-checkbox'),
+    selectionSummary: byId('selection-summary'),
+    sendSelectedBtn: byId('send-selected-btn'),
+    removeSelectedBtn: byId('remove-selected-btn'),
+    resetStatusBtn: byId('reset-status-btn'),
+    clearAllBtn: byId('clear-all-btn'),
+    gmailsTbody: byId('gmails-tbody'),
+    emptyGmails: byId('empty-gmails'),
+
+    /* Compose header + sender */
+    composeGrid: document.querySelector('.compose-grid'),
+    sendTargetMode: byId('send-target-mode'),
+    openSenderSetupBtn: byId('open-sender-setup-btn'),
+    sendBulkGmailBtn: byId('send-bulk-gmail-btn'),
+    senderBanner: byId('sender-banner'),
+    senderBannerTitle: byId('sender-banner-title'),
+    senderBannerDesc: byId('sender-banner-desc'),
+    bannerConnectBtn: byId('banner-connect-btn'),
+
+    /* Pre-send preflight */
+    pfAudience: byId('pf-audience'),
+    pfToSend: byId('pf-to-send'),
+    pfExcluded: byId('pf-excluded'),
+    pfSuppressed: byId('pf-suppressed'),
+    pfMissingNames: byId('pf-missing-names'),
+    pfTokenWarn: byId('pf-token-warn'),
+    pfAltWarn: byId('pf-alt-warn'),
+    testSendAddress: byId('test-send-address'),
+    testSendBtn: byId('test-send-btn'),
+    throttleDelay: byId('throttle-delay'),
+    throttleDomainCap: byId('throttle-domain-cap'),
+    throttleRetries: byId('throttle-retries'),
+    suppressionInput: byId('suppression-input'),
+    addSuppressionBtn: byId('add-suppression-btn'),
+    suppressionList: byId('suppression-list'),
+    suppressionCount: byId('suppression-count'),
+
+    /* Pre-send check summary + studio/tokens/stepper summaries */
+    pfSummary: byId('pf-summary'),
+    studioSummary: byId('studio-summary'),
+    tokensSummary: byId('tokens-summary'),
+    stepperSummary: byId('stepper-summary'),
+
+    /* Design Studio */
+    templateCards: byId('template-cards'),
+    templateFilters: all('.template-filter'),
+    templateModeBtns: all('[data-theme-mode]'),
+    templateEmpty: byId('template-empty'),
+    customTemplateList: byId('custom-template-list'),
+    customTemplateBlock: byId('custom-template-block'),
+    saveTemplateBtn: byId('save-template-btn'),
+    layoutChoices: byId('layout-choices'),
+    studioCard: byId('studio-card'),
+    resetSampleBtn: byId('reset-sample-btn'),
+    emailSubject: byId('email-subject'),
+
+    /* Personalization tokens */
+    tokensPanel: byId('tokens-panel'),
+    tokensBuiltin: byId('tokens-builtin'),
+    tokenRows: byId('token-rows'),
+    addTokenBtn: byId('add-token-btn'),
+    subjectTokensToggle: byId('subject-tokens-toggle'),
+    tokensLint: byId('tokens-lint'),
+    fixTokensBtn: byId('fix-tokens-btn'),
+
+    /* Blocks & Brand Kit */
+    brandPanel: byId('brand-panel'),
+    blockGrid: byId('block-grid'),
+    popoverBlockGrid: byId('popover-block-grid'),
+    brandStatus: byId('brand-status'),
+    bkAccent: byId('bk-accent'),
+    bkBg: byId('bk-bg'),
+    bkInk: byId('bk-ink'),
+    bkMuted: byId('bk-muted'),
+    bkFont: byId('bk-font'),
+    bkLogoUrl: byId('bk-logo-url'),
+    bkSenderName: byId('bk-sender-name'),
+    bkUnsubEmail: byId('bk-unsub-email'),
+    bkFooterText: byId('bk-footer-text'),
+    bkAppendFooter: byId('bk-append-footer'),
+    bkSaveBtn: byId('bk-save-btn'),
+    bkResetBtn: byId('bk-reset-btn'),
+    bkContrastBtn: byId('bk-contrast-btn'),
+    bkApplyBtn: byId('bk-apply-btn'),
+    contrastResults: byId('contrast-results'),
+
+    /* Specific recipient + progress */
+    specificRecipientSelect: byId('specific-recipient-select'),
+    sendSpecificBtn: byId('send-specific-btn'),
+    sendProgressCard: byId('send-progress-card'),
+    sendProgressText: byId('send-progress-text'),
+    sendProgressBar: byId('send-progress-bar'),
+    sendLogList: byId('send-log-list'),
+    progressBadge: byId('progress-badge'),
+    retryFailedBtn: byId('retry-failed-btn'),
+    downloadCsvBtn: byId('download-report-csv-btn'),
+    downloadJsonBtn: byId('download-report-json-btn'),
+
+    /* Sender modal */
+    senderSetupModal: byId('sender-setup-modal'),
+    closeSenderModal: byId('close-sender-modal'),
+    oauthClientId: byId('oauth-client-id'),
+    oauthConnectBtn: byId('oauth-connect-btn'),
+    autoSenderUrl: byId('auto-sender-url'),
+    saveAutoSenderBtn: byId('save-auto-sender-btn'),
+    disconnectSenderBtn: byId('disconnect-sender-btn'),
+    doneSenderModalBtn: byId('done-sender-modal-btn'),
+
+    /* Recipient strip & Cc/Bcc */
+    recipientToLabel: byId('recipient-to-label'),
+    ccBccToggle: byId('cc-bcc-toggle'),
+    ccBccFields: byId('cc-bcc-fields'),
+    ccInput: byId('cc-input'),
+    bccInput: byId('bcc-input'),
+
+    /* Composer + toolbar */
+    wysiwygToolbar: byId('wysiwyg-toolbar'),
+    composerCard: byId('composer-card'),
+    toolbarCmdBtns: all('.tb-btn[data-cmd]'),
+    tbBlockFormat: byId('tb-block-format'),
+    tbFontFamily: byId('tb-font-family'),
+    tbLetterStyle: byId('tb-letter-style'),
+    tbFontSize: byId('tb-font-size'),
+    tbTextColor: byId('tb-text-color'),
+    tbHighlightColor: byId('tb-highlight-color'),
+    tbBgColor: byId('tb-bg-color'),
+    tbClearBg: byId('tb-clear-bg'),
+    tbRemoveFormat: byId('tb-remove-format'),
+    tbLinkBtn: byId('tb-link-btn'),
+    tbCtaBtn: byId('tb-cta-btn'),
+    tbImgBtn: byId('tb-img-btn'),
+    tbOverlayImgBtn: byId('tb-overlay-img-btn'),
+    tbDriveBtn: byId('tb-drive-btn'),
+    tbBlocksBtn: byId('tb-blocks-btn'),
+    tbSignatureBtn: byId('tb-signature-btn'),
+    tbNameBtn: byId('tb-name-btn'),
+    smartComposeToggle: byId('smart-compose-toggle'),
+    smartComposeToggleWrap: byId('smart-compose-toggle-wrap'),
+    inspectHtmlBtn: byId('inspect-html-btn'),
+    discardDraftBtn: byId('discard-draft-btn'),
+    viewportBtns: all('[data-set-viewport]'),
+
+    /* Popovers */
+    popoverLink: byId('popover-link'),
+    linkTextInput: byId('link-text-input'),
+    linkUrlInput: byId('link-url-input'),
+    confirmLinkBtn: byId('confirm-link-btn'),
+    popoverButton: byId('popover-button'),
+    ctaLabelInput: byId('cta-label-input'),
+    ctaUrlInput: byId('cta-url-input'),
+    ctaColorSelect: byId('cta-color-select'),
+    ctaAlignSelect: byId('cta-align-select'),
+    confirmCtaBtn: byId('confirm-cta-btn'),
+    popoverImage: byId('popover-image'),
+    imgFileInput: byId('img-file-input'),
+    imgUrlInput: byId('img-url-input'),
+    imgAltInput: byId('img-alt-input'),
+    imgSizeSelect: byId('img-size-select'),
+    imgAlignSelect: byId('img-align-select'),
+    confirmImgBtn: byId('confirm-img-btn'),
+    popoverOverlayImage: byId('popover-overlay-image'),
+    overlayImgFile: byId('overlay-img-file'),
+    overlayImgUrl: byId('overlay-img-url'),
+    overlayHeadingInput: byId('overlay-heading-input'),
+    overlaySubtextInput: byId('overlay-subtext-input'),
+    overlayTextColor: byId('overlay-text-color'),
+    overlayScrimSelect: byId('overlay-scrim-select'),
+    confirmOverlayImgBtn: byId('confirm-overlay-img-btn'),
+    popoverDrive: byId('popover-drive'),
+    driveUrlInput: byId('drive-url-input'),
+    driveTitleInput: byId('drive-title-input'),
+    driveModeSelect: byId('drive-mode-select'),
+    confirmDriveBtn: byId('confirm-drive-btn'),
+    popoverBlocks: byId('popover-blocks'),
+    popoverCloseBtns: all('.popover-close'),
+
+    /* Signature studio */
+    signaturePanel: byId('signature-panel'),
+    sigName: byId('sig-name'),
+    sigRole: byId('sig-role'),
+    sigOrg: byId('sig-org'),
+    sigEmail: byId('sig-email'),
+    sigPhone: byId('sig-phone'),
+    sigLinkLabel: byId('sig-link-label'),
+    sigLinkUrl: byId('sig-link-url'),
+    sigLogoUrl: byId('sig-logo-url'),
+    sigLogoFile: byId('sig-logo-file'),
+    sigLogoBrowseBtn: byId('sig-logo-browse-btn'),
+    sigLogoDropzone: byId('sig-logo-dropzone'),
+    sigStatusPill: byId('signature-status-pill'),
+    sigStatusText: byId('signature-status-text'),
+    sigSummaryHint: byId('signature-summary-hint'),
+    sigToggleBanner: byId('signature-toggle-banner'),
+    sigToggleStateLabel: byId('signature-toggle-state-label'),
+    sigAccent: byId('sig-accent'),
+    sigEditorColor: byId('sig-editor-color'),
+    sigResetEditorBtn: byId('sig-reset-editor-btn'),
+    signaturePreview: byId('signature-preview'),
+    saveSignatureBtn: byId('save-signature-btn'),
+    insertSignatureBtn: byId('insert-signature-btn'),
+    appendSignatureToggle: byId('append-signature-toggle'),
+
+    /* Send options + schedule */
+    sendOptionsPanel: byId('send-options-panel'),
+    confidentialToggle: byId('confidential-toggle'),
+    confidentialOptions: byId('confidential-options'),
+    confidentialExpiry: byId('confidential-expiry'),
+    confidentialPasscode: byId('confidential-passcode'),
+    scheduleControls: byId('schedule-controls'),
+    scheduleDateTime: byId('schedule-datetime'),
+    scheduleTimezone: byId('schedule-timezone'),
+    scheduleSendBtn: byId('schedule-send-btn'),
+    scheduledCard: byId('scheduled-card'),
+    scheduledList: byId('scheduled-list'),
+    scheduledCount: byId('scheduled-count'),
+    scheduledTimezone: byId('scheduled-timezone'),
+
+    /* Editor + draft tools */
+    richEditor: byId('rich-editor'),
+    editorCanvasWrap: byId('editor-canvas-wrap'),
+    undoBtn: byId('undo-btn'),
+    redoBtn: byId('redo-btn'),
+    exportDraftBtn: byId('export-draft-btn'),
+    exportHtmlBtn: byId('export-html-btn'),
+    copyGmailBtn: byId('copy-gmail-btn'),
+    importDesignInput: byId('import-design-input'),
+
+    /* Live preview */
+    previewCard: byId('preview-card'),
+    previewStage: byId('preview-stage'),
+    previewRecipientSelect: byId('preview-recipient-select'),
+    previewRecipientLabel: byId('preview-recipient-label'),
+    previewSubjectText: byId('preview-subject-text'),
+    previewCcLine: byId('preview-cc-line'),
+    previewBccLine: byId('preview-bcc-line'),
+    previewBadges: byId('preview-badges'),
+    previewDeviceLabel: byId('preview-device-label'),
+    previewModeNote: byId('preview-mode-note'),
+    emailPreviewFrame: byId('email-preview-frame'),
+    previewExpandBtn: byId('preview-expand-btn'),
+    previewEditBtn: byId('preview-edit-btn'),
+    previewTestBtn: byId('preview-test-btn'),
+    previewExpandModal: byId('preview-expand-modal'),
+    closePreviewExpandModal: byId('close-preview-expand-modal'),
+    donePreviewExpandModal: byId('done-preview-expand-modal'),
+    previewExpandFrame: byId('preview-expand-frame'),
+
+    /* Inspect modal */
+    inspectModal: byId('inspect-modal'),
+    closeInspectModal: byId('close-inspect-modal'),
+    doneInspectModal: byId('done-inspect-modal'),
+    inspectBody: byId('inspect-body'),
+    cleanHtmlBtn: byId('clean-html-now-btn'),
+
+    /* Import modal */
+    importModal: byId('import-modal'),
+    closeImportModal: byId('close-import-modal'),
+    cancelImportBtn: byId('cancel-import-btn'),
+    confirmImportBtn: byId('confirm-import-btn'),
+    importTxtFile: byId('import-txt-file'),
+    importTextarea: byId('import-textarea'),
+
+    /* Tutorial overlay + manual */
+    tutorOverlay: byId('tutor-overlay'),
+    tutorSpotlight: byId('tutor-spotlight'),
+    tutorCard: byId('tutor-card'),
+    tutorStepPill: byId('tutor-step-pill'),
+    tutorStepTitle: byId('tutor-step-title'),
+    tutorStepBody: byId('tutor-step-body'),
+    tutorDots: byId('tutor-dots'),
+    tutorPrevBtn: byId('tutor-prev-btn'),
+    tutorNextBtn: byId('tutor-next-btn'),
+    tutorSkipBtn: byId('tutor-skip-btn'),
+    manualStartTourBtn: byId('manual-start-tour-btn'),
+    manualGrid: byId('manual-grid'),
+  };
+
+  /* ---------- Helpers for prefs & suppressed list ---------- */
+  function savePrefs() {
+    GM.writeJsonStorage(K.PREFS, {
+      appendSignature: state.appendSignature,
+      smartCompose: state.smartCompose,
+      viewport: state.viewport,
+      previewRaw: state.previewRaw,
+      previewDark: state.previewDark,
+      templateThemeMode: state.templateThemeMode,
+      throttle: state.throttle,
+      testAddress: state.testAddress,
+    });
+  }
+
+  function saveSuppressed() {
+    GM.writeJsonStorage(K.SUPPRESSED, Array.from(state.suppressed));
+  }
+
+  function isSuppressed(email) {
+    return state.suppressed.has(GM.normalizeEmail(email));
+  }
+
+  /* ---------- Database (localStorage) ---------- */
+  function loadDatabase() {
+    const raw = localStorage.getItem(K.DB);
+    if (!raw) {
+      state.list = GM.SEED_LIST.map((item) => ({ ...item }));
+      saveDatabase();
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      state.list = Array.isArray(parsed) ? parsed : GM.SEED_LIST.map((item) => ({ ...item }));
+    } catch {
+      state.list = GM.SEED_LIST.map((item) => ({ ...item }));
+    }
+  }
+
+  function saveDatabase() {
+    try {
+      localStorage.setItem(K.DB, JSON.stringify(state.list));
+    } catch {
+      GM.showToast('Browser storage is unavailable; the list will only last for this session.', 'error');
+    }
+  }
+
+  /* Resolve a built-in or custom saved template by key */
+  function getTemplateByKey(templateKey) {
+    if (GM.SAMPLE_TEMPLATES[templateKey]) {
+      const source = GM.SAMPLE_TEMPLATES[templateKey];
+      const base = {
+        label: source.label,
+        desc: source.desc,
+        category: source.category || 'business',
+        subject: source.subject,
+        theme: source.theme || null,
+        seasonal: Boolean(source.seasonal),
+      };
+      base.id = templateKey;
+      base.builtIn = true;
+      return base;
+    }
+    const customId = String(templateKey || '').replace(/^custom:/, '');
+    const custom = state.customTemplates.find((item) => item.id === customId);
+    if (custom) {
+      return { ...custom, id: `custom:${custom.id}`, builtIn: false };
+    }
+    return null;
+  }
+
+  /* Return template HTML + neutral variant for the selected theme mode */
+  function getTemplateContent(templateKey, mode) {
+    if (mode === undefined) mode = state.templateThemeMode;
+    if (GM.SAMPLE_TEMPLATES[templateKey]) {
+      const source = GM.SAMPLE_TEMPLATES[templateKey];
+      const themed = Boolean(source.seasonal);
+      const useThemed = themed && mode !== 'card';
+      return {
+        id: templateKey,
+        subject: source.subject,
+        html: useThemed ? source.html : (source.neutralHtml || (themed ? source.neutralHtml : source.html)),
+        themed: useThemed,
+        theme: source.theme || null,
+        category: source.category || 'business',
+        label: source.label,
+        desc: source.desc,
+      };
+    }
+    const custom = getTemplateByKey(templateKey);
+    if (custom) return { ...custom, themed: false, html: custom.html };
+    return null;
+  }
+
+  Object.assign(GM, {
+    state,
+    el,
+    loadDatabase,
+    saveDatabase,
+    savePrefs,
+    saveSuppressed,
+    isSuppressed,
+    getTemplateByKey,
+    getTemplateContent,
+  });
+})();

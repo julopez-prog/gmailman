@@ -1,0 +1,149 @@
+/* ============================================================
+   G-MAILMAN - TAB 3 / USER MANUAL
+   ============================================================ */
+.manual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.manual-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.manual-wide {
+  grid-column: 1 / -1;
+}
+
+.manual-step-tag {
+  display: inline-flex;
+  padding: 3px 9px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--red-200);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  clip-path: var(--shape-xs);
+}
+
+.manual-step-tag--extra,
+.manual-step-tag--info {
+  color: var(--info);
+  background: var(--info-soft);
+  border-color: var(--info-line);
+}
+
+.manual-ref-card {
+  border-left: 3px solid var(--info-line);
+}
+
+.manual-ref-card .manual-rich {
+  font-size: 0.8125rem;
+  line-height: 1.68;
+  color: var(--ink-3);
+}
+
+.manual-ref-card .manual-rich strong {
+  color: var(--ink-1);
+  font-weight: 600;
+}
+
+.manual-ref-card .manual-rich ul {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-left: 18px;
+}
+
+.manual-ref-card .manual-rich li {
+  line-height: 1.62;
+}
+
+.manual-ref-card .manual-rich li::marker {
+  color: var(--info);
+}
+
+.manual-ref-card .manual-rich code {
+  white-space: normal;
+}
+
+.manual-card h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.manual-card p {
+  font-size: 0.8125rem;
+  line-height: 1.68;
+  color: var(--ink-3);
+}
+
+.manual-card p strong {
+  color: var(--ink-1);
+  font-weight: 600;
+}
+
+.manual-card ul,
+.manual-card ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 18px;
+  font-size: 0.8125rem;
+  line-height: 1.62;
+  color: var(--ink-3);
+}
+
+.manual-card li::marker {
+  color: var(--red-400);
+}
+
+.manual-card li strong {
+  color: var(--ink-1);
+}
+
+.code-sample {
+  width: 100%;
+  margin-top: 6px;
+  overflow: hidden;
+  background: var(--bg-deep);
+  border: 1px solid var(--line-2);
+  clip-path: var(--shape-sm);
+}
+
+.code-sample-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line-1);
+}
+
+.code-sample pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  white-space: pre;
+  tab-size: 2;
+}

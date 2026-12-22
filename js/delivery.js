@@ -1,0 +1,798 @@
+/* ============================================================
+   G-MAILMAN - DELIVERY ENGINE, PREFLIGHT, SUPPRESSION, QUEUE
+   Throttled dispatch with retry/backoff, idempotent batches,
+   test send, reports, failed-only retry, schedule queue.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  const GM = (window.GM = window.GM || {});
+  const { state, el } = GM;
+  const K = GM.STORAGE_KEYS;
+  const { escapeHtml, normalizeEmail, checkEmail } = GM;
+
+  const MODE_LABELS = {
+    valid: 'Valid emails',
+    all: 'All emails',
+    selected: 'Selected emails',
+    pending: 'Pending emails',
+  };
+  const AUDIENCE_LABELS = {
+    valid: 'VALID (@gmail & other domains)',
+    all: 'ALL EMAILS',
+    selected: 'SELECTED ONLY',
+    pending: 'PENDING ONLY',
+  };
+
+  const domainHistory = new Map(); /* domain → [timestamps ms] */
+  let lastPreflight = null;
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  /* ---------- Suppression helpers ---------- */
+  function isSuppressed(email) {
+    return state.suppressed.has(normalizeEmail(email));
+  }
+
+  function renderSuppressionList() {
+    if (!el.suppressionList) return;
+    const items = Array.from(state.suppressed);
+    if (el.suppressionCount) el.suppressionCount.textContent = items.length;
+    if (items.length === 0) {
+      el.suppressionList.innerHTML = '<span class="muted text-xs">No suppressed addresses. Unsubscribed contacts added here are excluded from every send.</span>';
+      return;
+    }
+    el.suppressionList.innerHTML = items
+      .map((email) => `<span class="supp-chip"><code>${escapeHtml(email)}</code><button type="button" data-unsuppress="${escapeHtml(email)}" title="Remove from suppression list" aria-label="Remove ${escapeHtml(email)}">&times;</button></span>`)
+      .join('');
+  }
+
+  function addSuppressed(email) {
+    const clean = normalizeEmail(email);
+    if (!GM.isValidSyntax(clean)) {
+      GM.showToast('Enter a valid email address to suppress.', 'error');
+      return false;
+    }
+    if (state.suppressed.has(clean)) {
+      GM.showToast('That address is already suppressed.', 'info');
+      return false;
+    }
+    state.suppressed.add(clean);
+    GM.saveSuppressed();
+    renderSuppressionList();
+    if (GM.updateRecipientToLabel) GM.updateRecipientToLabel();
+    updatePreflight();
+    GM.showToast(`Suppressed ${clean}. It is excluded from all sends.`, 'success');
+    return true;
+  }
+
+  function removeSuppressed(email) {
+    const clean = normalizeEmail(email);
+    if (!state.suppressed.delete(clean)) return;
+    GM.saveSuppressed();
+    renderSuppressionList();
+    if (GM.updateRecipientToLabel) GM.updateRecipientToLabel();
+    updatePreflight();
+    GM.showToast(`Removed ${clean} from the suppression list.`, 'info');
+  }
+
+  /* Raw audience WITHOUT suppression exclusion (used by preflight to count exclusions) */
+  function rawTargetsByMode(mode) {
+    if (mode === 'valid') return state.list.filter((r) => checkEmail(r.email).eligible);
+    if (mode === 'selected') return state.list.filter((r) => state.selectedEmails.has(normalizeEmail(r.email)));
+    if (mode === 'pending') return state.list.filter((r) => !r.sent);
+    return [...state.list];
+  }
+
+  /* Effective audience (suppressed removed) - used for every real send */
+  function effectiveTargetsByMode(mode) {
+    return rawTargetsByMode(mode).filter((r) => !isSuppressed(r.email));
+  }
+
+  /* ---------- Preflight ---------- */
+  function computePreflight() {
+    const mode = el.sendTargetMode ? el.sendTargetMode.value : 'valid';
+    const raw = rawTargetsByMode(mode);
+    const effective = raw.filter((r) => !isSuppressed(r.email));
+    const suppressed = raw.length - effective.length;
+    const invalidExcluded = mode === 'valid' ? state.list.filter((r) => !checkEmail(r.email).eligible).length : 0;
+    const missingNames = effective.filter((r) => !String(r.name || '').trim()).length;
+    const html = el.richEditor ? el.richEditor.innerHTML : '';
+    const subject = el.emailSubject ? el.emailSubject.value : '';
+    const tokenCheck = GM.tokens.countUnknown(`${html}\n${subject}`);
+    const altMissing = GM.getAltAudit ? GM.getAltAudit().missing.length : 0;
+    return {
+      mode,
+      audienceLabel: AUDIENCE_LABELS[mode] || 'RECIPIENTS',
+      rawCount: raw.length,
+      sendCount: effective.length,
+      suppressed,
+      invalidExcluded,
+      missingNames,
+      tokenIssues: tokenCheck.total,
+      tokenNames: GM.tokens.describeUnknown(`${html}\n${subject}`),
+      altMissing,
+      effective,
+    };
+  }
+
+  function updatePreflight() {
+    if (!el.pfToSend) return;
+    const pf = computePreflight();
+    lastPreflight = pf;
+    el.pfAudience.textContent = pf.audienceLabel;
+    el.pfToSend.textContent = pf.sendCount;
+    el.pfToSend.classList.toggle('txt-warn', pf.sendCount === 0);
+    el.pfExcluded.textContent = pf.invalidExcluded;
+    el.pfSuppressed.textContent = pf.suppressed;
+    el.pfMissingNames.textContent = pf.missingNames;
+    el.pfTokenWarn.textContent = pf.tokenIssues ? `${pf.tokenIssues} (${pf.tokenNames.slice(0, 3).join(', ')})` : '0';
+    el.pfTokenWarn.classList.toggle('txt-err', pf.tokenIssues > 0);
+    el.pfAltWarn.textContent = pf.altMissing;
+    el.pfAltWarn.classList.toggle('txt-warn', pf.altMissing > 0);
+    if (el.brandStatus) GM.brandKit.renderBrandStatus();
+
+    /* Collapsed header summary so the counts are visible without opening the section */
+    if (el.pfSummary) {
+      const issues = pf.tokenIssues + pf.altMissing;
+      el.pfSummary.textContent = `${pf.sendCount} TO SEND / ${issues === 0 ? 'READY' : `${issues} ISSUE${issues === 1 ? '' : 'S'}`}`;
+      el.pfSummary.classList.remove('is-ok', 'is-warn', 'is-err');
+      if (pf.tokenIssues > 0) el.pfSummary.classList.add('is-err');
+      else if (issues > 0) el.pfSummary.classList.add('is-warn');
+      else el.pfSummary.classList.add('is-ok');
+    }
+    return pf;
+  }
+
+  /* ---------- Throttle helpers ---------- */
+  function getThrottle() {
+    return {
+      delayMs: Math.min(15000, Math.max(0, Number(state.throttle.delayMs) || 0)),
+      domainCap: Math.min(500, Math.max(1, Number(state.throttle.domainCap) || 20)),
+      retries: Math.min(5, Math.max(0, Number(state.throttle.retries) || 0)),
+    };
+  }
+
+  /* Wait until this domain has sent fewer than domainCap messages in the trailing 60 s */
+  async function waitForDomainSlot(email) {
+    const domain = String(email || '').split('@')[1] || '';
+    if (!domain) return;
+    const cap = getThrottle().domainCap;
+    for (let guard = 0; guard < 120; guard++) {
+      const now = Date.now();
+      const recent = (domainHistory.get(domain) || []).filter((t) => now - t < 60000);
+      domainHistory.set(domain, recent);
+      if (recent.length < cap) return;
+      const waitMs = Math.max(250, 60000 - (now - recent[0]) + 50);
+      GM.showToast(`Per-domain throttle: waiting ${(waitMs / 1000).toFixed(0)}s before the next @${domain} email.`, 'info');
+      await sleep(Math.min(waitMs, 15000));
+    }
+  }
+
+  function markDomainSent(email) {
+    const domain = String(email || '').split('@')[1] || '';
+    if (!domain) return;
+    const arr = domainHistory.get(domain) || [];
+    arr.push(Date.now());
+    domainHistory.set(domain, arr);
+  }
+
+  async function withRetry(fn, maxRetries, onRetry) {
+    let attempt = 0;
+    for (;;) {
+      attempt++;
+      const result = await fn(attempt);
+      if (result.ok || !result.retryable || attempt > maxRetries) {
+        return { ...result, attempt };
+      }
+      const backoff = Math.min(8000, 400 * Math.pow(2, attempt - 1)) + Math.floor(Math.random() * 250);
+      if (onRetry) onRetry(attempt, backoff, result.detail);
+      await sleep(backoff);
+    }
+  }
+
+  /* ---------- Progress log ---------- */
+  function appendDeliveryLog(email, ok, detail, meta = {}) {
+    const li = document.createElement('li');
+    li.className = `log-item ${ok ? 'ok' : 'fail'}`;
+    const left = document.createElement('span');
+    left.innerHTML = `<strong>${escapeHtml(email)}</strong>${meta.label ? ` <span class="log-tag">${escapeHtml(meta.label)}</span>` : ''}${meta.attempt > 1 ? ` <span class="log-try">try ${meta.attempt}</span>` : ''}`;
+    const right = document.createElement('span');
+    right.textContent = detail;
+    li.append(left, right);
+    el.sendLogList.appendChild(li);
+    el.sendLogList.scrollTop = el.sendLogList.scrollHeight;
+  }
+
+  function setProgress(done, total) {
+    el.sendProgressBar.style.width = `${total > 0 ? Math.round((done / total) * 100) : 0}%`;
+    el.sendProgressText.textContent = `[ ${done} / ${total} ]`;
+  }
+
+  function refreshRunActions() {
+    const run = state.lastRun;
+    if (el.retryFailedBtn) {
+      el.retryFailedBtn.classList.toggle('hidden', !(run && run.failed > 0 && !state.sending));
+    }
+    if (el.downloadCsvBtn) el.downloadCsvBtn.disabled = !run;
+    if (el.downloadJsonBtn) el.downloadJsonBtn.disabled = !run;
+  }
+
+  /* ---------- Dispatch ---------- */
+  async function dispatchToGmail(targets, payload = GM.getComposerPayload(), options = {}) {
+    if (state.sending) {
+      GM.showToast('A send is already in progress. Wait for it to finish.', 'info');
+      return null;
+    }
+    if (!targets || targets.length === 0) {
+      GM.showToast(options.isTest ? 'Enter a valid test email address first.' : 'No recipients available for this send mode.', 'error');
+      return null;
+    }
+
+    if (!state.oauthToken && !state.autoSenderUrl) {
+      el.senderSetupModal.classList.remove('hidden');
+      GM.showToast('Connect your Gmail first so emails send automatically.', 'info');
+      return null;
+    }
+
+    const ccCheck = GM.validateEmailField(payload.cc, 'Cc');
+    if (!ccCheck.ok) { GM.showToast(ccCheck.message, 'error'); return null; }
+    const bccCheck = GM.validateEmailField(payload.bcc, 'Bcc');
+    if (!bccCheck.ok) { GM.showToast(bccCheck.message, 'error'); return null; }
+
+    const throttle = getThrottle();
+    const batchId = options.batchId || GM.newBatchId();
+    const startedAt = new Date().toISOString();
+    const testMode = Boolean(options.isTest);
+    const quiet = Boolean(options.quiet);
+
+    state.sending = true;
+    el.sendBulkGmailBtn.disabled = true;
+    el.sendSpecificBtn.disabled = true;
+    el.testSendBtn && (el.testSendBtn.disabled = true);
+    refreshRunActions();
+
+    if (!quiet) {
+      el.sendProgressCard.classList.remove('hidden');
+      el.sendLogList.innerHTML = '';
+      setProgress(0, targets.length);
+    }
+    if (el.progressBadge) {
+      el.progressBadge.textContent = testMode
+        ? 'TEST SEND'
+        : `${options.isRetry ? 'RETRY' : 'BATCH'} ${batchId.replace(/^gm_/, '').slice(0, 8).toUpperCase()}`;
+    }
+
+    const results = [];
+    const succeededEmails = [];
+    let transportError = '';
+
+    const record = (person, result, attempt) => {
+      const email = normalizeEmail(person.email);
+      const ok = Boolean(result.ok);
+      if (ok) succeededEmails.push(email);
+      results.push({
+        email,
+        name: person.name || '',
+        ok,
+        attempt,
+        detail: result.detail || (ok ? 'Sent' : 'Failed'),
+        timestamp: new Date().toISOString(),
+      });
+      if (!quiet) {
+        appendDeliveryLog(email, ok, result.detail || (ok ? 'Sent' : 'Failed'), {
+          label: testMode ? 'TEST' : '',
+          attempt,
+        });
+        setProgress(results.length, targets.length);
+      }
+    };
+
+    try {
+      if (state.oauthToken) {
+        /* ---------- Gmail REST API: sequential with throttle + retry/backoff ---------- */
+        for (let i = 0; i < targets.length; i++) {
+          const person = targets[i];
+          const toEmail = normalizeEmail(person.email);
+          await waitForDomainSlot(toEmail);
+          const final = await withRetry(
+            (attempt) => GM.sendOneViaOAuth(person, payload, { ...options, stripCcBcc: testMode || options.stripCcBcc }),
+            throttle.retries,
+            (attempt, backoff, detail) => {
+              if (!quiet) appendDeliveryLog(toEmail, false, `${detail}, retrying in ${(backoff / 1000).toFixed(1)}s`, { label: 'RETRY', attempt });
+            }
+          );
+          markDomainSent(toEmail);
+          record(person, final, final.attempt);
+          if (throttle.delayMs > 0 && i < targets.length - 1) await sleep(throttle.delayMs);
+        }
+      } else {
+        /* ---------- Standalone Apps Script: batches with retry/backoff ---------- */
+        const BATCH_SIZE = 15;
+        for (let i = 0; i < targets.length; i += BATCH_SIZE) {
+          const batch = targets.slice(i, i + BATCH_SIZE);
+          for (const person of batch) await waitForDomainSlot(person.email);
+          let batchResult = null;
+          let batchError = '';
+
+          for (let attempt = 1; attempt <= throttle.retries + 1; attempt++) {
+            try {
+              const { results: scriptResults } = await GM.sendBatchViaScript(batch, payload, batchId);
+              batchResult = scriptResults;
+              break;
+            } catch (err) {
+              batchError = err.message || 'Script request failed';
+              if (attempt <= throttle.retries && err.retryable) {
+                const backoff = Math.min(8000, 400 * Math.pow(2, attempt - 1)) + Math.floor(Math.random() * 250);
+                if (!quiet) appendDeliveryLog(`batch ${Math.floor(i / BATCH_SIZE) + 1}`, false, `${batchError}, retrying in ${(backoff / 1000).toFixed(1)}s`, { label: 'RETRY', attempt });
+                await sleep(backoff);
+                continue;
+              }
+              break;
+            }
+          }
+
+          if (batchResult) {
+            batch.forEach((person) => {
+              const email = normalizeEmail(person.email);
+              const found = batchResult.find((r) => String(r.email || '').toLowerCase() === email);
+              markDomainSent(email);
+              if (found) {
+                record(person, {
+                  ok: Boolean(found.ok),
+                  detail: found.ok ? (found.duplicate ? 'Already sent (idempotent duplicate skipped)' : 'Sent via Gmail Script') : (found.error || 'Failed'),
+                }, 1);
+              } else {
+                record(person, { ok: false, detail: 'No result returned by script for this recipient.' }, 1);
+              }
+            });
+          } else {
+            batch.forEach((person) => {
+              markDomainSent(person.email);
+              record(person, { ok: false, detail: batchError || 'Script request failed' }, throttle.retries + 1);
+            });
+          }
+          if (throttle.delayMs > 0 && i + BATCH_SIZE < targets.length) await sleep(Math.max(throttle.delayMs, 250));
+        }
+      }
+    } catch (err) {
+      transportError = err.message || 'Unexpected transport error';
+      GM.showToast(`Send error: ${transportError}`, 'error');
+    } finally {
+      state.sending = false;
+      el.sendBulkGmailBtn.disabled = false;
+      el.sendSpecificBtn.disabled = false;
+      if (el.testSendBtn) el.testSendBtn.disabled = false;
+    }
+
+    const sentCount = results.filter((r) => r.ok).length;
+    const failedCount = results.length - sentCount;
+    const summary = {
+      batchId,
+      startedAt,
+      finishedAt: new Date().toISOString(),
+      subject: payload.subject,
+      mode: testMode ? 'test' : (el.sendTargetMode ? el.sendTargetMode.value : 'valid'),
+      testMode,
+      total: targets.length,
+      sent: sentCount,
+      failed: failedCount,
+      results,
+      transportError,
+    };
+
+    state.lastRun = {
+      ...summary,
+      payload: testMode ? null : payload,
+      targets: testMode ? null : targets.map((t) => ({ ...t })),
+    };
+    refreshRunActions();
+
+    if (failedCount > 0 || sentCount > 0) {
+      if (!testMode && succeededEmails.length > 0) GM.markRecipientsSent(succeededEmails);
+    }
+
+    if (sentCount > 0 || failedCount > 0) {
+      const tone = failedCount === 0 ? 'success' : sentCount > 0 ? 'info' : 'error';
+      if (testMode) {
+        GM.showToast(sentCount ? `Test email sent to ${targets[0].email}. Recipients were not marked as Sent.` : `Test send failed: ${results[0]?.detail || transportError}`, sentCount ? 'success' : 'error');
+      } else {
+        GM.showToast(`Sent ${sentCount} of ${summary.total} email(s)${failedCount ? `, ${failedCount} failed` : ''}.`, tone);
+      }
+    } else if (transportError) {
+      GM.showToast(`Send failed: ${transportError}`, 'error');
+    }
+
+    if (options.scheduled) renderScheduledList();
+    return state.lastRun;
+  }
+
+  /* ---------- Retry failed only ---------- */
+  function retryFailedOnly() {
+    const run = state.lastRun;
+    if (!run || !run.payload || !run.targets) {
+      GM.showToast('No failed batch available to retry.', 'info');
+      return;
+    }
+    const failedEmails = new Set(run.results.filter((r) => !r.ok).map((r) => r.email));
+    const failedTargets = run.targets.filter((t) => failedEmails.has(normalizeEmail(t.email)));
+    if (failedTargets.length === 0) {
+      GM.showToast('Nothing to retry. Every recipient succeeded.', 'info');
+      return;
+    }
+    if (!confirm(`Retry sending to ${failedTargets.length} failed recipient(s) only? Successful recipients will not be emailed again.`)) return;
+    dispatchToGmail(failedTargets, run.payload, { isRetry: true });
+  }
+
+  /* ---------- Reports (CSV / JSON) ---------- */
+  function csvCell(v) {
+    const s = String(v ?? '');
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  function downloadReportCsv() {
+    const run = state.lastRun;
+    if (!run) return GM.showToast('Send something first. No delivery report yet.', 'info');
+    const header = ['batch_id', 'mode', 'email', 'name', 'status', 'attempt', 'detail', 'timestamp', 'subject'];
+    const rows = run.results.map((r) => [run.batchId, run.mode, r.email, r.name, r.ok ? 'sent' : 'failed', r.attempt, r.detail, r.timestamp, run.subject]);
+    const csv = [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
+    GM.downloadTextFile(`gmailman-delivery-${run.batchId}.csv`, csv, 'text/csv;charset=utf-8');
+    GM.showToast('Delivery report CSV downloaded.', 'success');
+  }
+
+  function downloadReportJson() {
+    const run = state.lastRun;
+    if (!run) return GM.showToast('Send something first. No delivery report yet.', 'info');
+    const { payload, targets, ...safeRun } = run;
+    GM.downloadTextFile(`gmailman-delivery-${run.batchId}.json`, JSON.stringify(safeRun, null, 2), 'application/json');
+    GM.showToast('Delivery report JSON downloaded.', 'success');
+  }
+
+  /* ---------- Test send to self ---------- */
+  function testSendToSelf() {
+    if (!state.oauthToken && !state.autoSenderUrl) {
+      el.senderSetupModal.classList.remove('hidden');
+      GM.showToast('Connect your Gmail first to send a test email.', 'info');
+      return;
+    }
+    let address = (el.testSendAddress?.value || '').trim();
+    if (!address && state.oauthToken && state.senderEmail && GM.isValidSyntax(state.senderEmail)) {
+      address = state.senderEmail;
+    }
+    address = normalizeEmail(address);
+    if (!GM.isValidSyntax(address)) {
+      GM.showToast('Enter a valid test recipient address (e.g., your own email).', 'error');
+      el.testSendAddress?.focus();
+      return;
+    }
+    state.testAddress = address;
+    GM.savePrefs();
+
+    const sample = GM.getPreviewRecipient();
+    const target = { ...sample, email: address };
+    const payload = { ...GM.getComposerPayload(), cc: '', bcc: '' };
+    dispatchToGmail([target], payload, { isTest: true, stripCcBcc: true });
+  }
+
+  /* ---------- Schedule Send ---------- */
+  function localTimezoneLabel() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time';
+      const offsetMin = -new Date().getTimezoneOffset();
+      const sign = offsetMin >= 0 ? '+' : '-';
+      const abs = Math.abs(offsetMin);
+      const hh = String(Math.floor(abs / 60)).padStart(2, '0');
+      const mm = String(abs % 60).padStart(2, '0');
+      return `${tz} (UTC${sign}${hh}:${mm})`;
+    } catch {
+      return 'your local timezone';
+    }
+  }
+
+  function toLocalInputValue(date) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function renderScheduledList() {
+    if (!el.scheduledList) return;
+    const tz = localTimezoneLabel();
+    if (el.scheduleTimezone) el.scheduleTimezone.textContent = `SCHEDULED IN ${tz.toUpperCase()}`;
+    if (el.scheduledTimezone) el.scheduledTimezone.textContent = `ALL TIMES SHOWN IN ${tz.toUpperCase()}`;
+    if (el.scheduledCount) el.scheduledCount.textContent = state.scheduled.length;
+
+    if (state.scheduled.length === 0) {
+      state.rescheduleId = null;
+      el.scheduledList.innerHTML = '<p class="muted text-xs">No scheduled emails yet. Pick a future date and time above to queue one.</p>';
+      return;
+    }
+
+    el.scheduledList.innerHTML = state.scheduled
+      .slice()
+      .sort((a, b) => new Date(a.due) - new Date(b.due))
+      .map((item) => {
+        const recipients = Array.isArray(item.recipients) ? item.recipients.length : 0;
+        const statusTag = item.paused
+          ? '<span class="status-pill typo">PAUSED</span>'
+          : item.lastError
+            ? `<span class="status-pill invalid" title="${escapeHtml(item.lastError)}">RETRY ${item.attempts || 1}/3</span>`
+            : '<span class="status-pill gmail">QUEUED</span>';
+        const editing = state.rescheduleId === item.id;
+        const localDue = toLocalInputValue(new Date(item.due));
+        return (
+          `<div class="scheduled-item${item.paused ? ' is-paused' : ''}">` +
+            `<div class="scheduled-item-main">` +
+              `<div class="scheduled-item-title"><strong>${escapeHtml(item.subject || 'Scheduled email')}</strong>${statusTag}</div>` +
+              `<span class="muted text-xs mono">${escapeHtml(GM.formatScheduleDate(item.due))} / ${recipients} RECIPIENT${recipients === 1 ? '' : 'S'}${item.payload && item.payload.cc ? ' / CC' : ''}${item.payload && item.payload.bcc ? ' / BCC' : ''}</span>` +
+              (item.lastError ? `<span class="scheduled-error mono">LAST ERROR: ${escapeHtml(item.lastError)}</span>` : '') +
+            `</div>` +
+            `<div class="scheduled-actions">` +
+              `<button type="button" class="btn btn-ghost btn-sm" data-schedule-action="toggle" data-id="${escapeHtml(item.id)}">${item.paused ? 'RESUME' : 'PAUSE'}</button>` +
+              `<button type="button" class="btn btn-outline btn-sm" data-schedule-action="reschedule" data-id="${escapeHtml(item.id)}">RESCHEDULE</button>` +
+              `<button type="button" class="btn btn-ghost btn-sm scheduled-cancel" data-schedule-action="cancel" data-id="${escapeHtml(item.id)}">CANCEL</button>` +
+            `</div>` +
+            (editing
+              ? `<div class="reschedule-row"><label class="mono text-xs" for="reschedule-input">NEW DATE &amp; TIME (${escapeHtml(tz)})</label><div class="schedule-row"><input id="reschedule-input" type="datetime-local" class="select-input" value="${localDue}" /><button type="button" class="btn btn-primary btn-sm" data-schedule-action="save-reschedule" data-id="${escapeHtml(item.id)}">SAVE</button><button type="button" class="btn btn-ghost btn-sm" data-schedule-action="abort-reschedule">BACK</button></div></div>`
+              : '') +
+          `</div>`
+        );
+      })
+      .join('');
+  }
+
+  function scheduleCurrentSend() {
+    const when = el.scheduleDateTime ? el.scheduleDateTime.value : '';
+    if (!when) {
+      GM.showToast('Pick a future date and time first.', 'error');
+      return;
+    }
+    const due = new Date(when);
+    if (Number.isNaN(due.getTime())) { GM.showToast('That schedule date is invalid.', 'error'); return; }
+    if (due.getTime() <= Date.now()) { GM.showToast('Choose a time in the future.', 'error'); return; }
+
+    const targets = rawTargetsByMode(el.sendTargetMode.value).filter((r) => !isSuppressed(r.email));
+    if (targets.length === 0) { GM.showToast('No recipients available for this send mode (suppressed addresses are excluded).', 'error'); return; }
+
+    const payload = GM.getComposerPayload();
+    const ccCheck = GM.validateEmailField(payload.cc, 'Cc');
+    if (!ccCheck.ok) { GM.showToast(ccCheck.message, 'error'); return; }
+    const bccCheck = GM.validateEmailField(payload.bcc, 'Bcc');
+    if (!bccCheck.ok) { GM.showToast(bccCheck.message, 'error'); return; }
+
+    const job = {
+      id: `sched_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      due: due.toISOString(),
+      subject: payload.subject,
+      payload,
+      recipients: targets.map((person) => ({ name: person.name, email: normalizeEmail(person.email) })),
+      paused: false,
+      attempts: 0,
+      lastError: '',
+    };
+    state.scheduled.push(job);
+    GM.writeJsonStorage(K.SCHEDULED, state.scheduled);
+    renderScheduledList();
+    if (el.scheduledCard && el.scheduledCard.tagName === 'DETAILS') el.scheduledCard.open = true;
+    el.scheduleDateTime.value = '';
+    GM.showToast(`Scheduled “${job.subject}” for ${GM.formatScheduleDate(job.due)} (${localTimezoneLabel()}).`, 'success');
+    if (!state.oauthToken && !state.autoSenderUrl) {
+      GM.showToast('Reminder: connect your Gmail before the scheduled time so it can send automatically. Keep this browser tab open.', 'info');
+    }
+  }
+
+  function handleScheduleAction(action, id) {
+    const job = state.scheduled.find((item) => item.id === id);
+    if (action === 'abort-reschedule') {
+      state.rescheduleId = null;
+      renderScheduledList();
+      return;
+    }
+    if (!job) return;
+
+    if (action === 'toggle') {
+      job.paused = !job.paused;
+      if (!job.paused) { job.attempts = 0; job.lastError = ''; }
+      GM.writeJsonStorage(K.SCHEDULED, state.scheduled);
+      renderScheduledList();
+      GM.showToast(job.paused ? `Paused “${job.subject}”.` : `Resumed “${job.subject}”.`, 'info');
+      return;
+    }
+
+    if (action === 'reschedule') {
+      state.rescheduleId = id;
+      renderScheduledList();
+      return;
+    }
+
+    if (action === 'save-reschedule') {
+      const input = document.getElementById('reschedule-input');
+      const next = input ? new Date(input.value) : null;
+      if (!next || Number.isNaN(next.getTime())) { GM.showToast('Pick a valid date and time.', 'error'); return; }
+      if (next.getTime() <= Date.now()) { GM.showToast('Choose a future date and time.', 'error'); return; }
+      job.due = next.toISOString();
+      job.attempts = 0;
+      job.lastError = '';
+      state.rescheduleId = null;
+      GM.writeJsonStorage(K.SCHEDULED, state.scheduled);
+      renderScheduledList();
+      GM.showToast(`Rescheduled “${job.subject}” for ${GM.formatScheduleDate(job.due)}.`, 'success');
+      return;
+    }
+
+    if (action === 'cancel') {
+      if (!confirm(`Cancel the scheduled email “${job.subject}”?`)) return;
+      state.scheduled = state.scheduled.filter((item) => item.id !== id);
+      if (state.rescheduleId === id) state.rescheduleId = null;
+      GM.writeJsonStorage(K.SCHEDULED, state.scheduled);
+      renderScheduledList();
+      GM.showToast('Scheduled email canceled.', 'success');
+    }
+  }
+
+  async function processScheduledQueue() {
+    if (state.sending || state.scheduled.length === 0) return;
+    const dueJobs = state.scheduled.filter((job) => !job.paused && new Date(job.due).getTime() <= Date.now());
+    if (dueJobs.length === 0) return;
+
+    if (!state.oauthToken && !state.autoSenderUrl) {
+      dueJobs.forEach((job) => {
+        if (state.warnedScheduleIds.has(job.id)) return;
+        state.warnedScheduleIds.add(job.id);
+        GM.showToast(`Scheduled email “${job.subject}” is due, but no Gmail sender is connected.`, 'error');
+      });
+      return;
+    }
+
+    for (const job of dueJobs) {
+      if (state.sending) break;
+      GM.showToast(`Sending scheduled email: ${job.subject}`, 'info');
+      const summary = await dispatchToGmail(job.recipients, job.payload, { scheduled: true, batchId: `gm_sched_${job.id}` });
+      if (!summary) continue;
+
+      const okEmails = new Set(summary.results.filter((r) => r.ok).map((r) => r.email));
+      const remaining = job.recipients.filter((r) => !okEmails.has(normalizeEmail(r.email)));
+
+      if (remaining.length === 0) {
+        /* Fully delivered → remove from queue */
+        state.scheduled = state.scheduled.filter((item) => item.id !== job.id);
+        state.warnedScheduleIds.delete(job.id);
+      } else {
+        /* Keep only failed recipients; retry later (max 3 attempts then pause) */
+        job.recipients = remaining;
+        job.attempts = (job.attempts || 0) + 1;
+        const firstFail = summary.results.find((r) => !r.ok);
+        job.lastError = summary.transportError || firstFail?.detail || 'Some recipients failed.';
+        if (job.attempts >= 3) {
+          job.paused = true;
+          job.lastError = `Paused after 3 attempts: ${job.lastError}`;
+          GM.showToast(`Scheduled “${job.subject}” paused after 3 failed attempts. Check the sender and resume it.`, 'error');
+        } else {
+          job.due = new Date(Date.now() + 5 * 60000).toISOString();
+          GM.showToast(`Scheduled “${job.subject}” partially failed. ${remaining.length} recipient(s) will retry in 5 minutes.`, 'info');
+        }
+      }
+      GM.writeJsonStorage(K.SCHEDULED, state.scheduled);
+    }
+    renderScheduledList();
+  }
+
+  /* ---------- Throttle UI sync ---------- */
+  function syncThrottleInputs() {
+    const t = getThrottle();
+    if (el.throttleDelay) el.throttleDelay.value = t.delayMs;
+    if (el.throttleDomainCap) el.throttleDomainCap.value = t.domainCap;
+    if (el.throttleRetries) el.throttleRetries.value = t.retries;
+  }
+
+  function readThrottleInputs() {
+    state.throttle = {
+      delayMs: Math.min(15000, Math.max(0, Number(el.throttleDelay?.value) || 0)),
+      domainCap: Math.min(500, Math.max(1, Number(el.throttleDomainCap?.value) || 20)),
+      retries: Math.min(5, Math.max(0, Number(el.throttleRetries?.value) || 0)),
+    };
+    GM.savePrefs();
+  }
+
+  /* ---------- Event wiring ---------- */
+  function initDelivery() {
+    /* Suppression list */
+    renderSuppressionList();
+    el.addSuppressionBtn?.addEventListener('click', () => {
+      if (addSuppressed(el.suppressionInput.value)) el.suppressionInput.value = '';
+    });
+    el.suppressionInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (addSuppressed(el.suppressionInput.value)) el.suppressionInput.value = '';
+      }
+    });
+    el.suppressionList?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-unsuppress]');
+      if (btn) removeSuppressed(btn.dataset.unsuppress);
+    });
+
+    /* Throttle settings */
+    syncThrottleInputs();
+    [el.throttleDelay, el.throttleDomainCap, el.throttleRetries].forEach((input) => {
+      input?.addEventListener('change', () => {
+        readThrottleInputs();
+        syncThrottleInputs();
+      });
+    });
+
+    /* Test send */
+    if (el.testSendAddress) {
+      el.testSendAddress.value = state.testAddress || '';
+      el.testSendAddress.addEventListener('change', () => {
+        state.testAddress = el.testSendAddress.value.trim();
+        GM.savePrefs();
+      });
+    }
+    el.testSendBtn?.addEventListener('click', testSendToSelf);
+
+    /* Main send / specific send */
+    el.sendBulkGmailBtn.addEventListener('click', () => {
+      const pf = updatePreflight();
+      const targets = effectiveTargetsByMode(el.sendTargetMode.value);
+      if (targets.length === 0) {
+        GM.showToast('No recipients available for this send mode (suppressed addresses are excluded).', 'error');
+        return;
+      }
+      if ((state.oauthToken || state.autoSenderUrl)) {
+        const extra = pf.tokenIssues ? `\n\nWarning: ${pf.tokenIssues} unknown/malformed token(s) will be removed or fall back to defaults.` : '';
+        const nameNote = pf.missingNames ? `\n${pf.missingNames} recipient(s) have no name and will use “${GM.FALLBACK_NAME}”.` : '';
+        const suppNote = pf.suppressed ? `\n${pf.suppressed} suppressed address(es) will be skipped.` : '';
+        if (!confirm(`Send "${el.emailSubject.value.trim() || 'this email'}" to ${targets.length} recipient(s) now?${suppNote}${nameNote}${extra}`)) return;
+      }
+      dispatchToGmail(targets);
+    });
+
+    el.sendSpecificBtn.addEventListener('click', () => {
+      const chosenEmail = normalizeEmail(el.specificRecipientSelect.value);
+      const target = state.list.find((r) => normalizeEmail(r.email) === chosenEmail);
+      if (!target) {
+        GM.showToast('Select a specific recipient first.', 'error');
+        return;
+      }
+      if (isSuppressed(chosenEmail)) {
+        GM.showToast(`${chosenEmail} is on the suppression list. Remove it there before sending.`, 'error');
+        return;
+      }
+      el.previewRecipientSelect.value = chosenEmail;
+      GM.renderPreview();
+      dispatchToGmail([target]);
+    });
+
+    /* Reports + failed-only retry */
+    refreshRunActions();
+    el.retryFailedBtn?.addEventListener('click', retryFailedOnly);
+    el.downloadCsvBtn?.addEventListener('click', downloadReportCsv);
+    el.downloadJsonBtn?.addEventListener('click', downloadReportJson);
+
+    /* Schedule send + queue controls */
+    el.scheduleSendBtn.addEventListener('click', scheduleCurrentSend);
+    el.scheduledList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-schedule-action]');
+      if (!btn) return;
+      handleScheduleAction(btn.dataset.scheduleAction, btn.dataset.id);
+    });
+
+    refreshRunActions();
+    setInterval(processScheduledQueue, 20000);
+  }
+
+  Object.assign(GM, {
+    initDelivery,
+    testSendToSelf,
+    dispatchToGmail,
+    updatePreflight,
+    computePreflight,
+    effectiveTargetsByMode,
+    rawTargetsByMode,
+    isSuppressed,
+    renderScheduledList,
+    processScheduledQueue,
+    downloadReportCsv,
+    downloadReportJson,
+  });
+})();
