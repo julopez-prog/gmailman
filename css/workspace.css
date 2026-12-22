@@ -1,77 +1,94 @@
 /* ============================================================
-   G-MAILMAN - SIDEBAR WORKSPACE
-   Left-hand grouped navigation that switches the Compose tab
-   between Compose & Preview, customization panels and delivery
-   panels instead of stacking long accordions.
+   G-MAILMAN - WORD-STYLE RIBBON WORKSPACE
+   The left sidebar is replaced by a Word-like tab strip and
+   ribbon dock above the Message Creator. The editor occupies
+   the full left column, with the Live Preview beside it.
    ============================================================ */
 
 .compose-workspace {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr);
+  grid-template-rows: auto auto auto;
   align-items: start;
-  gap: 18px;
+  column-gap: 18px;
+  row-gap: 0;
   min-width: 0;
 }
 
-/* ---------- Sidebar navigation ---------- */
+/* Flatten the legacy wrappers so the ribbon, composer and preview can sit on the grid */
+.workspace-main,
+#view-compose,
+.compose-grid,
+#view-compose .compose-editor {
+  display: contents;
+}
+
+#view-compose[hidden] { display: contents !important; }
+
+/* ---------- Word-style tab pagination ---------- */
 .workspace-nav {
-  position: sticky;
-  top: 112px;
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
-  flex-direction: column;
-  gap: 9px;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0;
   min-width: 0;
-  max-height: calc(100vh - 128px);
-  padding: 10px 8px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  max-height: none;
+  padding: 0 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0, rgba(255, 255, 255, 0) 120px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0, rgba(255, 255, 255, 0) 100%),
     var(--surface-1);
   border: 1px solid var(--line-1);
-  clip-path: var(--shape-md);
+  clip-path: var(--shape-sm);
   scrollbar-width: thin;
   scrollbar-color: var(--line-2) transparent;
+  -webkit-overflow-scrolling: touch;
 }
+
+.workspace-nav::-webkit-scrollbar { height: 5px; }
+.workspace-nav::-webkit-scrollbar-thumb { background: var(--line-2); }
 
 .ws-group {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 2px;
   min-width: 0;
+  padding: 4px 2px 3px;
 }
 
 .ws-group + .ws-group {
-  padding-top: 8px;
-  border-top: 1px solid var(--line-1);
+  margin-left: 3px;
+  padding-left: 5px;
+  border-top: 0;
+  border-left: 1px solid var(--line-1);
 }
 
-.ws-group-label {
-  padding: 3px 10px 4px;
-  font-size: 8.5px;
-  font-weight: 600;
-  letter-spacing: 0.17em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  color: var(--ink-4);
-}
+.ws-group-label { display: none; }
 
 .ws-item {
   --ws-accent: #8f9dff;
   --ws-accent-soft: rgba(143, 157, 255, 0.17);
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  width: 100%;
-  padding: 8px 9px;
+  gap: 5px;
+  flex: 0 0 auto;
+  width: auto;
+  padding: 7px 10px 6px;
   font-family: var(--font-body);
   text-align: left;
   color: var(--ink-3);
   background: transparent;
   border: 1px solid transparent;
-  clip-path: var(--shape-sm);
+  border-bottom: 2px solid transparent;
+  clip-path: none;
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
@@ -96,65 +113,41 @@
 
 .ws-item.active {
   color: #ffffff;
-  background: linear-gradient(90deg, var(--ws-accent-soft), rgba(255, 255, 255, 0.02) 78%);
+  background: linear-gradient(180deg, var(--ws-accent-soft), rgba(255, 255, 255, 0.015));
   border-color: var(--line-2);
-  box-shadow: inset 3px 0 0 var(--ws-accent);
+  border-bottom-color: var(--ws-accent);
+  box-shadow: none;
 }
 
-.ws-icon {
-  flex: none;
-  width: 17px;
-  height: 17px;
-  color: var(--ink-4);
-  transition: color var(--dur-fast) ease;
-}
-
-.ws-item:hover .ws-icon { color: var(--ink-2); }
-.ws-item.active .ws-icon { color: var(--ws-accent); }
+.ws-icon,
+.ws-sub { display: none; }
 
 .ws-copy {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 1px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
   min-width: 0;
 }
 
 .ws-label {
-  font-size: 12.5px;
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.07em;
   line-height: 1.25;
-  overflow-wrap: anywhere;
-  color: var(--ink-2);
-}
-
-.ws-item.active .ws-label { color: #ffffff; }
-
-.ws-sub {
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 7.5px;
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  line-height: 1.45;
-  text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--ink-4);
+  color: inherit;
 }
-
-.ws-item.active .ws-sub { color: var(--ink-3); }
 
 .ws-meta {
   flex: none;
-  margin-left: auto;
-  padding: 2px 5px;
+  padding: 1px 5px;
   font-family: var(--font-mono);
-  font-size: 7.5px;
+  font-size: 7px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  line-height: 1.5;
+  letter-spacing: 0.05em;
+  line-height: 1.45;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--ink-3);
@@ -168,115 +161,482 @@
 .ws-meta.is-err { color: var(--err); border-color: var(--err-line); }
 .ws-meta.is-off { color: var(--ink-4); border-color: var(--line-1); }
 
-/* ---------- Main view area ---------- */
-.workspace-main { min-width: 0; }
-
-.workspace-view {
+/* ---------- Compose ribbon (Home tab) ---------- */
+.ribbon-home {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  scroll-margin-top: 116px;
+  margin: 10px 0 12px;
+  padding: 7px 11px 6px;
+  overflow-x: auto;
+  background:
+    linear-gradient(90deg, rgba(90, 169, 255, 0.07), rgba(255, 255, 255, 0.012) 55%, transparent),
+    var(--surface-1);
+  border: 1px solid var(--line-1);
+  clip-path: var(--shape-sm);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
 }
 
-.workspace-view[hidden] { display: none !important; }
+.ribbon-home.hidden { display: none; }
 
-.workspace-view.is-active { animation: wsViewIn 0.2s var(--ease); }
+.ribbon-home .composer-header-tools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.ribbon-home .tb-btn {
+  min-height: 26px;
+  padding: 4px 5px;
+  font-size: 9.2px;
+  letter-spacing: 0.03em;
+}
+
+.ribbon-home .toggle-inline {
+  gap: 5px;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.ribbon-group-label {
+  align-self: flex-end;
+  margin-left: auto;
+  padding-bottom: 1px;
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--ink-4);
+}
+
+/* ---------- Ribbon dock panels ---------- */
+.workspace-view:not(#view-compose) {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  max-height: min(50vh, 470px);
+  margin: 10px 0 12px;
+  padding: 9px 11px 11px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 110px),
+    var(--surface-1);
+  border: 1px solid var(--line-1);
+  clip-path: var(--shape-sm);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+  animation: wsViewIn 0.18s var(--ease);
+}
+
+.workspace-view:not(#view-compose)[hidden] { display: none !important; }
+
+.workspace-view:not(#view-compose)::-webkit-scrollbar { width: 6px; height: 6px; }
+.workspace-view:not(#view-compose)::-webkit-scrollbar-thumb { background: var(--line-2); }
+
+.workspace-view:not(#view-compose) > .card {
+  --card-pad-x: 0px;
+  --card-pad-y: 0px;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  clip-path: none;
+}
+
+.workspace-view:not(#view-compose) > .card > .panel-head {
+  margin: 0 0 8px;
+  padding: 0 0 6px;
+  gap: 5px 10px;
+  background: transparent;
+  border-bottom: 1px solid var(--line-1);
+  box-shadow: none;
+  clip-path: none;
+}
+
+.workspace-view:not(#view-compose) .panel-head-kicker,
+.workspace-view:not(#view-compose) .panel-head-copy > p,
+.workspace-view:not(#view-compose) .panel-head-copy > .muted.text-xs,
+.workspace-view:not(#view-compose) .panel-head .quick-link,
+.workspace-view:not(#view-compose) .studio-edit-bar,
+.workspace-view:not(#view-compose) .head-summary { display: none; }
+
+.workspace-view:not(#view-compose) .panel-head h3 {
+  font-size: 0.94rem;
+  letter-spacing: 0.075em;
+}
+
+.workspace-view:not(#view-compose) .view-body {
+  min-width: 0;
+  padding: 0;
+}
+
+.workspace-view:not(#view-compose) .sub-head {
+  margin-bottom: 6px;
+  padding: 5px 9px 5px 8px;
+  gap: 3px 8px;
+}
+
+.workspace-view:not(#view-compose) .sub-head h4 {
+  font-size: 0.78rem;
+  letter-spacing: 0.075em;
+}
 
 @keyframes wsViewIn {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: none; }
 }
 
-.view-body { min-width: 0; }
+/* ---------- Design Studio ribbon ---------- */
+#view-studio .studio-section { margin-top: 7px; }
+#view-studio .studio-section:first-of-type { margin-top: 0; }
+
+#view-studio .layout-choices {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 5px;
+  scrollbar-width: thin;
+}
+
+#view-studio .layout-choice {
+  flex: 0 0 154px;
+  min-height: 50px;
+  padding: 7px 8px;
+  gap: 1px;
+}
+
+#view-studio .layout-icon { font-size: 0.85rem; }
+#view-studio .layout-name { font-size: 10.5px; }
+#view-studio .layout-desc { font-size: 9px; line-height: 1.32; }
+
+#view-studio .template-toolbar {
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+#view-studio .template-filters {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+
+#view-studio .template-filter {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  font-size: 8px;
+}
+
+#view-studio .theme-mode {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+#view-studio .theme-mode-label { font-size: 7.5px; }
+#view-studio .theme-mode-btn { padding: 5px 8px; font-size: 7.5px; }
+
+#view-studio .template-cards {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+
+#view-studio .template-choice {
+  flex: 0 0 214px;
+  min-height: 76px;
+  scroll-snap-align: start;
+}
+
+#view-studio .template-title { font-size: 11px; }
+#view-studio .template-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1.32;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+#view-studio .custom-template-block { margin-top: 6px; }
+#view-studio .custom-template-list {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+#view-studio .custom-template-item { flex: 0 0 226px; }
+#view-studio .custom-template-item .template-choice { min-height: 70px; }
+#view-studio .template-empty { margin-top: 4px; padding: 6px 8px; }
+
+/* ---------- Custom Signatures ribbon ---------- */
+#view-signatures .signature-grid {
+  grid-template-columns: minmax(0, 1.18fr) minmax(260px, 0.82fr);
+  gap: 12px;
+}
+
+#view-signatures .signature-form { gap: 6px; }
+#view-signatures .signature-form .field-row { gap: 8px; }
+#view-signatures .signature-form .field { gap: 3px; }
+#view-signatures .signature-form .field label {
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+#view-signatures .signature-form .input {
+  min-height: 30px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+#view-signatures .sig-logo-dropzone { margin-top: 2px; padding: 6px 8px; }
+#view-signatures .sig-dropzone-sub { display: none; }
+#view-signatures .signature-toggle-banner {
+  margin-top: 0;
+  padding: 6px 8px;
+  gap: 5px;
+}
+#view-signatures .signature-toggle-banner .toggle-inline { font-size: 10px; }
+#view-signatures .sig-toggle-state-label { font-size: 8px; }
+#view-signatures .signature-actions {
+  margin-top: 0;
+  padding-top: 5px;
+}
+#view-signatures .signature-buttons { flex-wrap: wrap; gap: 6px; }
+#view-signatures .signature-preview-wrap { gap: 5px; }
+#view-signatures .sig-editor-header { gap: 5px; }
+#view-signatures .sig-editor-header > .muted { font-size: 9px; line-height: 1.35; }
+#view-signatures .signature-preview {
+  min-height: 210px;
+  max-height: 270px;
+  padding: 10px;
+  font-size: 12px;
+  overflow: auto;
+}
+
+/* ---------- Blocks & Brand Kit ribbon ---------- */
+#view-brand .brand-grid {
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 12px;
+}
+
+#view-brand .block-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+#view-brand .block-choice {
+  gap: 6px;
+  padding: 5px 7px;
+  border-left-width: 2px;
+}
+
+#view-brand .block-choice-mark {
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+}
+
+#view-brand .block-choice-copy strong { font-size: 10px; }
+#view-brand .block-choice-copy span { font-size: 8.5px; line-height: 1.25; }
+#view-brand .brand-col .field { margin-bottom: 5px; gap: 3px; }
+#view-brand .brand-col .field label { font-size: 8px; letter-spacing: 0.08em; }
+#view-brand .brand-col .input,
+#view-brand .brand-col .select-input {
+  min-height: 30px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+#view-brand .brand-colors { gap: 6px; }
+#view-brand .brand-toggle-row {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  font-size: 10px;
+}
+#view-brand .brand-actions { margin-bottom: 6px; gap: 5px; }
+#view-brand .contrast-results { max-height: 112px; overflow: auto; }
+
+/* ---------- Personalization & Tokens ribbon ---------- */
+#view-tokens .tokens-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 12px;
+}
+
+#view-tokens .tokens-builtin {
+  flex-wrap: nowrap;
+  gap: 5px;
+  margin-bottom: 7px;
+  padding-bottom: 5px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+#view-tokens .token-chip {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+}
+
+#view-tokens .subject-toggle-row {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  font-size: 10px;
+}
+#view-tokens .token-rows { gap: 5px; margin-bottom: 6px; }
+#view-tokens .token-row { gap: 5px; padding: 6px; }
+#view-tokens .token-row .field label { font-size: 7.5px; letter-spacing: 0.05em; }
+#view-tokens .token-row .input,
+#view-tokens .token-row .select-input { min-height: 28px; padding: 4px 6px; font-size: 10.5px; }
+#view-tokens .token-remove { width: 28px; height: 28px; }
+#view-tokens .token-syntax-hint { margin: 0; font-size: 10px; }
+#view-tokens .tokens-footer {
+  margin-top: 7px;
+  padding-top: 7px;
+  gap: 6px;
+}
+#view-tokens .tokens-lint {
+  flex-basis: 220px;
+  padding: 5px 7px;
+  font-size: 9px;
+}
+
+/* ---------- Pre-Send Check ribbon ---------- */
+#view-preflight .pf-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+#view-preflight .pf-tile { gap: 2px; padding: 6px 8px 7px; }
+#view-preflight .pf-tile--audience { grid-column: span 2; }
+#view-preflight .pf-label { font-size: 7.5px; letter-spacing: 0.07em; }
+#view-preflight .pf-value { font-size: 1.15rem; }
+#view-preflight .pf-value--sm { font-size: 9px; }
+#view-preflight .pf-controls {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 7px;
+  margin-bottom: 7px;
+}
+#view-preflight .pf-throttle,
+#view-preflight .pf-test { gap: 6px; padding: 7px 8px; }
+#view-preflight .pf-throttle .field,
+#view-preflight .pf-test .field { gap: 3px; }
+#view-preflight .pf-throttle .field label,
+#view-preflight .pf-test .field label { font-size: 8px; letter-spacing: 0.06em; }
+#view-preflight .pf-throttle .input,
+#view-preflight .pf-test .input { min-height: 30px; padding: 5px 7px; font-size: 11px; }
+#view-preflight .pf-test .btn { padding: 7px 9px; font-size: 9.5px; }
+#view-preflight .pf-suppression { margin-bottom: 6px; padding: 6px 8px; }
+#view-preflight .pf-note { margin: 0; font-size: 9.5px; }
+
+/* ---------- Send to Recipient, Scheduled, Progress ribbons ---------- */
+#view-recipient .stepper-controls--body { gap: 8px; }
+#view-recipient .stepper-controls--body .select-input { min-width: 240px; min-height: 34px; padding: 6px 30px 6px 9px; font-size: 12px; }
+
+#view-scheduled .scheduled-list { gap: 6px; }
+#view-scheduled .scheduled-item { gap: 6px 8px; padding: 7px 9px; }
+
+#view-progress .progress-actions { gap: 6px; }
+#view-progress .progress-head-actions { gap: 8px; }
+#view-progress .log-list { max-height: 150px; overflow-y: auto; }
+
+/* ---------- Message Creator column ---------- */
+#composer-card {
+  grid-column: 1;
+  grid-row: 3;
+  min-width: 0;
+}
+
+.compose-preview {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  min-width: 0;
+}
 
 .compose-workspace .card { scroll-margin-top: 116px; }
 
-/* ---------- Design Studio edit action bar ---------- */
-.studio-edit-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin: 0 0 14px;
-  padding: 9px 12px;
-  background: rgba(90, 169, 255, 0.09);
-  border: 1px solid rgba(90, 169, 255, 0.34);
-  border-left: 3px solid #5aa9ff;
-  clip-path: var(--shape-sm);
+/* Widen the live editing paper to fill the expanded Message Creator column */
+.composer-card .editor-paper-wrap {
+  padding: 14px 16px;
 }
 
-.studio-edit-bar.hidden { display: none; }
-
-.studio-edit-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ink-2);
+.composer-card .rich-editor-canvas {
+  width: 100%;
+  max-width: none;
+  min-height: 520px;
+  padding: 22px 24px;
 }
 
-.studio-edit-copy strong { color: #ffffff; }
-
-/* ---------- Delivery progress idle state ---------- */
-.progress-empty .view-body { padding-top: 2px; }
-
-/* ---------- Narrow layouts: sidebar becomes a horizontal pill strip ---------- */
-@media (max-width: 900px) {
+/* ---------- Narrow layouts ---------- */
+@media (max-width: 980px) {
   .compose-workspace {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    column-gap: 0;
   }
 
-  .workspace-nav {
-    position: static;
-    flex-direction: row;
-    align-items: center;
-    gap: 4px;
-    max-height: none;
-    padding: 6px 6px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    clip-path: var(--shape-sm);
-    -webkit-overflow-scrolling: touch;
+  .workspace-nav { grid-column: 1; grid-row: 1; }
+
+  .ribbon-home,
+  .workspace-view:not(#view-compose) {
+    grid-column: 1;
+    grid-row: 2;
   }
 
-  .ws-group {
-    flex: 0 0 auto;
-    flex-direction: row;
-    align-items: center;
-    gap: 4px;
+  #composer-card {
+    grid-column: 1;
+    grid-row: 3;
   }
 
-  .ws-group + .ws-group {
-    padding-top: 0;
-    padding-left: 8px;
-    margin-left: 2px;
-    border-top: 0;
-    border-left: 1px solid var(--line-2);
+  .compose-preview {
+    grid-column: 1;
+    grid-row: 4;
+    margin-top: 16px;
   }
 
-  .ws-group-label { display: none; }
-
-  .ws-item {
-    flex: 0 0 auto;
-    width: auto;
-    padding: 7px 10px;
-    gap: 6px;
-  }
-
-  .ws-item.active {
-    box-shadow: inset 0 -2px 0 var(--ws-accent);
-  }
-
-  .ws-label { font-size: 12px; white-space: nowrap; }
-  .ws-sub { display: none; }
+  .workspace-view:not(#view-compose) { max-height: min(54vh, 470px); }
+  #view-studio .template-choice { flex-basis: 204px; }
   .workspace-view { scroll-margin-top: 96px; }
 }
 
+@media (max-width: 720px) {
+  #view-signatures .signature-grid,
+  #view-brand .brand-grid,
+  #view-tokens .tokens-grid,
+  #view-preflight .pf-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #view-preflight .pf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-preflight .pf-tile--audience { grid-column: span 2; }
+  #view-signatures .signature-preview { max-height: 220px; }
+  .ribbon-group-label { display: none; }
+}
+
 @media (max-width: 640px) {
-  .ws-item { padding: 7px 9px; }
-  .ws-label { font-size: 11.5px; }
-  .ws-meta { font-size: 7px; padding: 1px 4px; }
-  .studio-edit-bar { padding: 8px 10px; }
+  .workspace-nav { padding: 0 2px; }
+  .ws-item { padding: 7px 8px 6px; }
+  .ws-label { font-size: 9.5px; letter-spacing: 0.055em; }
+  .ws-meta { font-size: 6.5px; padding: 1px 4px; }
+  .ribbon-home { padding: 6px 8px; }
+  .workspace-view:not(#view-compose) { padding: 8px 9px 10px; }
+  .composer-card .rich-editor-canvas { padding: 16px; min-height: 440px; }
+  .composer-card .editor-paper-wrap { padding: 10px; }
 }

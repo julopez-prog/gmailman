@@ -227,7 +227,7 @@
           </div>
         </div>
 
-        <!-- ===================== SIDEBAR WORKSPACE ===================== -->
+        <!-- ===================== WORD-STYLE RIBBON WORKSPACE ===================== -->
         <div class="compose-workspace">
           <nav class="workspace-nav" aria-label="Compose workspace">
             <div class="ws-group">
@@ -287,6 +287,25 @@
           <div class="workspace-main">
             <!-- VIEW: COMPOSE & PREVIEW (default, always the landing view) -->
             <section class="workspace-view is-active" id="view-compose" data-view-panel="compose" aria-label="Compose and Preview">
+              <div id="ribbon-home" class="ribbon-home" role="region" aria-label="Compose ribbon quick actions">
+                <div class="composer-header-tools">
+                  <button type="button" id="undo-btn" class="tb-btn" title="Undo (Ctrl+Z)">↶ UNDO</button>
+                  <button type="button" id="redo-btn" class="tb-btn" title="Redo (Ctrl+Y)">↷ REDO</button>
+                  <button type="button" id="export-draft-btn" class="tb-btn" title="Download editable draft (.json)">EXPORT DRAFT</button>
+                  <button type="button" id="export-html-btn" class="tb-btn" title="Download standalone Gmail HTML (.html)">EXPORT HTML</button>
+                  <button type="button" id="copy-gmail-btn" class="tb-btn tb-accent" title="Copy formatted email to paste straight into Gmail">COPY FOR GMAIL</button>
+                  <label class="tb-btn tb-file-btn" title="Import saved draft (.json) or email design (.html)">
+                    IMPORT DRAFT/HTML
+                    <input type="file" id="import-design-input" accept=".json,.html,.htm" hidden />
+                  </label>
+                  <button type="button" id="inspect-html-btn" class="tb-btn" title="Inspect editor HTML, clean pasted Word or Docs bloat and audit alt text">INSPECT</button>
+                  <label class="toggle-inline toggle-inline--caps" id="smart-compose-toggle-wrap" title="Toggle Smart Compose suggestions">
+                    <input type="checkbox" id="smart-compose-toggle" class="toggle" checked />
+                    <span>SMART COMPOSE</span>
+                  </label>
+                </div>
+                <span class="ribbon-group-label mono">COMPOSE &amp; EDIT</span>
+              </div>
               <div class="compose-grid">
                 <!-- Left: composer -->
                 <div id="compose-editor-col" class="compose-editor">
@@ -302,23 +321,6 @@
                           <button type="button" class="seg-btn" data-set-viewport="phone" aria-pressed="false">PHONE</button>
                         </div>
                       </div>
-                    </div>
-
-                    <div class="composer-header-tools">
-                      <button type="button" id="undo-btn" class="tb-btn" title="Undo (Ctrl+Z)">↶ UNDO</button>
-                      <button type="button" id="redo-btn" class="tb-btn" title="Redo (Ctrl+Y)">↷ REDO</button>
-                      <button type="button" id="export-draft-btn" class="tb-btn" title="Download editable draft (.json)">EXPORT DRAFT</button>
-                      <button type="button" id="export-html-btn" class="tb-btn" title="Download standalone Gmail HTML (.html)">EXPORT HTML</button>
-                      <button type="button" id="copy-gmail-btn" class="tb-btn tb-accent" title="Copy formatted email to paste straight into Gmail">COPY FOR GMAIL</button>
-                      <label class="tb-btn tb-file-btn" title="Import saved draft (.json) or email design (.html)">
-                        IMPORT DRAFT/HTML
-                        <input type="file" id="import-design-input" accept=".json,.html,.htm" hidden />
-                      </label>
-                      <button type="button" id="inspect-html-btn" class="tb-btn" title="Inspect editor HTML, clean pasted Word or Docs bloat and audit alt text">INSPECT</button>
-                      <label class="toggle-inline toggle-inline--caps" id="smart-compose-toggle-wrap" title="Toggle Smart Compose suggestions">
-                        <input type="checkbox" id="smart-compose-toggle" class="toggle" checked />
-                        <span>SMART COMPOSE</span>
-                      </label>
                     </div>
 
                     <div class="recipient-strip">
@@ -730,7 +732,7 @@
                       </div>
                     </div>
 
-                    <!-- Quick actions that jump to the other sidebar views -->
+                    <!-- Quick actions that jump to the other ribbon tabs -->
                     <div class="preview-quick">
                       <span class="pv-label mono">QUICK ACTIONS AND LINKS</span>
                       <div class="quick-links">

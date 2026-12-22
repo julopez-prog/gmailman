@@ -29,7 +29,7 @@
       sel.addRange(state.savedRange);
       return;
     }
-    /* No usable caret (for example right after switching sidebar views): append at the end */
+    /* No usable caret (for example right after switching ribbon tabs): append at the end */
     const range = document.createRange();
     range.selectNodeContents(el.richEditor);
     range.collapse(false);
@@ -37,7 +37,7 @@
     sel.addRange(range);
   }
 
-  /* Remember the editor caret/selection even after focus moves to the sidebar or a toolbar control */
+  /* Remember the editor caret/selection even after focus moves to a ribbon tab or toolbar control */
   function trackEditorSelection() {
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return;
@@ -62,8 +62,8 @@
       document.execCommand('insertHTML', false, html);
       state.savedRange = null;
     } else {
-      /* Editor sits in the hidden Compose & Preview view (token, block or signature pickers in other
-         sidebar views): insert into the DOM at the remembered caret, or append at the end. */
+      /* Editor sits in the Message Creator column (token, block or signature pickers in a ribbon tab):
+         insert into the DOM at the remembered caret, or append at the end. */
       const saved = state.savedRange && editor.contains(state.savedRange.commonAncestorContainer)
         ? state.savedRange
         : null;
@@ -625,7 +625,7 @@
 
   /* ---------- Event wiring ---------- */
   function initComposer() {
-    /* Follow the caret inside the editor so insertions from other sidebar views land where expected */
+    /* Follow the caret inside the editor so insertions from ribbon tabs land where expected */
     document.addEventListener('selectionchange', trackEditorSelection);
 
     /* Standard toolbar commands - mousedown keeps editor selection, click handles keyboard activation */

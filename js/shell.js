@@ -1,8 +1,8 @@
 /* ============================================================
    G-MAILMAN: APP ENTRY, TAB SWITCHING, WORKSPACE VIEWS & STARTUP
-   Opens directly into the dashboard. The Compose tab uses the
-   sidebar to switch between the workbench, customization panels
-   and delivery panels instead of collapsing long accordions.
+   Opens directly into the dashboard. The Compose tab uses a
+   Word-style ribbon of tabs above the Message Creator instead of
+   collapsing long accordions or taking space with a sidebar.
    ============================================================ */
 (function () {
   'use strict';
@@ -84,7 +84,7 @@
     return (topbar ? topbar.getBoundingClientRect().height : 104) + 10;
   }
 
-  /* ---------- Sidebar workspace views ---------- */
+  /* ---------- Word-style ribbon tabs and tool panels ---------- */
   function showWorkspaceView(view, options = {}) {
     const key = WORKSPACE_VIEWS.includes(view) ? view : 'compose';
     state.workspaceView = key;
@@ -101,7 +101,14 @@
       }
     });
 
+    /* The Message Creator remains visible; the active tab swaps only the ribbon dock */
+    if (el.ribbonHome) el.ribbonHome.classList.toggle('hidden', key !== 'compose');
     el.workspaceViews.forEach((section) => {
+      if (section.id === 'view-compose') {
+        section.hidden = false;
+        section.classList.add('is-active');
+        return;
+      }
       const on = section.dataset.viewPanel === key;
       section.classList.toggle('is-active', on);
       section.hidden = !on;
@@ -113,7 +120,7 @@
       if (composePanel && !composePanel.classList.contains('active')) switchTab('compose');
     }
 
-    /* Narrow screens turn the sidebar into a horizontal pill strip: keep the active pill in view */
+    /* Narrow screens scroll the ribbon tabs: keep the active tab in view */
     const nav = el.workspaceNav;
     if (activeBtn && nav && nav.scrollWidth > nav.clientWidth + 4) {
       const navRect = nav.getBoundingClientRect();
@@ -125,7 +132,7 @@
     if (options.scroll !== false) {
       const ws = document.querySelector('.compose-workspace');
       if (ws) {
-        /* Instant jump: switching sidebar views should feel like changing pages, not a long scroll */
+        /* Instant jump: switching ribbon tabs should feel like changing pages, not a long scroll */
         const top = Math.max(0, ws.getBoundingClientRect().top + window.scrollY - stickyOffset());
         window.scrollTo(0, top);
         requestAnimationFrame(() => {
@@ -194,7 +201,7 @@
       tab.addEventListener('click', () => switchTab(tab.dataset.tab));
     });
 
-    /* Sidebar items switch the visible workspace panel */
+    /* Ribbon tabs switch the visible tool panel above the Message Creator */
     el.workspaceViewBtns.forEach((btn) => {
       btn.addEventListener('click', () => showWorkspaceView(btn.dataset.view));
     });

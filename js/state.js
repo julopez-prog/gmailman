@@ -149,8 +149,9 @@
     bannerConnectBtn: byId('banner-connect-btn'),
     bannerGuideBtn: byId('banner-guide-btn'),
 
-    /* Sidebar workspace */
+    /* Workspace ribbon */
     workspaceNav: document.querySelector('.workspace-nav'),
+    ribbonHome: byId('ribbon-home'),
     workspaceViews: all('.workspace-view'),
     workspaceViewBtns: all('.ws-item[data-view]'),
     wsSubStudio: byId('ws-sub-studio'),

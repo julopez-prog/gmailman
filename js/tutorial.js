@@ -105,7 +105,7 @@
 
     GM.switchTab(step.tab);
 
-    /* Compose steps live in sidebar views: switch to the view that owns the target */
+    /* Compose steps live in ribbon tabs: switch to the tab that owns the target */
     if (GM.showWorkspaceView) {
       if (step.view) GM.showWorkspaceView(step.view, { scroll: false, ensureTab: false });
       else if (step.tab === 'compose') GM.showWorkspaceView('compose', { scroll: false, ensureTab: false });
@@ -141,7 +141,7 @@
       if (!targetEl) return;
       targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       positionSpotlight(targetEl);
-      /* Layout can shift once the sidebar view is painted; settle the spotlight shortly after */
+      /* Layout can shift once the ribbon tab is painted; settle the spotlight shortly after */
       setTimeout(repositionActiveSpotlight, 360);
     });
   }

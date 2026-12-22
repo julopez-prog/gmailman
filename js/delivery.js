@@ -135,7 +135,7 @@
     el.pfAltWarn.classList.toggle('txt-warn', pf.altMissing > 0);
     if (el.brandStatus) GM.brandKit.renderBrandStatus();
 
-    /* Header summary and sidebar badge keep the counts visible from other views */
+    /* Header summary and ribbon tab badge keep the counts visible from other tabs */
     const issues = pf.tokenIssues + pf.altMissing;
     if (el.pfSummary) {
       el.pfSummary.textContent = `${pf.sendCount} TO SEND / ${issues === 0 ? 'READY' : `${issues} ISSUE${issues === 1 ? '' : 'S'}`}`;
@@ -152,7 +152,7 @@
     return pf;
   }
 
-  /* Sidebar badge for Delivery Progress */
+  /* Ribbon tab badge for Delivery Progress */
   function updateProgressMeta(done, total, failed) {
     if (!el.wsMetaProgress) return;
     el.wsMetaProgress.classList.remove('is-ok', 'is-warn', 'is-err', 'is-off');
@@ -311,7 +311,7 @@
     el.testSendBtn && (el.testSendBtn.disabled = true);
     refreshRunActions();
 
-    /* Delivery Progress is a dedicated sidebar view: show it whenever a person-started send begins */
+    /* Delivery Progress is a dedicated ribbon tab: show it whenever a person-started send begins */
     if (options.switchView !== false && !options.scheduled && GM.showWorkspaceView) {
       GM.showWorkspaceView('progress');
     }

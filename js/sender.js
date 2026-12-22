@@ -136,6 +136,8 @@
   }
 
   function brokerEnabled() {
+    /* Local file previews cannot host the same-origin broker; keep the manual fallback there */
+    if (window.location.protocol === 'file:') return false;
     const raw = String(DEPLOY.oauthBrokerUrl || '').trim();
     if (!raw) return false;
     if (raw === 'same-origin' || raw === '/' || raw === 'same-origin/') return true;

@@ -190,6 +190,7 @@
     revealStudioEditBar(`${layout.label} layout`);
     if (GM.pushEditorHistory) GM.pushEditorHistory(true);
     GM.showToast(`Applied the ${layout.label} layout.`, 'success');
+    if (GM.showWorkspaceView) GM.showWorkspaceView('compose', { scroll: true });
   }
 
   function saveCurrentAsTemplate() {
@@ -344,6 +345,7 @@
     }
     GM.writeJsonStorage(GM.STORAGE_KEYS.SIGNATURE, state.signature);
     GM.showToast('Custom signature saved.', 'success');
+    if (GM.showWorkspaceView) GM.showWorkspaceView('compose', { scroll: true });
   }
 
   function updateSignatureStatusUI() {
@@ -431,10 +433,11 @@
       const content = GM.getTemplateContent(btn.dataset.template);
       const themed = content && content.theme && content.theme.palette && state.templateThemeMode !== 'card';
       revealStudioEditBar((content && content.label) || 'Template');
+      if (GM.showWorkspaceView) GM.showWorkspaceView('compose', { scroll: true });
       GM.showToast(
         themed
-          ? `Loaded “${content.label}” with its seasonal palette & subject. Open Compose & Preview to edit it.`
-          : 'Template loaded. Open Compose & Preview or click EDIT IN MESSAGE CREATOR to edit it.',
+          ? `Loaded “${content.label}” with its seasonal palette & subject.`
+          : 'Template loaded in Compose & Preview.',
         themed ? 'success' : 'info'
       );
     });
@@ -449,7 +452,8 @@
       if (loadBtn) {
         loadSampleIntoEditor(loadBtn.dataset.template);
         revealStudioEditBar('Saved template');
-        GM.showToast('Saved template loaded. Open Compose & Preview to edit it.', 'info');
+        if (GM.showWorkspaceView) GM.showWorkspaceView('compose', { scroll: true });
+        GM.showToast('Saved template loaded in Compose & Preview.', 'info');
       }
     });
 
