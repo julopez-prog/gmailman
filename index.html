@@ -195,25 +195,7 @@
 
       <!-- ===================== TAB 2: COMPOSE & AUTO-SEND ===================== -->
       <section id="tab-compose" class="tab-panel" role="tabpanel">
-        <div class="page-header">
-          <div class="page-title">
-            <span class="eyebrow mono">MODULE 02 // COMPOSER</span>
-            <h2>Compose &amp; Auto-Send via Gmail</h2>
-            <p class="muted">Write your email, preview it live, customize it with templates, then review and send from your connected Gmail account.</p>
-          </div>
-          <div id="compose-header-actions" class="header-actions">
-            <select id="send-target-mode" class="select-input select-auto" aria-label="Send target">
-              <option value="valid">Send to Valid (@gmail &amp; other domains)</option>
-              <option value="all">Send to All Emails</option>
-              <option value="selected">Send to Selected Only</option>
-              <option value="pending">Send to Pending Only</option>
-            </select>
-            <button type="button" id="open-sender-setup-btn" class="btn btn-outline">CONNECT / SWITCH GMAIL</button>
-            <button type="button" id="send-bulk-gmail-btn" class="btn btn-primary">SEND ALL NOW →</button>
-          </div>
-        </div>
-
-        <!-- Active sender status banner -->
+        <!-- Compact compose command bar: sender status + audience + connect + send -->
         <div id="sender-banner" class="sender-banner">
           <div class="sender-banner-row">
             <div class="sender-banner-copy">
@@ -222,8 +204,18 @@
               <p id="sender-banner-desc" class="muted text-sm">Sign in with Google or use a shared Gmail script. Open the setup guide for the exact steps.</p>
             </div>
             <div class="sender-banner-actions">
+              <div id="compose-header-actions" class="header-actions compose-actions">
+                <select id="send-target-mode" class="select-input select-auto" aria-label="Send target">
+                  <option value="valid">Send to Valid (@gmail &amp; other domains)</option>
+                  <option value="all">Send to All Emails</option>
+                  <option value="selected">Send to Selected Only</option>
+                  <option value="pending">Send to Pending Only</option>
+                </select>
+                <button type="button" id="open-sender-setup-btn" class="btn btn-outline">CONNECT / SWITCH GMAIL</button>
+                <button type="button" id="send-bulk-gmail-btn" class="btn btn-primary">SEND ALL NOW →</button>
+              </div>
               <button type="button" id="banner-guide-btn" class="btn btn-ghost btn-sm">SETUP GUIDE</button>
-              <button type="button" id="banner-connect-btn" class="btn btn-primary btn-sm">CONNECT MY GMAIL</button>
+              <button type="button" id="banner-connect-btn" class="btn btn-outline btn-sm">CONNECT MY GMAIL</button>
             </div>
           </div>
         </div>
@@ -302,10 +294,17 @@
                       </div>
                     </div>
 
-                    <div class="recipient-strip">
-                      <span class="recipient-strip-label mono">TO</span>
-                      <span id="recipient-to-label" class="recipient-strip-value">Valid emails (0)</span>
-                      <button type="button" id="cc-bcc-toggle" class="link-btn">Cc / Bcc</button>
+                    <div class="composer-address-row">
+                      <div class="recipient-strip">
+                        <span class="recipient-strip-label mono">TO</span>
+                        <span id="recipient-to-label" class="recipient-strip-value">Valid emails (0)</span>
+                        <button type="button" id="cc-bcc-toggle" class="link-btn">Cc / Bcc</button>
+                      </div>
+
+                      <div class="field subject-field">
+                        <label for="email-subject">Subject</label>
+                        <input id="email-subject" class="input" type="text" placeholder="Enter email subject..." />
+                      </div>
                     </div>
 
                     <div id="cc-bcc-fields" class="cc-bcc-fields hidden">
@@ -317,11 +316,6 @@
                         <label for="bcc-input">Bcc</label>
                         <input id="bcc-input" class="input" type="text" placeholder="Hidden recipients (not shown to others)" />
                       </div>
-                    </div>
-
-                    <div class="field subject-field">
-                      <label for="email-subject">Subject</label>
-                      <input id="email-subject" class="input" type="text" placeholder="Enter email subject..." />
                     </div>
 
                     <!-- Gmail-style formatting toolbar -->

@@ -15,6 +15,7 @@
   const BK_KEY = K.BRAND_KIT || 'gmailman_brandkit_v1';
   let brandState = loadBrand();
   let contrastCache = null;
+  let contrastShown = false;
 
   function loadBrand() {
     const saved = GM.readJsonStorage(BK_KEY, null);
@@ -94,8 +95,13 @@
   function renderContrast() {
     const box = GM.el && GM.el.contrastResults;
     if (!box) return;
-    const rows = computeContrast();
-    contrastCache = rows;
+    contrastCache = computeContrast();
+    if (!contrastShown) {
+      box.classList.add('hidden');
+      return;
+    }
+    const rows = contrastCache;
+    box.classList.remove('hidden');
     box.innerHTML =
       `<div class="contrast-list">` +
         rows.map((r) => {
@@ -440,6 +446,7 @@
     });
 
     e.bkContrastBtn?.addEventListener('click', () => {
+      contrastShown = true;
       renderContrast();
       const rows = contrastCache || [];
       const fails = rows.filter((r) => !r.aa && !r.aaLarge).length;

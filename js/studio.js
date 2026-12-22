@@ -121,8 +121,8 @@
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 
-    /* Saved templates section */
-    const showSaved = filter === 'all' || filter === 'saved';
+    /* Saved templates section (hidden while empty so the ribbon stays compact) */
+    const showSaved = (filter === 'all' || filter === 'saved') && (state.customTemplates.length > 0 || filter === 'saved');
     if (el.customTemplateBlock) el.customTemplateBlock.classList.toggle('hidden', !showSaved);
 
     if (el.customTemplateList) {
