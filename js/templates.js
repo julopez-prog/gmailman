@@ -39,16 +39,15 @@
       subject: "You're Invited: Launch Night",
       html: shell(
         `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">` +
-          `<tr><td align="center" style="padding-bottom:18px;"><img src="${A.bannerWide}" alt="G-Mailman banner" width="552" style="width:100%; max-width:552px; border-radius:10px; display:block;"${ONERR}></td></tr>` +
+          `<tr><td align="center" style="padding-bottom:18px;"><img src="${A.bannerWide}" alt="Email header banner" width="552" style="width:100%; max-width:552px; border-radius:10px; display:block;"${ONERR}></td></tr>` +
           `<tr><td align="center" style="padding-bottom:10px;"><h1 style="margin:0; font-size:27px; line-height:1.25; font-weight:800; color:#171717;">Hi {{name}}, you're invited!</h1></td></tr>` +
           `<tr><td style="padding-bottom:8px;">` +
             `<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#404040;">We are launching something new and we would love for you to be there. Join us for an evening of announcements, live demos, and a first look at what we have been building.</p>` +
             `<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#404040;">Save the date: <strong>Friday, 7:00 PM</strong> at <strong>Northstar Hall</strong>. Doors open thirty minutes early for registration and networking.</p>` +
             `<p style="margin:0 0 22px 0; font-size:15px; line-height:1.65; color:#404040;">We hope you can make it, <strong>{{name}}</strong>!</p>` +
           `</td></tr>` +
-          `<tr><td align="center"><a href="https://example.com/rsvp" target="_blank" style="display:inline-block; background-color:#CA3535; color:#ffffff; font-size:14px; font-weight:700; letter-spacing:0.6px; text-decoration:none; padding:13px 30px; border-radius:8px;">RSVP Now →</a></td></tr>` +
-        `</table>` +
-        `<p style="margin:18px 0 0 0; text-align:center; font-size:11px; letter-spacing:1.6px; color:#8a8a92;">G-MAILMAN / GMAIL PUB SENDER</p>`,
+          `<tr><td align="center"><a href="https://example.com/rsvp" target="_blank" data-gm-cta="1" style="display:inline-block; background-color:#CA3535; color:#ffffff; font-size:14px; font-weight:700; letter-spacing:0.6px; text-decoration:none; padding:13px 30px; border-radius:8px;">RSVP Now →</a></td></tr>` +
+        `</table>`,
         { top: '#CA3535' }
       ),
     },
@@ -60,7 +59,7 @@
       html:
         `<div style="margin:0; padding:20px 10px; background-color:#ffffff; font-family:${SANS}; color:#171717;">` +
           `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px; margin:0 auto; background-color:#f6f6f7; border:1px solid #e5e5e5; border-radius:16px; border-collapse:separate;">` +
-            `<tr><td style="padding:20px 20px 4px 20px;"><img src="${A.bannerWide}" alt="G-Mailman header" width="560" style="width:100%; max-width:560px; border-radius:10px; display:block;"${ONERR}></td></tr>` +
+            `<tr><td style="padding:20px 20px 4px 20px;"><img src="${A.bannerWide}" alt="Email header banner" width="560" style="width:100%; max-width:560px; border-radius:10px; display:block;"${ONERR}></td></tr>` +
             `<tr><td align="center" style="padding:16px 24px 6px 24px;">` +
               `<h1 style="margin:0 0 10px 0; font-size:26px; line-height:1.25; font-weight:800; color:#171717;">Hello {{name}}!</h1>` +
               `<p style="margin:0; font-size:14px; line-height:1.65; color:#525252;">Here is your monthly digest of product news, community highlights, and upcoming dates, all in one quick read.</p>` +
@@ -83,7 +82,7 @@
                 `</td>` +
               `</tr></table>` +
             `</td></tr>` +
-            `<tr><td align="center" style="padding:14px 20px 20px 20px;"><img src="${A.footerStrip}" alt="G-Mailman footer" width="560" style="width:100%; max-width:560px; border-radius:10px; display:block;"${ONERR}></td></tr>` +
+            `<tr><td align="center" style="padding:14px 20px 20px 20px;"><img src="${A.footerStrip}" alt="Email footer" width="560" style="width:100%; max-width:560px; border-radius:10px; display:block;"${ONERR}></td></tr>` +
           `</table>` +
         `</div>`,
     },

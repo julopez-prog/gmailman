@@ -121,7 +121,6 @@
 
     ctx.fillStyle = C.muted;
     ctx.font = `600 12px ${FONT_SANS}`;
-    spaced(ctx, 'G-MAILMAN', 72, 332, 4);
     spaced(ctx, 'EMAIL UPDATE', 1000, 332, 4, 'right');
   });
 
@@ -150,7 +149,6 @@
 
     ctx.fillStyle = C.muted;
     ctx.font = `600 12px ${FONT_SANS}`;
-    spaced(ctx, 'G-MAILMAN', 72, 326, 4);
     spaced(ctx, 'NEWSLETTER', 1000, 326, 4, 'right');
   });
 
@@ -178,10 +176,6 @@
     ctx.fillStyle = C.body;
     ctx.font = `500 19px ${FONT_SANS}`;
     ctx.fillText(caption, 40, 278);
-
-    ctx.fillStyle = C.muted;
-    ctx.font = `600 11px ${FONT_SANS}`;
-    spaced(ctx, 'G-MAILMAN', 40, 356, 3.5);
   }
 
   const cardA = paint(640, 400, (ctx, w, h) => {
@@ -202,7 +196,7 @@
 
     ctx.fillStyle = '#ffffff';
     ctx.font = `900 40px ${FONT_BLACK}`;
-    spaced(ctx, 'G-MAILMAN', 70, 116, 4);
+    spaced(ctx, 'NEWSLETTER', 70, 116, 4);
 
     ctx.fillStyle = C.body;
     ctx.font = `500 16px ${FONT_SANS}`;
@@ -225,10 +219,6 @@
     poly(ctx, [[900, 0], [1200, 0], [1200, 560], [1040, 560]], C.panel2);
     poly(ctx, [[972, 0], [1052, 0], [1200, 420], [1200, 512]], C.redMain);
     poly(ctx, [[1080, 0], [1120, 0], [1200, 240], [1200, 306]], C.redDeep);
-
-    ctx.fillStyle = C.muted;
-    ctx.font = `600 12px ${FONT_SANS}`;
-    spaced(ctx, 'G-MAILMAN', 52, 54, 4);
   });
 
   /* Fallback for unreachable remote images */
@@ -241,34 +231,29 @@
     poly(ctx, [[520, 0], [552, 0], [600, 128], [600, 176]], 'rgba(202, 53, 53, 0.55)');
 
     ctx.fillStyle = C.red;
-    ctx.fillRect(26, 30, 68, 68);
+    ctx.fillRect(26, 46, 68, 68);
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 3;
-    ctx.strokeRect(43, 52, 34, 24);
+    ctx.strokeRect(43, 67, 34, 24);
     ctx.beginPath();
-    ctx.moveTo(43, 53);
-    ctx.lineTo(60, 67);
-    ctx.lineTo(77, 53);
+    ctx.moveTo(43, 68);
+    ctx.lineTo(60, 82);
+    ctx.lineTo(77, 68);
     ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = `900 21px ${FONT_BLACK}`;
-    spaced(ctx, 'G-MAILMAN', 114, 62, 2);
-
-    ctx.fillStyle = '#d5d9e2';
-    ctx.font = `600 14px ${FONT_SANS}`;
-    ctx.fillText('Image unavailable', 114, 88);
+    ctx.font = `700 21px ${FONT_SANS}`;
+    ctx.fillText('Image unavailable', 114, 76);
 
     ctx.fillStyle = C.body;
-    ctx.font = `500 12px ${FONT_SANS}`;
-    ctx.fillText('Replace it in the message editor.', 114, 112);
+    ctx.font = `500 13px ${FONT_SANS}`;
+    ctx.fillText('Replace it in the message editor.', 114, 102);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
     ctx.fillRect(26, 154, 548, 1);
 
     ctx.fillStyle = C.muted;
     ctx.font = `600 10px ${FONT_SANS}`;
-    spaced(ctx, 'G-MAILMAN', 26, 184, 3);
     spaced(ctx, 'IMAGE PLACEHOLDER', 574, 184, 3, 'right');
   });
 

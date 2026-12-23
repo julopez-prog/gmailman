@@ -96,10 +96,80 @@
     GM.renderPreview();
   }
 
+  /* ---------- Inline edit state for links, buttons, and images ---------- */
+  let editLinkEl = null;
+  let editCtaEl = null;
+  let editImageEl = null;
+  let editCtaOriginalColor = '';
+  let editImageOriginal = { src: '', size: 'full', align: 'center' };
+
+  function setPopoverHeading(popover, title, confirmBtn, confirmText) {
+    const titleEl = popover ? popover.querySelector('.popover-title') : null;
+    if (titleEl) titleEl.textContent = title;
+    if (confirmBtn) confirmBtn.textContent = confirmText;
+  }
+
+  function rgbToHex(color) {
+    const raw = String(color || '').trim();
+    if (/^#[0-9a-f]{3,6}$/i.test(raw)) {
+      if (raw.length === 4) return ('#' + raw.slice(1).split('').map((c) => c + c).join('')).toUpperCase();
+      return raw.toUpperCase();
+    }
+    const m = raw.match(/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?\s*\)$/i);
+    if (!m) return '';
+    if (m[4] !== undefined && Number(m[4]) === 0) return '';
+    return ('#' + [m[1], m[2], m[3]].map((v) => Math.max(0, Math.min(255, Number(v))).toString(16).padStart(2, '0')).join('')).toUpperCase();
+  }
+
+  function removeCustomCtaColors() {
+    if (!el.ctaColorSelect) return;
+    el.ctaColorSelect.querySelectorAll('option[data-edit-color]').forEach((opt) => opt.remove());
+  }
+
+  function setCtaColorSelect(hex) {
+    const sel = el.ctaColorSelect;
+    if (!sel) return;
+    removeCustomCtaColors();
+    const norm = String(hex || '').toUpperCase();
+    const match = Array.from(sel.options).find((opt) => opt.value.toUpperCase() === norm);
+    if (match) {
+      sel.value = match.value;
+      return;
+    }
+    if (norm) {
+      const opt = document.createElement('option');
+      opt.value = norm;
+      opt.textContent = `Current (${norm})`;
+      opt.dataset.editColor = '1';
+      sel.appendChild(opt);
+      sel.value = norm;
+    }
+  }
+
+  function resetPopoverEditState() {
+    editLinkEl = null;
+    editCtaEl = null;
+    editImageEl = null;
+    editCtaOriginalColor = '';
+    editImageOriginal = { src: '', size: 'full', align: 'center' };
+    setPopoverHeading(el.popoverLink, 'Insert Hyperlink', el.confirmLinkBtn, 'INSERT LINK →');
+    setPopoverHeading(el.popoverButton, 'Insert Form / Action Button', el.confirmCtaBtn, 'INSERT BUTTON →');
+    setPopoverHeading(el.popoverImage, 'Insert Publication Image (or press Ctrl+V inside the editor)', el.confirmImgBtn, 'INSERT IMAGE →');
+    if (el.imgEditHint) {
+      el.imgEditHint.textContent = '';
+      el.imgEditHint.classList.add('hidden');
+    }
+    if (el.imgUrlInput) el.imgUrlInput.placeholder = 'https://... or Drive File ID';
+    removeCustomCtaColors();
+    if (el.ctaColorSelect) el.ctaColorSelect.value = '#CA3535';
+  }
+
   function closeAllPopovers() {
     [el.popoverLink, el.popoverButton, el.popoverImage, el.popoverOverlayImage, el.popoverDrive, el.popoverBlocks].forEach((pop) => {
       if (pop) pop.classList.add('hidden');
     });
+    resetPopoverEditState();
+    hideEditorHint();
   }
 
   function togglePopover(popoverEl) {
@@ -108,6 +178,294 @@
     saveEditorSelection();
     closeAllPopovers();
     if (willOpen) popoverEl.classList.remove('hidden');
+  }
+
+  /* ---------- Ctrl + click / long press edit hints for editor links, buttons and images ---------- */
+  let lastTouchAt = 0;
+  let longPressTimer = 0;
+  let longPressHit = null;
+  let longPressStart = { x: 0, y: 0 };
+  let suppressClickUntil = 0;
+  let hoveredHitEl = null;
+  let editHintTimer = 0;
+
+  function isCtaAnchor(anchor) {
+    if (!anchor || anchor.tagName !== 'A') return false;
+    if (anchor.dataset && anchor.dataset.gmCta === '1') return true;
+    const cs = window.getComputedStyle(anchor);
+    const bg = cs.backgroundColor || '';
+    const hasBg = bg && bg !== 'transparent' && !/^rgba\(\s*0,\s*0,\s*0,\s*0\s*\)$/i.test(bg);
+    const display = cs.display;
+    const padLeft = parseFloat(cs.paddingLeft) || 0;
+    return hasBg && (display === 'inline-block' || display === 'block') && padLeft >= 6;
+  }
+
+  function closestEditorTarget(target) {
+    if (!el.richEditor || !target) return null;
+    const node = target.nodeType === 1 ? target : target.parentElement;
+    if (!node || node === el.richEditor || !el.richEditor.contains(node)) return null;
+    const img = node.closest('img');
+    if (img && el.richEditor.contains(img)) return { type: 'image', element: img };
+    const anchor = node.closest('a[href]');
+    if (anchor && el.richEditor.contains(anchor)) {
+      return { type: isCtaAnchor(anchor) ? 'button' : 'link', element: anchor };
+    }
+    return null;
+  }
+
+  function ensureEditHint() {
+    if (!el.editHint) {
+      const hint = document.createElement('div');
+      hint.id = 'editor-edit-hint';
+      hint.className = 'editor-edit-hint hidden';
+      hint.setAttribute('role', 'status');
+      hint.setAttribute('aria-live', 'polite');
+      document.body.appendChild(hint);
+      el.editHint = hint;
+    }
+    return el.editHint;
+  }
+
+  function positionEditHint(targetEl, hintEl) {
+    if (!targetEl || !hintEl) return;
+    const rect = targetEl.getBoundingClientRect();
+    const w = hintEl.offsetWidth || 140;
+    const h = hintEl.offsetHeight || 24;
+    let left = rect.left;
+    let top = rect.bottom + 8;
+    if (top + h > window.innerHeight - 8) top = rect.top - h - 8;
+    if (left + w > window.innerWidth - 8) left = window.innerWidth - w - 8;
+    left = Math.max(8, left);
+    top = Math.max(8, top);
+    hintEl.style.left = `${Math.round(left)}px`;
+    hintEl.style.top = `${Math.round(top)}px`;
+  }
+
+  function showEditorHint(targetEl, text, touch = false) {
+    const hintEl = ensureEditHint();
+    if (!hintEl) return;
+    clearTimeout(editHintTimer);
+    hintEl.textContent = text;
+    hintEl.classList.remove('hidden');
+    positionEditHint(targetEl, hintEl);
+    if (touch) {
+      editHintTimer = setTimeout(() => hideEditorHint(), 2800);
+    }
+  }
+
+  function hideEditorHint() {
+    clearTimeout(editHintTimer);
+    if (el.editHint) el.editHint.classList.add('hidden');
+    hoveredHitEl = null;
+  }
+
+  function inferImageSize(img) {
+    const rawMax = String(img.style.maxWidth || '').trim();
+    const px = /^(\d+(?:\.\d+)?)px$/i.exec(rawMax);
+    let base = px ? parseFloat(px[1]) : parseFloat(img.getAttribute('width') || '0') || 0;
+    if (!base) base = img.getBoundingClientRect().width;
+    if (base > 0 && base <= 280) return 'small';
+    if (base > 0 && base <= 440) return 'medium';
+    return 'full';
+  }
+
+  function inferImageAlign(img) {
+    const parent = img.parentElement;
+    if (parent) {
+      const ta = String(window.getComputedStyle(parent).textAlign || '').toLowerCase();
+      if (ta === 'left' || ta === 'start') return 'left';
+      if (ta === 'right' || ta === 'end') return 'right';
+      if (ta === 'center') return 'center';
+      const attr = String(parent.getAttribute('align') || '').toLowerCase();
+      if (attr === 'left' || attr === 'right' || attr === 'center') return attr;
+    }
+    return 'center';
+  }
+
+  function inferAnchorAlign(anchor) {
+    const parent = anchor.parentElement;
+    if (parent) {
+      const ta = String(window.getComputedStyle(parent).textAlign || '').toLowerCase();
+      if (ta === 'left' || ta === 'start') return 'left';
+      const attr = String(parent.getAttribute('align') || '').toLowerCase();
+      if (attr === 'left') return 'left';
+    }
+    return 'center';
+  }
+
+  function applyButtonAlignment(anchor, align) {
+    const parent = anchor.parentElement;
+    if (parent && ['DIV', 'P', 'TD', 'TH', 'CENTER'].includes(parent.tagName)) {
+      const meaningful = Array.from(parent.childNodes).filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
+      if (meaningful.length === 1 && meaningful[0] === anchor) {
+        parent.style.textAlign = align === 'left' ? 'left' : 'center';
+        if (parent.hasAttribute('align')) parent.setAttribute('align', align === 'left' ? 'left' : 'center');
+        return;
+      }
+    }
+    anchor.style.display = 'inline-block';
+  }
+
+  function openLinkEditor(anchor) {
+    closeAllPopovers();
+    editLinkEl = anchor;
+    setPopoverHeading(el.popoverLink, 'Edit Link', el.confirmLinkBtn, 'SAVE LINK →');
+    const href = anchor.getAttribute('href') || '';
+    el.linkTextInput.value = anchor.textContent.trim() || href;
+    el.linkUrlInput.value = href;
+    el.popoverLink.classList.remove('hidden');
+    setTimeout(() => {
+      el.popoverLink.scrollIntoView({ block: 'nearest' });
+      el.linkUrlInput.focus();
+      el.linkUrlInput.select();
+    }, 30);
+  }
+
+  function openCtaEditor(anchor) {
+    closeAllPopovers();
+    editCtaEl = anchor;
+    editCtaOriginalColor = rgbToHex(anchor.style.backgroundColor) || rgbToHex(window.getComputedStyle(anchor).backgroundColor) || '#CA3535';
+    setPopoverHeading(el.popoverButton, 'Edit Button', el.confirmCtaBtn, 'SAVE BUTTON →');
+    el.ctaLabelInput.value = anchor.textContent.trim();
+    el.ctaUrlInput.value = anchor.getAttribute('href') || '';
+    setCtaColorSelect(editCtaOriginalColor);
+    el.ctaAlignSelect.value = inferAnchorAlign(anchor);
+    el.popoverButton.classList.remove('hidden');
+    setTimeout(() => {
+      el.popoverButton.scrollIntoView({ block: 'nearest' });
+      el.ctaUrlInput.focus();
+      el.ctaUrlInput.select();
+    }, 30);
+  }
+
+  function openImageEditor(img) {
+    closeAllPopovers();
+    hideOverlay();
+    editImageEl = img;
+    const src = img.getAttribute('src') || '';
+    const isData = /^data:/i.test(src);
+    editImageOriginal = { src, size: inferImageSize(img), align: inferImageAlign(img) };
+    setPopoverHeading(el.popoverImage, 'Edit Image', el.confirmImgBtn, 'SAVE IMAGE →');
+    el.imgFileInput.value = '';
+    el.imgUrlInput.value = isData ? '' : src;
+    el.imgUrlInput.placeholder = isData ? 'Current image kept unless you paste a new URL' : 'https://... or Drive File ID';
+    el.imgAltInput.value = img.getAttribute('alt') || '';
+    el.imgSizeSelect.value = editImageOriginal.size;
+    el.imgAlignSelect.value = editImageOriginal.align;
+    if (el.imgEditHint) {
+      el.imgEditHint.textContent = 'Current image stays unless you choose a new file or URL.';
+      el.imgEditHint.classList.remove('hidden');
+    }
+    el.popoverImage.classList.remove('hidden');
+    setTimeout(() => {
+      el.popoverImage.scrollIntoView({ block: 'nearest' });
+      el.imgUrlInput.focus();
+    }, 30);
+  }
+
+  function openEditablePopover(hit) {
+    if (!hit || !hit.element) return;
+    hideEditorHint();
+    if (hit.type === 'image') openImageEditor(hit.element);
+    else if (hit.type === 'button') openCtaEditor(hit.element);
+    else openLinkEditor(hit.element);
+  }
+
+  function initInlineEditGestures() {
+    if (!el.richEditor) return;
+
+    const cancelLongPress = () => {
+      clearTimeout(longPressTimer);
+      longPressTimer = 0;
+      longPressHit = null;
+    };
+
+    const fireLongPress = () => {
+      if (!longPressHit) return;
+      clearTimeout(longPressTimer);
+      longPressTimer = 0;
+      const hit = longPressHit;
+      longPressHit = null;
+      suppressClickUntil = Date.now() + 1200;
+      openEditablePopover(hit);
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch { /* ignore */ }
+    };
+
+    document.addEventListener('pointerdown', (e) => {
+      if (!el.richEditor.contains(e.target)) hideEditorHint();
+    }, true);
+
+    el.richEditor.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      lastTouchAt = Date.now();
+      const hit = closestEditorTarget(e.target);
+      if (!hit) {
+        hideEditorHint();
+        return;
+      }
+      longPressHit = hit;
+      longPressStart = { x: e.clientX, y: e.clientY };
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(fireLongPress, 520);
+    });
+
+    el.richEditor.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch' || !longPressHit) return;
+      if (Math.hypot(e.clientX - longPressStart.x, e.clientY - longPressStart.y) > 12) cancelLongPress();
+    });
+
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((evt) => {
+      el.richEditor.addEventListener(evt, cancelLongPress);
+    });
+
+    el.richEditor.addEventListener('contextmenu', (e) => {
+      const hit = closestEditorTarget(e.target);
+      if (!hit) return;
+      if (Date.now() - lastTouchAt < 1800) {
+        e.preventDefault();
+        fireLongPress();
+      }
+    });
+
+    el.richEditor.addEventListener('click', (e) => {
+      const hit = closestEditorTarget(e.target);
+      if (!hit) return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        openEditablePopover(hit);
+        return;
+      }
+      if (Date.now() - lastTouchAt < 1200) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (Date.now() < suppressClickUntil) return;
+        showEditorHint(hit.element, '"Long press to edit"', true);
+      }
+    }, true);
+
+    el.richEditor.addEventListener('mousemove', (e) => {
+      if (Date.now() - lastTouchAt < 1200) return;
+      const hit = closestEditorTarget(e.target);
+      if (!hit) {
+        if (hoveredHitEl) hideEditorHint();
+        return;
+      }
+      if (hoveredHitEl !== hit.element) {
+        hoveredHitEl = hit.element;
+        showEditorHint(hit.element, '"Ctrl + click to edit"', false);
+      } else if (el.editHint && !el.editHint.classList.contains('hidden')) {
+        positionEditHint(hit.element, el.editHint);
+      }
+    });
+
+    el.richEditor.addEventListener('mouseleave', () => {
+      if (Date.now() - lastTouchAt < 1500) return;
+      hideEditorHint();
+    });
+
+    window.addEventListener('scroll', hideEditorHint, true);
+    window.addEventListener('resize', hideEditorHint);
   }
 
   function applyEditorCommand(cmd, value, useCss = false) {
@@ -772,11 +1130,21 @@
     });
 
     el.tbCtaBtn.addEventListener('click', () => {
+      el.ctaLabelInput.value = '';
+      el.ctaUrlInput.value = '';
+      el.ctaAlignSelect.value = 'center';
       togglePopover(el.popoverButton);
       if (!el.popoverButton.classList.contains('hidden')) el.ctaLabelInput.focus();
     });
 
-    el.tbImgBtn.addEventListener('click', () => togglePopover(el.popoverImage));
+    el.tbImgBtn.addEventListener('click', () => {
+      el.imgFileInput.value = '';
+      el.imgUrlInput.value = '';
+      el.imgAltInput.value = 'Publication material';
+      el.imgSizeSelect.value = 'full';
+      el.imgAlignSelect.value = 'center';
+      togglePopover(el.popoverImage);
+    });
 
     el.tbOverlayImgBtn?.addEventListener('click', () => togglePopover(el.popoverOverlayImage));
 
@@ -789,22 +1157,34 @@
 
     el.popoverCloseBtns.forEach((btn) => btn.addEventListener('click', closeAllPopovers));
 
-    /* Insert hyperlink */
+    /* Insert or edit hyperlink */
     el.confirmLinkBtn.addEventListener('click', () => {
+      const editing = editLinkEl;
       const text = el.linkTextInput.value.trim() || el.linkUrlInput.value.trim();
       const url = el.linkUrlInput.value.trim();
       if (!url) {
         GM.showToast('Please enter a link URL.', 'error');
         return;
       }
-      const safeUrl = escapeHtml(url.startsWith('http') ? url : `https://${url}`);
+      const normalizedUrl = url.startsWith('http') ? url : `https://${url}`;
+      if (editing) {
+        editing.setAttribute('href', normalizedUrl);
+        editing.textContent = text || normalizedUrl;
+        if (!editing.getAttribute('target')) editing.setAttribute('target', '_blank');
+        pushEditorHistory(true);
+        GM.renderPreview();
+        closeAllPopovers();
+        return;
+      }
+      const safeUrl = escapeHtml(normalizedUrl);
       insertHtmlAtCaret(`<a href="${safeUrl}" target="_blank" style="color: #2563EB; text-decoration: underline;">${escapeHtml(text)}</a>`);
       pushEditorHistory(true);
       closeAllPopovers();
     });
 
-    /* Insert CTA button */
+    /* Insert or edit CTA button */
     el.confirmCtaBtn.addEventListener('click', () => {
+      const editing = editCtaEl;
       const label = el.ctaLabelInput.value.trim() || 'Open Form';
       const url = el.ctaUrlInput.value.trim();
       const color = el.ctaColorSelect.value || '#CA3535';
@@ -813,8 +1193,23 @@
         GM.showToast('Please enter a form or link URL for the button.', 'error');
         return;
       }
-      const safeUrl = escapeHtml(url.startsWith('http') ? url : `https://${url}`);
-      const btnHtml = `<div style="text-align: ${escapeHtml(align)}; margin: 14px 0;"><a href="${safeUrl}" target="_blank" style="display: inline-block; background-color: ${escapeHtml(color)}; color: #ffffff; font-size: 14px; font-weight: 700; text-decoration: none; padding: 12px 26px; border-radius: 8px;">${escapeHtml(label)}</a></div>`;
+      const normalizedUrl = url.startsWith('http') ? url : `https://${url}`;
+      if (editing) {
+        editing.setAttribute('href', normalizedUrl);
+        editing.textContent = label;
+        editing.setAttribute('data-gm-cta', '1');
+        if (String(color).toUpperCase() !== String(editCtaOriginalColor || '').toUpperCase()) {
+          editing.style.backgroundColor = color;
+          editing.style.color = '#ffffff';
+        }
+        applyButtonAlignment(editing, align);
+        pushEditorHistory(true);
+        GM.renderPreview();
+        closeAllPopovers();
+        return;
+      }
+      const safeUrl = escapeHtml(normalizedUrl);
+      const btnHtml = `<div style="text-align: ${escapeHtml(align)}; margin: 14px 0;"><a href="${safeUrl}" target="_blank" data-gm-cta="1" style="display: inline-block; background-color: ${escapeHtml(color)}; color: #ffffff; font-size: 14px; font-weight: 700; text-decoration: none; padding: 12px 26px; border-radius: 8px;">${escapeHtml(label)}</a></div>`;
       insertHtmlAtCaret(btnHtml);
       el.ctaLabelInput.value = '';
       el.ctaUrlInput.value = '';
@@ -822,13 +1217,60 @@
       closeAllPopovers();
     });
 
-    /* Insert image (file, URL, or Drive ID) */
+    /* Insert or edit image (file, URL, or Drive ID) */
     el.confirmImgBtn.addEventListener('click', async () => {
+      const editing = editImageEl;
       const file = el.imgFileInput.files?.[0];
       const rawUrlOrId = el.imgUrlInput.value.trim();
-      const alt = escapeHtml(el.imgAltInput.value.trim() || 'Publication material');
+      const altRaw = el.imgAltInput.value.trim() || 'Publication material';
+      const alt = escapeHtml(altRaw);
       const size = el.imgSizeSelect ? el.imgSizeSelect.value : 'full';
       const align = el.imgAlignSelect ? el.imgAlignSelect.value : 'center';
+
+      if (editing) {
+        let nextSrc = editImageOriginal.src || editing.getAttribute('src') || '';
+        if (file) {
+          try {
+            nextSrc = await GM.fileToResizedDataUrl(file);
+          } catch {
+            GM.showToast('Could not read the selected image file.', 'error');
+            return;
+          }
+        } else if (rawUrlOrId && rawUrlOrId !== nextSrc) {
+          nextSrc = GM.resolveImageSource(rawUrlOrId);
+        }
+        if (!nextSrc) {
+          GM.showToast('Choose an image file or enter an image URL / Drive ID.', 'error');
+          return;
+        }
+        editing.setAttribute('src', nextSrc);
+        editing.setAttribute('alt', altRaw);
+        if (size !== editImageOriginal.size) {
+          const maxWidth = size === 'small' ? '240px' : size === 'medium' ? '400px' : '560px';
+          editing.style.width = '100%';
+          editing.style.maxWidth = maxWidth;
+          editing.style.height = 'auto';
+          editing.removeAttribute('height');
+        }
+        if (size !== editImageOriginal.size || align !== editImageOriginal.align) {
+          const margin = align === 'center' ? '0 auto' : align === 'right' ? '0 0 0 auto' : '0';
+          const parent = editing.parentElement;
+          if (parent && parent.tagName === 'DIV' && parent !== el.richEditor && parent.children.length === 1) {
+            parent.style.textAlign = align;
+            editing.style.margin = margin;
+            if (size !== editImageOriginal.size) editing.style.display = 'block';
+          } else {
+            editing.style.display = 'block';
+            editing.style.margin = margin;
+          }
+        }
+        el.imgFileInput.value = '';
+        el.imgUrlInput.value = '';
+        pushEditorHistory(true);
+        GM.renderPreview();
+        closeAllPopovers();
+        return;
+      }
 
       let src = '';
       if (file) {
@@ -1121,6 +1563,7 @@
 
     resetEditorHistory();
     setupImageTools();
+    initInlineEditGestures();
   }
 
   Object.assign(GM, {

@@ -153,7 +153,7 @@
           `<tr><td align="center" style="padding:0 28px 28px 28px;">` +
             `<a href="https://example.com/rsvp" target="_blank" style="display:inline-block; background-color:${pal.accent}; color:${pal.accentText}; font-size:14px; font-weight:700; letter-spacing:0.5px; text-decoration:none; padding:13px 30px; border-radius:8px;">${c.cta} →</a>` +
           `</td></tr>` +
-          `<tr><td style="padding:0 20px 18px 20px;"><img src="${art.footer}" alt="G-Mailman footer" width="560" style="width:100%; max-width:560px; border-radius:10px; display:block;"${GM.IMG_ONERROR}></td></tr>` +
+          `<tr><td style="padding:0 20px 18px 20px;"><img src="${art.footer}" alt="Email footer" width="560" style="width:100%; max-width:560px; border-radius:10px; display:block;"${GM.IMG_ONERROR}></td></tr>` +
           `<tr><td align="center" style="padding:0 28px 24px 28px; font-size:12px; line-height:1.6; color:${pal.muted};">${c.closing}<br /><a href="{{unsubscribe_url}}" style="color:${pal.muted}; text-decoration:underline;">Unsubscribe</a></td></tr>` +
         `</table>` +
       `</div>`

@@ -211,12 +211,17 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
     ctx.textAlign = 'center';
+    const parts = String(label || '').split(' / ');
+    const heading = parts[0] || '';
+    const caption = parts.slice(1).join(' / ');
     ctx.fillStyle = main;
     ctx.font = `900 36px ${FONT_BLACK}`;
-    spaced(ctx, 'G-MAILMAN', w / 2, 104, 6, 'center');
-    ctx.fillStyle = sub;
-    ctx.font = `700 15px ${FONT_SANS}`;
-    spaced(ctx, label, w / 2, 140, 4, 'center');
+    spaced(ctx, heading, w / 2, 104, 6, 'center');
+    if (caption) {
+      ctx.fillStyle = sub;
+      ctx.font = `700 15px ${FONT_SANS}`;
+      spaced(ctx, caption, w / 2, 140, 4, 'center');
+    }
     ctx.fillStyle = sub;
     ctx.font = `600 11px ${FONT_SANS}`;
     spaced(ctx, 'You are receiving this email because you subscribed.', w / 2, 198, 2.4, 'center');
@@ -248,7 +253,7 @@
       /* snow drift */
       ctx.fillStyle = 'rgba(244, 250, 255, 0.92)';
       ctx.beginPath(); ctx.ellipse(w * 0.5, h + 40, w * 0.62, 62, 0, 0, Math.PI * 2); ctx.fill();
-      title(ctx, 72, 178, 'MERRY & BRIGHT', 'CHRISTMAS & WINTER HOLIDAY / G-MAILMAN', '#fff5dd', '#f2c14e', 64);
+      title(ctx, 72, 178, 'MERRY & BRIGHT', 'CHRISTMAS & WINTER HOLIDAY', '#fff5dd', '#f2c14e', 64);
     },
 
     halloween(ctx, w, h) {
@@ -266,7 +271,7 @@
       for (const rr of [60, 110, 160]) { ctx.beginPath(); ctx.arc(0, 0, rr, 0.06, Math.PI / 2 - 0.06); ctx.stroke(); }
       bat(ctx, 720, 84, 44, '#0a0514'); bat(ctx, 800, 150, 28, '#0a0514'); bat(ctx, 1100, 64, 30, '#0a0514');
       pumpkin(ctx, 1020, 322, 44, '#ff7a1a'); pumpkin(ctx, 1110, 334, 28, '#e05f0c');
-      title(ctx, 72, 168, 'SPOOKY NIGHTS', 'HALLOWEEN SPECIAL / G-MAILMAN', '#ffb057', '#d9c2ff', 66);
+      title(ctx, 72, 168, 'SPOOKY NIGHTS', 'HALLOWEEN SPECIAL', '#ffb057', '#d9c2ff', 66);
     },
 
     newyear(ctx, w, h) {
@@ -286,7 +291,7 @@
       for (let i = 0; i < 46; i++) {
         ctx.save(); ctx.translate(r() * w, 30 + r() * 250); ctx.rotate(r() * 3); ctx.fillStyle = cols[i % 4]; ctx.globalAlpha = 0.85; ctx.fillRect(-4, -2, 9, 5); ctx.restore();
       }
-      title(ctx, 72, 176, 'COUNTDOWN NIGHT', "NEW YEAR'S EVE CELEBRATION / G-MAILMAN", '#f5d06f', '#cfe0ff', 62);
+      title(ctx, 72, 176, 'COUNTDOWN NIGHT', "NEW YEAR'S EVE CELEBRATION", '#f5d06f', '#cfe0ff', 62);
     },
 
     valentine(ctx, w, h) {
@@ -295,7 +300,7 @@
       for (let i = 0; i < 6; i++) { ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.beginPath(); ctx.arc(r() * w, r() * h, 80 + r() * 120, 0, Math.PI * 2); ctx.fill(); }
       const hs = [[850, 150, 110, '#ffd0da', 0.9], [960, 250, 64, '#ff8fa8', 0.95], [1040, 110, 58, '#ffffff', 0.85], [1110, 230, 84, '#ff9db4', 0.9], [760, 80, 40, '#ffb3c4', 0.85], [720, 290, 34, '#ffd0da', 0.8]];
       for (const [x, y, s, c, a] of hs) heart(ctx, x, y, s, c, a);
-      title(ctx, 72, 176, 'BE MY VALENTINE', "VALENTINE'S DAY / G-MAILMAN", '#fff0f3', '#ffd0da', 64);
+      title(ctx, 72, 176, 'BE MY VALENTINE', "VALENTINE'S DAY", '#fff0f3', '#ffd0da', 64);
     },
 
     lunar(ctx, w, h) {
@@ -316,7 +321,7 @@
         ctx.fillStyle = '#ff9db5'; for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; ctx.beginPath(); ctx.arc(bx + Math.cos(a) * rr * 0.7, by + Math.sin(a) * rr * 0.7, rr * 0.62, 0, Math.PI * 2); ctx.fill(); }
         ctx.fillStyle = '#f7c948'; ctx.beginPath(); ctx.arc(bx, by, rr * 0.34, 0, Math.PI * 2); ctx.fill();
       }
-      title(ctx, 72, 176, 'LUNAR NEW YEAR', 'SPRING FESTIVAL / G-MAILMAN', '#f7c948', '#ffd9df', 64);
+      title(ctx, 72, 176, 'LUNAR NEW YEAR', 'SPRING FESTIVAL', '#f7c948', '#ffd9df', 64);
     },
 
     easter(ctx, w, h) {
@@ -335,7 +340,7 @@
         ctx.fillStyle = '#e85d80'; ctx.beginPath(); ctx.ellipse(tx - 10, 218, 9, 17, -0.3, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.ellipse(tx + 10, 218, 9, 17, 0.3, 0, Math.PI * 2); ctx.fill();
       }
-      title(ctx, 72, 172, 'SPRING BLOOM', 'EASTER & SPRING CELEBRATION / G-MAILMAN', '#4a2454', '#7a4a86', 66);
+      title(ctx, 72, 172, 'SPRING BLOOM', 'EASTER & SPRING CELEBRATION', '#4a2454', '#7a4a86', 66);
     },
 
     summer(ctx, w, h) {
@@ -351,7 +356,7 @@
       for (const [yy, xx] of [[340, 240], [356, 620], [346, 980]]) { ctx.beginPath(); ctx.moveTo(xx, yy); ctx.quadraticCurveTo(xx + 40, yy - 8, xx + 82, yy); ctx.stroke(); }
       palm(ctx, 150, 350, 235, 56, '#06383d');
       palm(ctx, 1120, 356, 250, -64, '#06383d');
-      title(ctx, 72, 168, 'SUMMER LAUNCH', 'TROPICAL EDITION / G-MAILMAN', '#fff7e6', '#ffe7c2', 66);
+      title(ctx, 72, 168, 'SUMMER LAUNCH', 'TROPICAL EDITION', '#fff7e6', '#ffe7c2', 66);
     },
 
     autumn(ctx, w, h) {
@@ -361,7 +366,7 @@
       const r = rng(53);
       const cols = ['#f59e0b', '#ef4444', '#fbbf24', '#b45309', '#dc2626'];
       for (let i = 0; i < 16; i++) leaf(ctx, 690 + r() * 490, 30 + r() * 300, 16 + r() * 20, r() * 6, cols[i % 5]);
-      title(ctx, 72, 176, 'AUTUMN HARVEST', 'THANKSGIVING EDITION / G-MAILMAN', '#fff3dc', '#ffcf8f', 64);
+      title(ctx, 72, 176, 'AUTUMN HARVEST', 'THANKSGIVING EDITION', '#fff3dc', '#ffcf8f', 64);
     },
 
     school(ctx, w, h) {
@@ -386,7 +391,7 @@
       ctx.fillStyle = '#2b2b2b'; poly(ctx, [[70, -4], [80, 0], [70, 4]], '#2b2b2b');
       ctx.fillStyle = '#ef8a8a'; ctx.fillRect(-82, -11, 12, 22);
       ctx.restore();
-      title(ctx, 72, 176, 'BACK TO SCHOOL', 'RECRUITMENT & ORIENTATION / G-MAILMAN', '#f6f3e8', '#f5b942', 62);
+      title(ctx, 72, 176, 'BACK TO SCHOOL', 'RECRUITMENT & ORIENTATION', '#f6f3e8', '#f5b942', 62);
     },
 
     eid(ctx, w, h) {
@@ -399,7 +404,7 @@
       star(ctx, 1030, 104, 20, '#f2c94c');
       lantern(ctx, 760, 110, 44, 58, '#f2c94c', '#f7e6b0');
       lantern(ctx, 1110, 120, 38, 50, '#f2c94c', '#f7e6b0');
-      title(ctx, 72, 176, 'EID MUBARAK', 'RAMADAN & EID CELEBRATION / G-MAILMAN', '#f2c94c', '#d9f2e6', 66);
+      title(ctx, 72, 176, 'EID MUBARAK', 'RAMADAN & EID CELEBRATION', '#f2c94c', '#d9f2e6', 66);
     },
   };
 

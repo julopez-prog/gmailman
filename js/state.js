@@ -107,6 +107,7 @@
     toastContainer: byId('toast-container'),
     smartHint: byId('smart-compose-hint'),
     smartHintText: byId('smart-compose-hint-text'),
+    editHint: byId('editor-edit-hint'),
 
     /* Shell */
     devModeBtn: byId('dev-mode-btn'),
@@ -349,6 +350,7 @@
     imgSizeSelect: byId('img-size-select'),
     imgAlignSelect: byId('img-align-select'),
     confirmImgBtn: byId('confirm-img-btn'),
+    imgEditHint: byId('img-edit-hint'),
     popoverOverlayImage: byId('popover-overlay-image'),
     overlayImgFile: byId('overlay-img-file'),
     overlayImgUrl: byId('overlay-img-url'),

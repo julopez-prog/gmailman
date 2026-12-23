@@ -731,6 +731,56 @@
   border: 1px solid var(--vio-line);
 }
 
+/* ---------- Inline edit hint for links, buttons, and images ---------- */
+.editor-edit-hint {
+  position: fixed;
+  z-index: 9991;
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(100vw - 16px);
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1.25;
+  color: #ffffff;
+  white-space: nowrap;
+  pointer-events: none;
+  background: rgba(8, 8, 11, 0.96);
+  border: 1px solid var(--line-3);
+  border-left: 2px solid var(--accent);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  animation: fadeUp 0.12s var(--ease);
+}
+
+.editor-edit-hint.hidden { display: none; }
+
+.popover-hint {
+  display: block;
+  margin-top: 3px;
+  font-size: 9.5px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.popover-hint.hidden { display: none; }
+
+.rich-editor-canvas a[href]:hover,
+.rich-editor-canvas img:hover {
+  outline: 1px dashed rgba(202, 53, 53, 0.7);
+  outline-offset: 2px;
+}
+
+.rich-editor-canvas a[href],
+.rich-editor-canvas img {
+  -webkit-touch-callout: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-edit-hint { animation: none; }
+}
+
 /* ---------- Progress bar / log ---------- */
 .progress-counter {
   font-size: 11px;

@@ -7,7 +7,7 @@
 
   const GM = (window.GM = window.GM || {});
 
-  /* 9-step tour for the simplified workspace */
+  /* 10-step tour for the simplified workspace */
   GM.SIMPLE_TUTOR_STEPS = [
     {
       tab: 'compose',
@@ -53,6 +53,13 @@
     {
       tab: 'compose',
       view: 'compose',
+      target: '#rich-editor',
+      title: 'Edit a Link, Button, or Image',
+      body: 'Hover a link, button, or image in the editor. A small quoted hint appears beside it: "Ctrl + click to edit". Hold Ctrl and click the item, or use Cmd on a Mac, to open its edit form. On a phone, tap the item once to see "Long press to edit", then press and hold. Links open their text and URL fields. Buttons open label, URL, color, and alignment. Images open file, URL, alt text, size, and alignment. Save to update the item in place.',
+    },
+    {
+      tab: 'compose',
+      view: 'compose',
       target: '#preview-card',
       title: 'Check the Live Preview',
       body: 'The Live Email Preview below the editor updates as you type. Switch Desktop or Phone and open Expand for a larger reading pane. Links and buttons in the preview are clickable. Test Send to Self asks for a destination address and does not mark recipients as Sent.',
@@ -69,11 +76,11 @@
       view: 'progress',
       target: '#dev-mode-btn',
       title: 'Dev Mode Has the Extra Tools',
-      body: 'Dev Mode is in the top bar. It adds Editor draft export and import, Signature, Blocks, Brand, custom tokens, saved templates, template theme controls, Cc and Bcc, Confidential Mode, Schedule Send, preflight checks, throttle settings, the schedule queue, the User Manual, and the full 14-step tour.',
+      body: 'Dev Mode is in the top bar. It adds Editor draft export and import, Signature, Blocks, Brand, custom tokens, saved templates, template theme controls, Cc and Bcc, Confidential Mode, Schedule Send, preflight checks, throttle settings, the schedule queue, the User Manual, and the full 15-step tour.',
     },
   ];
 
-  /* 14-step tour for Dev Mode */
+  /* 15-step tour for Dev Mode */
   GM.TUTOR_STEPS = [
     {
       tab: 'compose',
@@ -101,6 +108,13 @@
       target: '#composer-card',
       title: 'Edit Like Gmail',
       body: 'The Message Creator stays open beside the live preview. Desktop and Phone switch the editor and preview between 600px and 375px. The toolbar formats text and inserts links, CTA buttons, images, text-over-image banners, Drive files, blocks, dividers, spacers, the {{name}} token, and your signature. Select an image to resize it with eight handles, copy it, duplicate it, edit its alt text, or delete it.',
+    },
+    {
+      tab: 'compose',
+      view: 'compose',
+      target: '#rich-editor',
+      title: 'Edit a Link, Button, or Image',
+      body: 'Hover a link, button, or image in the editor. A small label appears beside it: "Ctrl + click to edit". Hold Ctrl and click, or use Cmd on a Mac, to open its edit form. On a phone, tap once to see "Long press to edit", then press and hold. Links open text and URL. Buttons open label, URL, color, and alignment. Images open file, URL, alt text, size, and alignment. Save to update the item in place.',
     },
     {
       tab: 'compose',
@@ -168,7 +182,7 @@
       tab: 'manual',
       target: '#nav-tab-manual',
       title: 'User Manual',
-      body: 'Open the User Manual tab for these 14 steps plus reference cards on OAuth, publishing, templates, tokens, blocks, brand tools, and delivery limits.',
+      body: 'Open the User Manual tab for these 15 steps plus reference cards on OAuth, publishing, templates, tokens, blocks, brand tools, and delivery limits.',
     },
   ];
 
@@ -189,6 +203,10 @@
     {
       title: 'Edit the Email',
       html: 'The <strong>Desktop / Phone</strong> toggle switches the editor and preview between a 600px Gmail width and a 375px phone width. In simple mode the toolbar handles bold, italic, underline, strikethrough, headings, font family, text color, alignment, lists, links, CTA buttons, and images. Dev Mode adds font sizes, letter styles, highlight and background colors, text-over-image banners, Google Drive files, content blocks, dividers, spacers, the name token, and signatures. Select an image to copy it, duplicate it, resize it with eight handles, edit its alt text, or delete it. Use <strong>INSPECT</strong> in Dev Mode to check HTML and clean pasted Word or Docs markup. <strong>DISCARD DRAFT</strong> clears the message, subject, Cc/Bcc, and send options.',
+    },
+    {
+      title: 'Edit a Link, Button, or Image in Place',
+      html: 'Hover a link, button, or image in the editor. A small label appears beside it: <code>"Ctrl + click to edit"</code>. Hold <strong>Ctrl</strong> and click the item, or use <strong>Cmd</strong> on a Mac, to open its edit form. On a phone, tap the item once to see <code>"Long press to edit"</code>, then press and hold. Links open their text and URL fields. Buttons open label, URL, color, and alignment. Images open file, URL, alt text, size, and alignment. Press the save button in the form to update the item in place. <strong>Cancel</strong> leaves it unchanged.',
     },
     {
       title: 'Live Email Preview',
@@ -229,11 +247,11 @@
     },
     {
       title: 'Replay the Tutorial and Open the Manual',
-      html: 'Click <strong>Tutorial</strong> in the top bar to open the tour for the current mode: 9 steps in simple mode, 14 steps in Dev Mode. Each step switches to the tab it describes and opens Send Options when needed. The <strong>User Manual</strong> tab is visible in Dev Mode and lists these steps plus the reference cards below.',
+      html: 'Click <strong>Tutorial</strong> in the top bar to open the tour for the current mode: 10 steps in simple mode, 15 steps in Dev Mode. Each step switches to the tab it describes and opens Send Options when needed. The <strong>User Manual</strong> tab is visible in Dev Mode and lists these steps plus the reference cards below.',
     },
   ];
 
-  /* Reference cards shown in the User Manual after the 14 steps */
+  /* Reference cards shown in the User Manual after the 15 steps */
   GM.MANUAL_EXTRAS = [
     {
       tag: 'REFERENCE: SECURE SIGN-IN',
