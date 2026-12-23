@@ -49,8 +49,11 @@
     if (el.confidentialExpiry) el.confidentialExpiry.value = state.confidential.expiry;
     if (el.confidentialPasscode) el.confidentialPasscode.value = state.confidential.passcode;
 
-    if (el.richEditor) el.richEditor.style.backgroundColor = state.emailBg;
-    if (el.tbBgColor) el.tbBgColor.value = state.emailBg;
+    if (GM.applyEmailTheme) GM.applyEmailTheme(state.emailBg, state.emailFullBg);
+    else {
+      if (el.richEditor) el.richEditor.style.backgroundColor = state.emailBg;
+      if (el.tbBgColor) el.tbBgColor.value = state.emailBg;
+    }
 
     if (el.ccInput) el.ccInput.value = state.cc;
     if (el.bccInput) el.bccInput.value = state.bcc;

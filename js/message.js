@@ -40,6 +40,94 @@
     );
   }
 
+  /* ---------- Email background colors (Stroke and Full BG) ---------- */
+  function parseCssColor(value) {
+    const raw = String(value || '').trim().toLowerCase();
+    if (!raw || raw === 'transparent' || raw === 'none') return null;
+    if (raw === 'white') return [255, 255, 255];
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(raw);
+    if (hex) {
+      let h = hex[1];
+      if (h.length === 3) h = h.split('').map((ch) => ch + ch).join('');
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    const rgb = /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(raw);
+    if (!rgb) return null;
+    if (rgb[4] !== undefined) {
+      const alpha = rgb[4].endsWith('%') ? parseFloat(rgb[4]) / 100 : parseFloat(rgb[4]);
+      if (alpha === 0) return null;
+    }
+    return [Math.round(Number(rgb[1])), Math.round(Number(rgb[2])), Math.round(Number(rgb[3]))];
+  }
+
+  function isNearWhiteColor(value) {
+    const rgb = parseCssColor(value);
+    if (!rgb) return false;
+    const min = Math.min(rgb[0], rgb[1], rgb[2]);
+    const max = Math.max(rgb[0], rgb[1], rgb[2]);
+    return min >= 244 && (max - min) <= 6;
+  }
+
+  function firstCssColor(value) {
+    const match = /(#[0-9a-f]{3,8}|rgba?\([^)]*\)|\bwhite\b)/i.exec(String(value || ''));
+    return match ? match[0] : '';
+  }
+
+  function resolveEmailThemeColors(payload) {
+    const source = payload || {};
+    const strokeRaw = source.emailBg !== undefined ? source.emailBg : state.emailBg;
+    const fullRaw = source.emailFullBg !== undefined ? source.emailFullBg : state.emailFullBg;
+    const stroke = /^#[0-9a-f]{6}$/i.test(strokeRaw || '') ? strokeRaw : '#ffffff';
+    const fullBg = /^#[0-9a-f]{6}$/i.test(fullRaw || '') ? fullRaw : '#ffffff';
+    return {
+      stroke,
+      fullBg,
+      hasStroke: stroke.toLowerCase() !== '#ffffff',
+      hasFullBg: fullBg.toLowerCase() !== '#ffffff',
+    };
+  }
+
+  function applyFullBgToHtml(html, color) {
+    if (!/^#[0-9a-f]{6}$/i.test(color || '') || color.toLowerCase() === '#ffffff') return String(html || '');
+    const doc = new DOMParser().parseFromString('<div id="gm-fullbg-root"></div>', 'text/html');
+    const root = doc.getElementById('gm-fullbg-root');
+    root.innerHTML = String(html || '');
+    Array.from(root.children).forEach((node) => {
+      if (!node.style) return;
+      const bg = node.style.backgroundColor;
+      if (bg && !isNearWhiteColor(bg) && /^(DIV|TABLE|SECTION|ARTICLE|MAIN|HEADER|FOOTER|CENTER|BLOCKQUOTE)$/.test(node.tagName)) {
+        node.style.backgroundColor = color;
+      }
+    });
+    root.querySelectorAll('*').forEach((node) => {
+      if (!node.style) return;
+      const bg = node.style.backgroundColor;
+      if (bg && isNearWhiteColor(bg)) {
+        node.style.backgroundColor = color;
+        return;
+      }
+      const shorthand = node.style.background;
+      if (!bg && shorthand && isNearWhiteColor(firstCssColor(shorthand))) {
+        node.style.background = color;
+      }
+    });
+    return root.innerHTML;
+  }
+
+  function applyEmailBackgroundToHtml(html, payload) {
+    const theme = resolveEmailThemeColors(payload);
+    let inner = String(html || '');
+    if (!theme.hasStroke && !theme.hasFullBg) return inner;
+    if (theme.hasFullBg) {
+      inner = applyFullBgToHtml(inner, theme.fullBg);
+      inner = `<div style="background-color:${escapeHtml(theme.fullBg)}; padding:0;">${inner}</div>`;
+    }
+    if (theme.hasStroke) {
+      inner = `<div style="background-color:${escapeHtml(theme.stroke)}; padding:14px 10px;">${inner}</div>`;
+    }
+    return inner;
+  }
+
   /* ---------- Decoration: signature, brand footer, confidential banner, background ---------- */
   function decorateTemplate(rawHtml, payload) {
     let html = String(rawHtml || '');
@@ -60,11 +148,7 @@
 
     if (payload.confidential) html = buildConfidentialBanner(payload.confidential) + html;
 
-    const bg = payload.emailBg || state.emailBg || '#ffffff';
-    if (bg && bg.toLowerCase() !== '#ffffff') {
-      html = `<div style="background-color:${escapeHtml(bg)}; padding:0;">${html}</div>`;
-    }
-    return html;
+    return applyEmailBackgroundToHtml(html, payload);
   }
 
   /* ---------- Payload snapshot ---------- */
@@ -77,6 +161,7 @@
       signature: state.appendSignature ? state.signature : null,
       confidential: getConfidentialMeta(),
       emailBg: state.emailBg,
+      emailFullBg: state.emailFullBg,
       attachments: Array.isArray(state.attachments) ? state.attachments.map((att) => ({ ...att })) : [],
     };
   }
@@ -108,8 +193,9 @@
     const recipient = recipientArg || getPreviewRecipient();
     const payload = payloadArg || getComposerPayload();
     const ctx = ctxArg || GM.tokens.buildContext(recipient);
-    const bodyBg = /^#[0-9a-f]{6}$/i.test(payload.emailBg) ? payload.emailBg : '#ffffff';
-    const wrapperBg = state.previewDark ? '#0b0b10' : bodyBg;
+    const theme = resolveEmailThemeColors(payload);
+    const pageBg = theme.hasStroke ? theme.stroke : (theme.hasFullBg ? theme.fullBg : '#ffffff');
+    const wrapperBg = state.previewDark ? '#0b0b10' : pageBg;
     const rawPadding = state.previewDark ? '12px 10px' : '0';
 
     /* Raw token view keeps {{tokens}} unresolved but still applies signature & decorations */
@@ -158,7 +244,8 @@
       if (imageCount > 0) badges.push(`${imageCount} IMAGE${imageCount === 1 ? '' : 'S'}`);
       const fileCount = Array.isArray(payload.attachments) ? payload.attachments.length : 0;
       if (fileCount > 0) badges.push(`${fileCount} FILE${fileCount === 1 ? '' : 'S'}`);
-      if (payload.emailBg && payload.emailBg.toLowerCase() !== '#ffffff') badges.push('BACKGROUND');
+      if (payload.emailBg && payload.emailBg.toLowerCase() !== '#ffffff') badges.push('STROKE');
+      if (payload.emailFullBg && payload.emailFullBg.toLowerCase() !== '#ffffff') badges.push('FULL BG');
       if (state.previewRaw) badges.push('RAW TOKENS');
       if (state.previewDark) badges.push('DARK WRAPPER');
       el.previewBadges.innerHTML = badges.map((text) => `<span class="preview-badge">${escapeHtml(text)}</span>`).join('');
@@ -346,6 +433,10 @@
     getComposerPayload,
     getComposedHtml,
     getPreviewRecipient,
+    resolveEmailThemeColors,
+    isNearWhiteColor,
+    applyFullBgToHtml,
+    applyEmailBackgroundToHtml,
     buildPreviewSrcdoc,
     renderPreview,
     schedulePreviewRender,

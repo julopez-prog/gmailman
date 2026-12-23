@@ -1054,8 +1054,16 @@
     webp: 'image/webp',
     svg: 'image/svg+xml',
     mp3: 'audio/mpeg',
+    wav: 'audio/wav',
+    ogg: 'audio/ogg',
+    m4a: 'audio/mp4',
+    aac: 'audio/aac',
+    flac: 'audio/flac',
+    opus: 'audio/opus',
     mp4: 'video/mp4',
+    webm: 'video/webm',
     mov: 'video/quicktime',
+    m4v: 'video/x-m4v',
   };
 
   function normalizeAttachmentMime(mime, filename) {
@@ -1184,7 +1192,10 @@
   }
 
   /* Build the personalized MIME once for either transport (direct Gmail API or broker) */
-  function outgoingMimeFor(person, payload, options = {}) {
+  async function outgoingMimeFor(person, payload, options = {}) {
+    if (GM.ensureAllPdfPreviews) {
+      try { await GM.ensureAllPdfPreviews(payload.attachments); } catch { /* fall back to file cards */ }
+    }
     const toEmail = normalizeEmail(person.email);
     const ctx = GM.tokens.buildContext(person);
     const subject = GM.tokens.isSubjectTokensEnabled()
@@ -1207,7 +1218,7 @@
 
   /* ---------- Server-side broker transport: Google tokens never reach the browser ---------- */
   async function sendOneViaBroker(person, payload, options = {}) {
-    const { toEmail, raw } = outgoingMimeFor(person, payload, options);
+    const { toEmail, raw } = await outgoingMimeFor(person, payload, options);
     let res;
     try {
       res = await fetch(brokerPath('/api/send'), {
@@ -1248,7 +1259,7 @@
   /* ---------- Gmail REST API: single recipient ---------- */
   async function sendOneViaOAuth(person, payload, options = {}) {
     if (state.brokerConnected) return sendOneViaBroker(person, payload, options);
-    const { raw } = outgoingMimeFor(person, payload, options);
+    const { raw } = await outgoingMimeFor(person, payload, options);
 
     const attemptSend = () => fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
       method: 'POST',
@@ -1601,6 +1612,7 @@
     effectiveClientId,
     syncEffectiveSenderState,
     buildMimeMessage,
+    outgoingMimeFor,
     newBatchId,
     sendOneViaOAuth,
     /* Server-side OAuth broker */

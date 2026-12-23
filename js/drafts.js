@@ -168,8 +168,12 @@
     state.activeTemplate = draft.activeTemplate || '';
     state.activeTheme = cloneTheme(draft.activeTheme);
     state.emailBg = /^#[0-9a-f]{6}$/i.test(draft.emailBg || '') ? draft.emailBg : '#ffffff';
-    if (el.richEditor) el.richEditor.style.backgroundColor = state.emailBg;
-    if (el.tbBgColor) el.tbBgColor.value = state.emailBg;
+    state.emailFullBg = /^#[0-9a-f]{6}$/i.test(draft.emailFullBg || '') ? draft.emailFullBg : '#ffffff';
+    if (GM.applyEmailTheme) GM.applyEmailTheme(state.emailBg, state.emailFullBg);
+    else {
+      if (el.richEditor) el.richEditor.style.backgroundColor = state.emailBg;
+      if (el.tbBgColor) el.tbBgColor.value = state.emailBg;
+    }
 
     if (GM.restoreAttachments) GM.restoreAttachments(Array.isArray(draft.attachments) ? draft.attachments : []);
     if (GM.pruneOrphanAttachments) GM.pruneOrphanAttachments();
@@ -306,6 +310,7 @@
       cc: el.ccInput ? el.ccInput.value : '',
       bcc: el.bccInput ? el.bccInput.value : '',
       emailBg: state.emailBg || '#ffffff',
+      emailFullBg: state.emailFullBg || '#ffffff',
       attachments: Array.isArray(state.attachments) ? state.attachments.map((att) => ({ ...att })) : [],
       activeTemplate: state.activeTemplate || '',
       activeTheme: cloneTheme(state.activeTheme),

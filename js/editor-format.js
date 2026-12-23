@@ -219,6 +219,7 @@
   function finishFormat() {
     if (GM.pushEditorHistory) GM.pushEditorHistory(true);
     if (GM.renderPreview) GM.renderPreview();
+    if (GM.syncEditorToolbar) GM.syncEditorToolbar();
   }
 
   function restoreSelection() {
@@ -335,9 +336,7 @@
 
   function applyFontFamily(value) {
     if (!value) return false;
-    const applied = applyInlineStyles({ fontFamily: value });
-    if (el.tbFontFamily) el.tbFontFamily.value = '';
-    return applied;
+    return applyInlineStyles({ fontFamily: value });
   }
 
   function applyLineSpacing(value) {
@@ -637,6 +636,293 @@
     document.getElementById('wysiwyg-toolbar')?.addEventListener('scroll', () => { if (activeMenu) closeMenus(); });
   }
 
+  /* ---------- Full BG editor rules (no marker classes in saved HTML) ---------- */
+  let fullBgStyleEl = null;
+  let fullBgRefreshRaf = 0;
+
+  function parseColorRgb(value) {
+    const raw = String(value || '').trim().toLowerCase();
+    if (!raw || raw === 'transparent' || raw === 'none') return null;
+    if (raw === 'white') return [255, 255, 255];
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(raw);
+    if (hex) {
+      let h = hex[1];
+      if (h.length === 3) h = h.split('').map((ch) => ch + ch).join('');
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    const rgb = /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(raw);
+    if (!rgb) return null;
+    if (rgb[4] !== undefined) {
+      const alpha = rgb[4].endsWith('%') ? parseFloat(rgb[4]) / 100 : parseFloat(rgb[4]);
+      if (alpha === 0) return null;
+    }
+    return [Math.round(Number(rgb[1])), Math.round(Number(rgb[2])), Math.round(Number(rgb[3]))];
+  }
+
+  function isNearWhiteBackground(value) {
+    const rgb = parseColorRgb(value);
+    if (!rgb) return false;
+    const min = Math.min(rgb[0], rgb[1], rgb[2]);
+    const max = Math.max(rgb[0], rgb[1], rgb[2]);
+    return min >= 244 && (max - min) <= 6;
+  }
+
+  function cssColorToHex(value) {
+    const rgb = parseColorRgb(value);
+    if (!rgb) return null;
+    return `#${rgb.map((part) => Math.max(0, Math.min(255, part)).toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  function fullBgSelectorFor(node) {
+    if (!node || node.nodeType !== 1 || !el.richEditor) return '';
+    const parts = [];
+    let cur = node;
+    while (cur && cur !== el.richEditor) {
+      const parent = cur.parentElement;
+      if (!parent) return '';
+      const siblings = Array.from(parent.children).filter((child) => child.tagName === cur.tagName);
+      const index = siblings.indexOf(cur) + 1;
+      if (index < 1) return '';
+      parts.unshift(`${cur.tagName.toLowerCase()}:nth-of-type(${index})`);
+      cur = parent;
+    }
+    return parts.length ? `#${el.richEditor.id} > ${parts.join(' > ')}` : '';
+  }
+
+  function refreshFullBgRules() {
+    if (!el.richEditor) return;
+    if (!fullBgStyleEl) {
+      fullBgStyleEl = document.getElementById('gm-fullbg-rules');
+      if (!fullBgStyleEl) {
+        fullBgStyleEl = document.createElement('style');
+        fullBgStyleEl.id = 'gm-fullbg-rules';
+        document.head.appendChild(fullBgStyleEl);
+      }
+    }
+    if (!el.richEditor.classList.contains('gm-fullbg-on')) {
+      fullBgStyleEl.textContent = '';
+      return;
+    }
+    const selectors = new Set();
+    Array.from(el.richEditor.children).forEach((node) => {
+      if (node.nodeType !== 1) return;
+      const bg = node.style.backgroundColor;
+      if (!bg || isNearWhiteBackground(bg)) return;
+      if (!/^(DIV|TABLE|SECTION|ARTICLE|MAIN|HEADER|FOOTER|CENTER|BLOCKQUOTE)$/.test(node.tagName)) return;
+      const selector = fullBgSelectorFor(node);
+      if (selector) selectors.add(selector);
+    });
+    el.richEditor.querySelectorAll('*').forEach((node) => {
+      if (node.nodeType !== 1) return;
+      if (!isNearWhiteBackground(node.style.backgroundColor)) return;
+      const selector = fullBgSelectorFor(node);
+      if (selector) selectors.add(selector);
+    });
+    fullBgStyleEl.textContent = selectors.size
+      ? `${Array.from(selectors).join(', ')} { background-color: var(--gm-full-bg) !important; }`
+      : '';
+  }
+
+  function scheduleFullBgRefresh() {
+    if (fullBgRefreshRaf) return;
+    fullBgRefreshRaf = requestAnimationFrame(() => {
+      fullBgRefreshRaf = 0;
+      refreshFullBgRules();
+    });
+  }
+
+  /* ---------- Highlighted text -> toolbar sync ---------- */
+  function firstFontFamilyName(value) {
+    return String(value || '').split(',')[0].trim().replace(/^['"]|['"]$/g, '').toLowerCase();
+  }
+
+  function matchFontOption(computedFamily) {
+    const target = firstFontFamilyName(computedFamily);
+    if (!target || !el.tbFontFamily) return '';
+    const match = Array.from(el.tbFontFamily.options).find((option) => option.value && firstFontFamilyName(option.value) === target);
+    return match ? match.value : '';
+  }
+
+  function elementForNode(node) {
+    if (!node) return null;
+    if (node.nodeType === 1) return node;
+    return node.parentElement || null;
+  }
+
+  function textElementsForRange(range) {
+    const elements = [];
+    if (range.collapsed) {
+      const node = elementForNode(range.startContainer);
+      if (node && el.richEditor.contains(node)) elements.push(node);
+      return elements;
+    }
+    const walker = document.createTreeWalker(el.richEditor, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node) {
+      if (node.nodeValue && node.nodeValue.trim() && range.intersectsNode(node)) {
+        const parent = elementForNode(node);
+        if (parent && el.richEditor.contains(parent)) elements.push(parent);
+      }
+      node = walker.nextNode();
+    }
+    if (elements.length === 0) {
+      const start = elementForNode(range.startContainer);
+      if (start && el.richEditor.contains(start)) elements.push(start);
+    }
+    return elements;
+  }
+
+  function blocksForRange(range) {
+    const blocks = new Set();
+    const startBlock = closestBlock(range.startContainer);
+    if (startBlock) blocks.add(startBlock);
+    if (!range.collapsed) {
+      const walker = document.createTreeWalker(el.richEditor, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node) {
+        if (node.nodeValue && node.nodeValue.trim() && range.intersectsNode(node)) {
+          const block = closestBlock(node);
+          if (block) blocks.add(block);
+        }
+        node = walker.nextNode();
+      }
+    }
+    if (blocks.size === 0 && startBlock) blocks.add(startBlock);
+    return Array.from(blocks);
+  }
+
+  function alignmentCommandFor(block) {
+    const value = String(window.getComputedStyle(block).textAlign || '').toLowerCase();
+    if (value === 'center') return 'justifyCenter';
+    if (value === 'right' || value === 'end') return 'justifyRight';
+    if (value === 'justify') return 'justifyFull';
+    return 'justifyLeft';
+  }
+
+  function setSpacingIndicator(kind, rawValue) {
+    const btn = kind === 'line' ? el.tbLineSpacingBtn : el.tbLetterSpacingBtn;
+    const menu = kind === 'line' ? el.tbLineSpacingMenu : el.tbLetterSpacingMenu;
+    if (!btn) return;
+    const number = parseFloat(rawValue);
+    const values = kind === 'line' ? LINE_SPACINGS : LETTER_SPACINGS;
+    const match = Number.isFinite(number) && /px|^[0-9.]+$/.test(String(rawValue || '').trim())
+      ? values.find(([value]) => Math.abs(parseFloat(value) - number) < 0.011)
+      : null;
+    const chosen = match ? match[0] : '';
+    if (chosen) btn.dataset.value = chosen;
+    else delete btn.dataset.value;
+    btn.title = chosen
+      ? `${kind === 'line' ? 'Line' : 'Letter'} spacing: ${chosen}`
+      : `${kind === 'line' ? 'Line' : 'Letter'} spacing`;
+    if (menu) {
+      menu.querySelectorAll('[data-spacing]').forEach((item) => {
+        const active = Boolean(chosen) && item.dataset.spacing === chosen;
+        item.classList.toggle('is-selected', active);
+        item.setAttribute('aria-checked', active ? 'true' : 'false');
+      });
+    }
+  }
+
+  function setPressed(btn, active) {
+    if (!btn) return;
+    btn.classList.toggle('is-active', Boolean(active));
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+
+  function syncToolbarFromSelection() {
+    if (!el.richEditor) return;
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    if (!el.richEditor.contains(range.commonAncestorContainer)) return;
+    const elements = textElementsForRange(range);
+    if (elements.length === 0) return;
+    const styles = elements.map((node) => window.getComputedStyle(node));
+
+    const commonStyle = (key) => {
+      const first = styles[0][key];
+      for (let i = 1; i < styles.length; i += 1) {
+        if (styles[i][key] !== first) return null;
+      }
+      return first;
+    };
+
+    if (el.tbFontSize) {
+      const sizeValue = commonStyle('fontSize');
+      const px = sizeValue ? Math.round(parseFloat(sizeValue)) : NaN;
+      el.tbFontSize.value = Number.isFinite(px) && px >= 6 && px <= 200 ? String(px) : '';
+    }
+    if (el.tbFontFamily) {
+      const familyValue = commonStyle('fontFamily');
+      el.tbFontFamily.value = familyValue ? matchFontOption(familyValue) : '';
+    }
+    const textColor = commonStyle('color');
+    const textHex = cssColorToHex(textColor);
+    if (textHex && el.tbTextColor) el.tbTextColor.value = textHex;
+    const highlightColor = commonStyle('backgroundColor');
+    if (el.tbHighlightColor && highlightColor !== null) {
+      const highlightHex = cssColorToHex(highlightColor);
+      el.tbHighlightColor.value = highlightHex || '#ffe27a';
+    }
+
+    const blocks = blocksForRange(range);
+    const firstBlock = blocks[0] || closestBlock(range.startContainer) || el.richEditor;
+    const blockTags = new Set(blocks.map((block) => block.tagName));
+    const startBlock = closestBlock(range.startContainer);
+    const startTag = startBlock ? startBlock.tagName : 'P';
+    const tag = blockTags.size === 1 ? Array.from(blockTags)[0] : startTag;
+    if (el.tbBlockFormat) el.tbBlockFormat.value = /^H[1-4]$/.test(tag) ? tag : 'P';
+
+    const alignments = new Set(blocks.map(alignmentCommandFor));
+    const alignCmd = alignments.size === 1 ? Array.from(alignments)[0] : alignmentCommandFor(firstBlock);
+
+    const startNode = elementForNode(range.startContainer);
+    const list = startNode && startNode.closest ? startNode.closest('ul, ol') : null;
+    const inList = list && el.richEditor.contains(list) ? list.tagName : '';
+
+    setPressed(el.tbBulletBtn, inList === 'UL');
+    setPressed(el.tbNumberBtn, inList === 'OL');
+
+    const bold = styles.every((style) => style.fontWeight === 'bold' || parseInt(style.fontWeight, 10) >= 600);
+    const italic = styles.every((style) => style.fontStyle === 'italic' || style.fontStyle === 'oblique');
+    const decoration = (style) => `${style.textDecorationLine || ''} ${style.textDecoration || ''}`;
+    const underline = styles.every((style) => /underline/.test(decoration(style)));
+    const strike = styles.every((style) => /line-through/.test(decoration(style)));
+
+    const activeCommands = {
+      bold,
+      italic,
+      underline,
+      strikeThrough: strike,
+      justifyLeft: alignCmd === 'justifyLeft',
+      justifyCenter: alignCmd === 'justifyCenter',
+      justifyRight: alignCmd === 'justifyRight',
+      justifyFull: alignCmd === 'justifyFull',
+    };
+    const commandButtons = el.toolbarCmdBtns && el.toolbarCmdBtns.length
+      ? el.toolbarCmdBtns
+      : document.querySelectorAll('.tb-btn[data-cmd]');
+    commandButtons.forEach((btn) => {
+      const cmd = btn.dataset.cmd;
+      if (cmd in activeCommands) setPressed(btn, activeCommands[cmd]);
+    });
+
+    const lineValues = new Set(blocks.map((block) => block.style.lineHeight).filter(Boolean));
+    setSpacingIndicator('line', lineValues.size === 1 ? Array.from(lineValues)[0] : '');
+    const letterValues = new Set(elements.map((node) => node.style.letterSpacing).filter(Boolean));
+    setSpacingIndicator('letter', letterValues.size === 1 ? Array.from(letterValues)[0] : '');
+
+    if (el.tbOutdentBtn) {
+      let minIndent = Infinity;
+      blocks.forEach((block) => {
+        const isCell = /^(TD|TH)$/.test(block.tagName);
+        const value = parseFloat(isCell ? block.style.paddingLeft : block.style.marginLeft) || 0;
+        minIndent = Math.min(minIndent, value);
+      });
+      el.tbOutdentBtn.disabled = blocks.length === 0 || minIndent <= 0;
+    }
+  }
+
   function initEditorFormat() {
     if (initialized) return;
     initialized = true;
@@ -667,6 +953,20 @@
     });
     el.tbIndentBtn?.addEventListener('click', () => adjustIndent(1));
     el.tbOutdentBtn?.addEventListener('click', () => adjustIndent(-1));
+
+    document.addEventListener('selectionchange', () => {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) return;
+      if (el.richEditor.contains(selection.getRangeAt(0).commonAncestorContainer)) syncToolbarFromSelection();
+    });
+
+    if (el.richEditor) {
+      const observer = new MutationObserver(() => {
+        if (el.richEditor.classList.contains('gm-fullbg-on')) scheduleFullBgRefresh();
+      });
+      observer.observe(el.richEditor, { childList: true, subtree: true });
+    }
+    refreshFullBgRules();
   }
 
   Object.assign(GM, {
@@ -678,6 +978,9 @@
     applyListStyle,
     adjustIndent,
     insertTable,
+    syncEditorToolbar: syncToolbarFromSelection,
+    refreshFullBgRules,
+    scheduleFullBgRefresh,
   });
   GM.editorFormat = {
     applyFontSize,
@@ -687,6 +990,7 @@
     applyListStyle,
     adjustIndent,
     insertTable,
+    syncToolbarFromSelection,
   };
   GM.initEditorFormat = initEditorFormat;
 })();

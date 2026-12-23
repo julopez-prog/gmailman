@@ -516,7 +516,7 @@
                   <div class="brand-col brand-col--full">
                                           <div class="field-row brand-colors">
                                             <div class="field"><label for="bk-accent">Accent</label><input id="bk-accent" type="color" class="color-input" value="#CA3535" /></div>
-                                            <div class="field"><label for="bk-bg">Email background</label><input id="bk-bg" type="color" class="color-input" value="#ffffff" /></div>
+                                            <div class="field"><label for="bk-bg">Full email background</label><input id="bk-bg" type="color" class="color-input" value="#ffffff" /></div>
                                             <div class="field"><label for="bk-ink">Text color</label><input id="bk-ink" type="color" class="color-input" value="#171717" /></div>
                                             <div class="field"><label for="bk-muted">Muted text</label><input id="bk-muted" type="color" class="color-input" value="#525252" /></div>
                                           </div>
@@ -707,15 +707,20 @@
                                         <span class="tb-color-glyph" aria-hidden="true">A</span>
                                         <input id="tb-text-color" type="color" value="#171717" class="tb-color" aria-label="Text color" />
                                       </label>
-                                      <label class="tb-color-label" title="Text background color">
+                                      <label class="tb-color-label" title="Text highlight color">
                                         <span class="tb-color-glyph tb-color-glyph-hl" aria-hidden="true">A</span>
-                                        <input id="tb-highlight-color" type="color" value="#ffe27a" class="tb-color" aria-label="Text background color" />
+                                        <input id="tb-highlight-color" type="color" value="#ffe27a" class="tb-color" aria-label="Text highlight color" />
                                       </label>
-                                      <label class="tb-color-label" title="Email background color">
-                                        <span class="tb-color-glyph tb-color-glyph-bg" aria-hidden="true">BG</span>
-                                        <input id="tb-bg-color" type="color" value="#ffffff" class="tb-color" aria-label="Email background color" />
+                                      <label class="tb-color-label" title="Stroke: outer border and frame color around the email">
+                                        <span class="tb-color-glyph tb-color-glyph-bg" aria-hidden="true">ST</span>
+                                        <input id="tb-bg-color" type="color" value="#ffffff" class="tb-color" aria-label="Stroke color" />
                                       </label>
-                                      <button type="button" id="tb-clear-bg" class="tb-btn tb-compact-btn" title="Reset email background to white">CLR BG</button>
+                                      <button type="button" id="tb-clear-bg" class="tb-btn tb-compact-btn" title="Reset stroke to white">CLR ST</button>
+                                      <label class="tb-color-label" title="Full BG: colors the entire email background including white areas">
+                                        <span class="tb-color-glyph tb-color-glyph-full" aria-hidden="true">BG</span>
+                                        <input id="tb-full-bg-color" type="color" value="#ffffff" class="tb-color" aria-label="Full background color" />
+                                      </label>
+                                      <button type="button" id="tb-clear-full-bg" class="tb-btn tb-compact-btn" title="Reset full background to white">CLR BG</button>
                                       <button type="button" id="tb-remove-format" class="tb-btn tb-compact-btn" title="Remove text formatting">CLEAR</button>
                                     </div>
 
@@ -889,7 +894,7 @@
                                           <option value="card">File card (as is)</option>
                                           <option value="button">Button</option>
                                         </select>
-                                        <span class="muted text-xs">MP3 and MP4 files embed as players by default. PDF and Office files add an embed preview option.</span>
+                                        <span class="muted text-xs">MP3 files embed as players in this app and go out as real Gmail attachments for Gmail's audio player. MP4 files embed here and go out as attachments. PDF previews are rendered as inline page images in sent Gmail, with the full PDF attached. Office files add a preview card.</span>
                                       </div>
                                     </div>
                                     <div id="file-label-field" class="field hidden">

@@ -455,10 +455,11 @@
 
     e.bkApplyBtn?.addEventListener('click', () => {
       const bk = getBrand();
-      if (GM.applyEmailBackground) GM.applyEmailBackground(bk.bg);
+      if (GM.applyEmailFullBackground) GM.applyEmailFullBackground(bk.bg);
+      else if (GM.applyEmailBackground) GM.applyEmailBackground(bk.bg);
       saveBrand({});
       if (GM.renderPreview) GM.renderPreview();
-      GM.showToast('Brand palette applied to the email canvas.', 'success');
+      GM.showToast('Brand full background applied to the email canvas.', 'success');
     });
 
     /* Inspect / clean pasted HTML */

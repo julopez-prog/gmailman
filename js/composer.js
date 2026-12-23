@@ -489,12 +489,37 @@
     if (useCss) document.execCommand('styleWithCSS', false, true);
     document.execCommand(cmd, false, value);
     GM.renderPreview();
+    if (GM.syncEditorToolbar) GM.syncEditorToolbar();
+  }
+
+  function syncEmailThemeUI() {
+    const stroke = /^#[0-9a-f]{6}$/i.test(state.emailBg || '') ? state.emailBg : '#ffffff';
+    const full = /^#[0-9a-f]{6}$/i.test(state.emailFullBg || '') ? state.emailFullBg : '#ffffff';
+    const hasStroke = stroke.toLowerCase() !== '#ffffff';
+    const hasFull = full.toLowerCase() !== '#ffffff';
+    if (el.richEditor) {
+      el.richEditor.style.backgroundColor = hasStroke ? stroke : (hasFull ? full : '#ffffff');
+      el.richEditor.style.setProperty('--gm-full-bg', full);
+      el.richEditor.classList.toggle('gm-fullbg-on', hasFull);
+    }
+    if (el.tbBgColor) el.tbBgColor.value = stroke;
+    if (el.tbFullBgColor) el.tbFullBgColor.value = full;
+    if (GM.refreshFullBgRules) GM.refreshFullBgRules();
+  }
+
+  function applyEmailTheme(stroke, full) {
+    state.emailBg = /^#[0-9a-f]{6}$/i.test(stroke || '') ? stroke : '#ffffff';
+    state.emailFullBg = /^#[0-9a-f]{6}$/i.test(full || '') ? full : '#ffffff';
+    syncEmailThemeUI();
   }
 
   function applyEmailBackground(color) {
-    state.emailBg = /^#[0-9a-f]{6}$/i.test(color) ? color : '#ffffff';
-    el.richEditor.style.backgroundColor = state.emailBg;
-    if (el.tbBgColor) el.tbBgColor.value = state.emailBg;
+    applyEmailTheme(color, state.emailFullBg);
+    GM.renderPreview();
+  }
+
+  function applyEmailFullBackground(color) {
+    applyEmailTheme(state.emailBg, color);
     GM.renderPreview();
   }
 
@@ -634,8 +659,8 @@
   }
 
   /* ---------- Standalone export helpers ---------- */
-  function getEditorHtmlWithBottomSignature() {
-    let bodyHtml = GM.prepareOutgoingHtml ? GM.prepareOutgoingHtml(el.richEditor.innerHTML) : el.richEditor.innerHTML;
+  function getEditorHtmlWithBottomSignature(options = {}) {
+    let bodyHtml = GM.prepareOutgoingHtml ? GM.prepareOutgoingHtml(el.richEditor.innerHTML, null, options) : el.richEditor.innerHTML;
     if (state.appendSignature) {
       const signatureHtml = GM.getSignatureHtml(state.signature);
       if (signatureHtml && !bodyHtml.includes(SIG_MARKER)) {
@@ -646,12 +671,18 @@
     if (footer && !bodyHtml.includes('<!--gm-brand-footer-->')) {
       bodyHtml += `<div style="clear:both; display:block; width:100%;">${footer}</div>`;
     }
+    if (GM.applyEmailBackgroundToHtml) {
+      bodyHtml = GM.applyEmailBackgroundToHtml(bodyHtml, { emailBg: state.emailBg, emailFullBg: state.emailFullBg });
+    }
     return bodyHtml;
   }
 
   function buildStandaloneGmailHtml() {
     const subject = el.emailSubject?.value || 'G-Mailman Email';
-    const bg = state.emailBg || '#ffffff';
+    const theme = GM.resolveEmailThemeColors
+      ? GM.resolveEmailThemeColors({ emailBg: state.emailBg, emailFullBg: state.emailFullBg })
+      : { hasStroke: false, hasFullBg: false };
+    const bg = theme.hasStroke ? theme.stroke : (theme.hasFullBg ? theme.fullBg : '#ffffff');
     return (
       '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8" />\n' +
       `<title>${escapeHtml(subject)}</title>\n</head>\n` +
@@ -979,6 +1010,7 @@
         cc: el.ccInput ? el.ccInput.value : '',
         bcc: el.bccInput ? el.bccInput.value : '',
         emailBg: state.emailBg || '#ffffff',
+        emailFullBg: state.emailFullBg || '#ffffff',
         attachments: state.attachments || [],
         activeDraftId: state.activeDraftId || '',
         savedAt: Date.now(),
@@ -1006,7 +1038,7 @@
         if (el.bccInput) el.bccInput.value = draft.bcc;
         state.bcc = draft.bcc;
       }
-      applyEmailBackground(draft.emailBg || '#ffffff');
+      applyEmailTheme(draft.emailBg || '#ffffff', draft.emailFullBg || '#ffffff');
       if (GM.restoreAttachments) GM.restoreAttachments(Array.isArray(draft.attachments) ? draft.attachments : []);
       if (GM.pruneOrphanAttachments) GM.pruneOrphanAttachments();
       state.activeDraftId = typeof draft.activeDraftId === 'string' ? draft.activeDraftId : '';
@@ -1037,7 +1069,7 @@
     el.confidentialToggle.checked = false;
     el.confidentialPasscode.value = '';
     el.confidentialOptions.classList.add('hidden');
-    applyEmailBackground('#ffffff');
+    applyEmailTheme('#ffffff', '#ffffff');
     state.activeTemplate = '';
     state.activeTheme = null;
     GM.renderTemplateChoices();
@@ -1098,7 +1130,12 @@
     el.tbBgColor.addEventListener('input', () => applyEmailBackground(el.tbBgColor.value));
     el.tbClearBg.addEventListener('click', () => {
       applyEmailBackground('#ffffff');
-      GM.showToast('Email background reset to white.', 'info');
+      GM.showToast('Stroke color reset to white.', 'info');
+    });
+    el.tbFullBgColor?.addEventListener('input', () => applyEmailFullBackground(el.tbFullBgColor.value));
+    el.tbClearFullBg?.addEventListener('click', () => {
+      applyEmailFullBackground('#ffffff');
+      GM.showToast('Full background reset to white.', 'info');
     });
 
     el.tbRemoveFormat.addEventListener('mousedown', (e) => {
@@ -1523,6 +1560,7 @@
         cc: el.ccInput?.value || '',
         bcc: el.bccInput?.value || '',
         emailBg: state.emailBg || '#ffffff',
+        emailFullBg: state.emailFullBg || '#ffffff',
         html: el.richEditor.innerHTML,
         attachments: state.attachments || [],
       };
@@ -1530,13 +1568,16 @@
       GM.showToast('Editable draft (.json) exported.', 'success');
     });
 
-    el.exportHtmlBtn?.addEventListener('click', () => {
+    el.exportHtmlBtn?.addEventListener('click', async () => {
+      if (GM.ensureAllPdfPreviews) {
+        try { await GM.ensureAllPdfPreviews(state.attachments); } catch { /* fall back to cards */ }
+      }
       GM.downloadTextFile(`gmailman-email-${Date.now()}.html`, buildStandaloneGmailHtml(), 'text/html');
       GM.showToast('Ready-to-send Gmail HTML (.html) exported.', 'success');
     });
 
     el.copyGmailBtn?.addEventListener('click', async () => {
-      const html = getEditorHtmlWithBottomSignature();
+      const html = getEditorHtmlWithBottomSignature({ inlinePdfImages: false });
       const tmpDiv = document.createElement('div');
       tmpDiv.innerHTML = html;
       const plain = tmpDiv.innerText || el.richEditor.innerText;
@@ -1566,7 +1607,7 @@
             if (typeof data.html === 'string') el.richEditor.innerHTML = data.html;
             if (typeof data.cc === 'string') el.ccInput.value = data.cc;
             if (typeof data.bcc === 'string') el.bccInput.value = data.bcc;
-            if (data.emailBg) applyEmailBackground(data.emailBg);
+            if (data.emailBg || data.emailFullBg) applyEmailTheme(data.emailBg || '#ffffff', data.emailFullBg || '#ffffff');
             if (GM.restoreAttachments) GM.restoreAttachments(Array.isArray(data.attachments) ? data.attachments : []);
             if (GM.pruneOrphanAttachments) GM.pruneOrphanAttachments();
             state.activeDraftId = '';
@@ -1604,6 +1645,9 @@
     resetEditorHistory,
     closeAllPopovers,
     applyEmailBackground,
+    applyEmailFullBackground,
+    applyEmailTheme,
+    syncEmailThemeUI,
     hideSmartHint,
     updateSmartHint,
     saveSessionDraft,

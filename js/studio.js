@@ -150,8 +150,12 @@
 
   function setEmailBackground(bg) {
     state.emailBg = /^#[0-9a-f]{6}$/i.test(bg || '') ? bg : '#ffffff';
-    if (el.richEditor) el.richEditor.style.backgroundColor = state.emailBg;
-    if (el.tbBgColor) el.tbBgColor.value = state.emailBg;
+    state.emailFullBg = '#ffffff';
+    if (GM.applyEmailTheme) GM.applyEmailTheme(state.emailBg, '#ffffff');
+    else {
+      if (el.richEditor) el.richEditor.style.backgroundColor = state.emailBg;
+      if (el.tbBgColor) el.tbBgColor.value = state.emailBg;
+    }
   }
 
   function loadSampleIntoEditor(templateKey) {
