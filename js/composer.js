@@ -206,7 +206,7 @@
   }
 
   function computeSmartSuggestion() {
-    if (!state.devMode || !state.smartCompose) return '';
+    if (!state.smartCompose) return '';
     const context = getSmartComposeContext();
     if (!context) return '';
     const lastSentence = context.before.split(/[.!?]\s+/).pop() || '';
@@ -228,7 +228,7 @@
 
   function updateSmartHint() {
     if (!el.smartHint) return;
-    if (!state.devMode || !state.smartCompose) {
+    if (!state.smartCompose) {
       hideSmartHint();
       return;
     }

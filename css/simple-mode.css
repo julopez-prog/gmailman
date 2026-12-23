@@ -282,6 +282,35 @@ html:not(.dev-mode) .compose-workspace .ws-label {
 html:not(.dev-mode) .compose-workspace .ws-meta,
 html:not(.dev-mode) .compose-workspace .ws-sub { display: none !important; }
 
+html:not(.dev-mode) #ribbon-home {
+  min-height: 34px;
+  padding: 5px 9px;
+  overflow-x: visible;
+  background: var(--surface-2);
+}
+
+html:not(.dev-mode) #ribbon-home .composer-header-tools {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+html:not(.dev-mode) #ribbon-home .tb-btn {
+  min-height: 26px;
+  padding: 4px 8px;
+  font-size: 9px;
+}
+
+html:not(.dev-mode) #ribbon-home .toggle-inline {
+  gap: 5px;
+  padding: 0 3px;
+  font-size: 9px;
+}
+
+html:not(.dev-mode) #ribbon-home .ribbon-group-label { display: none; }
+
 html:not(.dev-mode) #view-tokens .tokens-grid { grid-template-columns: minmax(0, 1fr); }
 
 html:not(.dev-mode) #view-tokens .tokens-builtin {

@@ -48,7 +48,7 @@
       view: 'compose',
       target: '#wysiwyg-toolbar',
       title: 'Write and Format the Email',
-      body: 'Type in the Message Creator. Bold, italic, underline, strikethrough, headings, fonts, text color, alignment, lists, links, buttons, and images are in the toolbar. Use Desktop or Phone to check the layout at 600px or 375px. Images can be resized, duplicated, given alt text, or deleted.',
+      body: 'Type in the Message Creator. Bold, italic, underline, strikethrough, headings, fonts, text color, alignment, lists, links, buttons, and images are in the toolbar. The Editor tab row holds Undo, Redo, Copy for Gmail, Inspect, and Smart Compose. Use Desktop or Phone to check the layout at 600px or 375px. Images can be resized, duplicated, given alt text, or deleted.',
     },
     {
       tab: 'compose',
@@ -69,7 +69,7 @@
       view: 'progress',
       target: '#dev-mode-btn',
       title: 'Dev Mode Has the Extra Tools',
-      body: 'Dev Mode is in the top bar. It adds Signature, Blocks, Brand, custom tokens, saved templates, template theme controls, Cc and Bcc, Confidential Mode, Schedule Send, preflight checks, throttle settings, the schedule queue, the User Manual, and the full 14-step tour.',
+      body: 'Dev Mode is in the top bar. It adds Editor draft export and import, Signature, Blocks, Brand, custom tokens, saved templates, template theme controls, Cc and Bcc, Confidential Mode, Schedule Send, preflight checks, throttle settings, the schedule queue, the User Manual, and the full 14-step tour.',
     },
   ];
 
@@ -114,7 +114,7 @@
       view: 'compose',
       target: '#smart-compose-toggle-wrap',
       title: 'Smart Compose',
-      body: 'With Smart Compose on, start typing in the editor. A gray suggestion appears after your words. Press Tab to accept it, or keep typing to ignore it. The toggle is in the Editor ribbon and is available in Dev Mode only.',
+      body: 'With Smart Compose on, start typing in the editor. A gray suggestion appears after your words. Press Tab to accept it, or keep typing to ignore it. The toggle is in the Editor tab row.',
     },
     {
       tab: 'compose',
@@ -196,7 +196,7 @@
     },
     {
       title: 'Smart Compose',
-      html: 'Smart Compose is available in Dev Mode. Keep it on and type in the editor. When a phrase matches the suggestion list, a gray ghost suggestion appears. Press <strong>Tab</strong> to accept it or keep typing to ignore it. The switch is in the Editor ribbon.',
+      html: 'Smart Compose is available in both modes. Keep it on and type in the editor. When a phrase matches the suggestion list, a gray ghost suggestion appears. Press <strong>Tab</strong> to accept it or keep typing to ignore it. The switch is in the Editor tab row.',
     },
     {
       title: 'Cc, Bcc, and Confidential Mode',

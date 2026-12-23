@@ -267,18 +267,18 @@
                 </button>
               </div>
             </nav>
-            <div id="ribbon-home" class="ribbon-home dev-only" role="region" aria-label="Editor ribbon actions">
+            <div id="ribbon-home" class="ribbon-home" role="region" aria-label="Editor ribbon actions">
                             <div class="composer-header-tools">
                               <button type="button" id="undo-btn" class="tb-btn" title="Undo (Ctrl+Z)">↶ UNDO</button>
                               <button type="button" id="redo-btn" class="tb-btn" title="Redo (Ctrl+Y)">↷ REDO</button>
-                              <button type="button" id="export-draft-btn" class="tb-btn" title="Download editable draft (.json)">EXPORT DRAFT</button>
-                              <button type="button" id="export-html-btn" class="tb-btn" title="Download standalone Gmail HTML (.html)">EXPORT HTML</button>
-                              <button type="button" id="copy-gmail-btn" class="tb-btn tb-accent" title="Copy formatted email to paste straight into Gmail">COPY FOR GMAIL</button>
-                              <label class="tb-btn tb-file-btn" title="Import saved draft (.json) or email design (.html)">
+                              <button type="button" id="export-draft-btn" class="tb-btn dev-only" title="Download editable draft (.json)">EXPORT DRAFT</button>
+                              <button type="button" id="export-html-btn" class="tb-btn dev-only" title="Download standalone Gmail HTML (.html)">EXPORT HTML</button>
+                              <button type="button" id="copy-gmail-btn" class="tb-btn tb-accent" title="Copy formatted email to paste into Gmail">COPY FOR GMAIL</button>
+                              <label class="tb-btn tb-file-btn dev-only" title="Import saved draft (.json) or email design (.html)">
                                 IMPORT DRAFT/HTML
                                 <input type="file" id="import-design-input" accept=".json,.html,.htm" hidden />
                               </label>
-                              <button type="button" id="inspect-html-btn" class="tb-btn" title="Inspect editor HTML, clean pasted Word or Docs bloat and audit alt text">INSPECT</button>
+                              <button type="button" id="inspect-html-btn" class="tb-btn" title="Inspect editor HTML, clean pasted Word or Docs markup and check alt text">INSPECT</button>
                               <label class="toggle-inline toggle-inline--caps" id="smart-compose-toggle-wrap" title="Toggle Smart Compose suggestions">
                                 <input type="checkbox" id="smart-compose-toggle" class="toggle" checked />
                                 <span>SMART COMPOSE</span>

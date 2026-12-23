@@ -319,7 +319,6 @@
       state.previewDark = false;
       if (el.ccBccFields) el.ccBccFields.classList.add('hidden');
       if (el.ccBccToggle) el.ccBccToggle.setAttribute('aria-expanded', 'false');
-      if (GM.hideSmartHint) GM.hideSmartHint();
       if (state.templateFilter === 'saved') state.templateFilter = 'all';
       state.templateThemeMode = 'full';
       if (GM.renderTemplateChoices) GM.renderTemplateChoices();
