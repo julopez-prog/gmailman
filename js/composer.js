@@ -978,6 +978,7 @@
         bcc: el.bccInput ? el.bccInput.value : '',
         emailBg: state.emailBg || '#ffffff',
         attachments: state.attachments || [],
+        activeDraftId: state.activeDraftId || '',
         savedAt: Date.now(),
       }));
     } catch { /* storage unavailable */ }
@@ -1006,6 +1007,8 @@
       applyEmailBackground(draft.emailBg || '#ffffff');
       if (GM.restoreAttachments) GM.restoreAttachments(Array.isArray(draft.attachments) ? draft.attachments : []);
       if (GM.pruneOrphanAttachments) GM.pruneOrphanAttachments();
+      state.activeDraftId = typeof draft.activeDraftId === 'string' ? draft.activeDraftId : '';
+      if (GM.renderDraftsList) GM.renderDraftsList();
       state.activeTemplate = '';
       state.activeTheme = null;
       GM.renderTemplateChoices();
@@ -1036,6 +1039,8 @@
     state.activeTemplate = '';
     state.activeTheme = null;
     GM.renderTemplateChoices();
+    state.activeDraftId = '';
+    if (GM.renderDraftsList) GM.renderDraftsList();
     resetEditorHistory();
     GM.renderPreview();
     GM.showToast('Draft discarded. Pick a template or start typing a fresh message.', 'info');
@@ -1561,7 +1566,9 @@
             if (data.emailBg) applyEmailBackground(data.emailBg);
             if (GM.restoreAttachments) GM.restoreAttachments(Array.isArray(data.attachments) ? data.attachments : []);
             if (GM.pruneOrphanAttachments) GM.pruneOrphanAttachments();
-            pushEditorHistory(true);
+            state.activeDraftId = '';
+            if (GM.renderDraftsList) GM.renderDraftsList();
+            resetEditorHistory();
             GM.renderPreview();
             GM.showToast('Draft imported.', 'success');
           } catch {
@@ -1571,6 +1578,8 @@
           const parsed = new DOMParser().parseFromString(text, 'text/html');
           el.richEditor.innerHTML = sanitizePastedHtml(parsed.body ? parsed.body.innerHTML : text);
           if (GM.clearAttachments) GM.clearAttachments();
+          state.activeDraftId = '';
+          if (GM.renderDraftsList) GM.renderDraftsList();
           pushEditorHistory(true);
           GM.renderPreview();
           GM.showToast('HTML email design imported.', 'success');
@@ -1589,6 +1598,7 @@
     initComposer,
     insertHtmlAtCaret,
     pushEditorHistory,
+    resetEditorHistory,
     closeAllPopovers,
     applyEmailBackground,
     hideSmartHint,

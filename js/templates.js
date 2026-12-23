@@ -396,6 +396,179 @@
     },
   };
 
+  /* Extra detail section appended inside every business template card */
+  function boostBlock(def) {
+    const rows = Array.isArray(def.details) ? def.details : [];
+    const points = Array.isArray(def.points) ? def.points : [];
+    const detailHtml = rows.length
+      ? `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#ffffff; border:1px solid #e5e5e5; border-radius:8px; border-collapse:separate; margin:0 0 12px 0; font-size:13px; color:#404040;">` +
+        rows.map(([label, value], index) => `<tr><td width="34%" valign="top" style="padding:8px 10px; border-bottom:${index === rows.length - 1 ? '0' : '1px solid #efefef'}; font-size:11px; font-weight:700; letter-spacing:0.4px; color:#6b7280;">${label}</td><td valign="top" style="padding:8px 10px; border-bottom:${index === rows.length - 1 ? '0' : '1px solid #efefef'}; font-size:13px; line-height:1.5; font-weight:600; color:#171717;">${value}</td></tr>`).join('') +
+        `</table>`
+      : '';
+    const pointsHtml = points.length
+      ? `<ul style="margin:0 0 12px 0; padding-left:18px; font-size:13.5px; line-height:1.7; color:#404040;">${points.map((point) => `<li style="margin:0 0 4px 0;">${point}</li>`).join('')}</ul>`
+      : '';
+    const noteHtml = def.note
+      ? `<div style="background-color:#ffffff; border:1px solid #e5e5e5; border-left:4px solid #CA3535; border-radius:7px; padding:10px 12px; margin:0 0 10px 0; font-size:13px; line-height:1.6; color:#404040;"><strong style="color:#171717;">${def.noteTitle || 'Good to know'}:</strong> ${def.note}</div>`
+      : '';
+    return (
+      `<div style="margin:22px 0 0 0; padding-top:16px; border-top:1px solid #e5e5e5; font-family:${SANS};">` +
+        `<div style="font-size:10px; letter-spacing:1.8px; font-weight:700; color:#CA3535;">${def.kicker || 'MORE DETAILS'}</div>` +
+        `<h2 style="margin:6px 0 10px 0; font-size:16px; line-height:1.3; font-weight:800; color:#171717;">${def.title}</h2>` +
+        detailHtml + pointsHtml + noteHtml +
+        `<p style="margin:10px 0 0 0; font-size:12px; line-height:1.6; color:#6b7280;">${def.contact || 'Questions? Reply to this email and the team will help.'}<br /><a href="{{unsubscribe_url}}" style="color:#6b7280; text-decoration:underline;">Unsubscribe</a></p>` +
+      `</div>`
+    );
+  }
+
+  function insertIntoCard(html, block, options = {}) {
+    if (options.before && html.includes(options.before)) return html.replace(options.before, block + options.before);
+    if (options.newsletterMarker && html.includes(options.newsletterMarker)) {
+      return html.replace(options.newsletterMarker, `<tr><td style="padding:0 24px 20px 24px;">${block}</td></tr>` + options.newsletterMarker);
+    }
+    const idx = html.lastIndexOf('</td></tr></table>');
+    if (idx >= 0) return html.slice(0, idx) + block + html.slice(idx);
+    return html + block;
+  }
+
+  const TEMPLATE_BOOSTS = {
+    launch: {
+      title: 'Event details and what to bring',
+      details: [['Date', 'Friday, May 15'], ['Time', '6:00 PM to 9:00 PM'], ['Venue', 'Northstar Hall'], ['RSVP by', 'Friday, May 8']],
+      points: ['Doors and badge pickup open at 5:30 PM in the east lobby.', 'Bring a photo ID for the guest list; no printed ticket is needed.', 'Dinner includes vegetarian and gluten-free options; add dietary notes when you RSVP.'],
+      noteTitle: 'Parking and access', note: 'The east lot has 40 free spaces and step-free entry from Harbor Road. Reply if you need a quiet seat or an accommodation.',
+      contact: 'Questions about the evening? Write events@example.com or reply to this email.',
+    },
+    newsletter: {
+      title: 'Dates and quick links',
+      details: [['Next issue', 'Friday, April 3'], ['Story deadline', 'Tuesday, March 31'], ['Community call', 'Thursday, April 9'], ['Send tips', 'news@example.com']],
+      points: ['Send a short story, photo or event date by Tuesday noon for the next issue.', 'Community updates under 80 words get priority in the Key updates section.', 'Reply to this email if a link is broken or a date needs correcting.'],
+      noteTitle: 'Reading this in a group', note: 'Forward the web version or share the sign-up link with anyone who wants the monthly digest.',
+      contact: 'Newsletter team: news@example.com.',
+    },
+    blank: {
+      title: 'A simple checklist before you send',
+      details: [['Audience', 'Who needs this message?'], ['Action', 'What should they do next?'], ['Deadline', 'When do they need to act?']],
+      points: ['Keep the first two sentences focused on the reason for the email.', 'Add one clear button or link for the next step.', 'Check the preview on Phone before sending to a large list.'],
+      noteTitle: 'Need a hand', note: 'Pick a Layout or Template to start with a structured design, or use the Blocks tab for callouts and dividers.',
+      contact: 'Reply to this email if you have a question about your draft.',
+    },
+    announcement: {
+      title: 'Action checklist and contacts',
+      details: [['Effective date', 'Monday, March 23'], ['Owner', 'Program team'], ['Questions due', 'Wednesday, March 25'], ['Contact', 'updates@example.com']],
+      points: ['Read the linked details before the effective date.', 'Send any correction to the program team by Wednesday noon.', 'Share this notice with one person on your team who needs to act on it.'],
+      noteTitle: 'Accessible version', note: 'A plain-text and large-print copy is available by reply. Tell us the format you need and we will send it within one business day.',
+      contact: 'Program desk: updates@example.com.',
+    },
+    thankyou: {
+      title: 'What your support made possible',
+      details: [['Volunteer hours', '126 this season'], ['Sessions held', '14 workshops'], ['People reached', '310 neighbors']],
+      points: ['Neighbors learned practical skills they can use right away.', 'Three new volunteer hosts completed training and are leading sessions.', 'Spring materials are already funded for the next six workshops.'],
+      noteTitle: 'Stay connected', note: 'The spring calendar is posted on the events page. Reply if you would like to help with one session or share a skill.',
+      contact: 'Volunteer team: volunteers@example.com.',
+    },
+    recruitment: {
+      title: 'Role details and process',
+      details: [['Commitment', '4 to 6 hours per week'], ['Location', 'Harbor office or hybrid'], ['Applications close', 'Friday, April 3'], ['Start date', 'Monday, April 20']],
+      points: ['Step 1: Send your resume and a short note about why this role fits.', 'Step 2: A 30-minute call with the program lead.', 'Step 3: A short practical task with a team member and a reference check.'],
+      noteTitle: 'What we look for', note: 'You do not need a specific degree. We look for clear writing, reliable follow-through and interest in community work.',
+      contact: 'Hiring team: hiring@example.com.',
+    },
+    eventInvite: {
+      title: 'Before you arrive',
+      details: [['Parking', 'East lot, free for guests'], ['Access', 'Step-free from Harbor Road'], ['Food', 'Vegetarian and gluten-free'], ['RSVP by', 'Friday, March 13']],
+      points: ['Bring a photo ID or this email for check-in at the door.', 'The hall is a six-minute walk from Harbor Station and has a covered drop-off.', 'Add dietary needs or a quiet-seat request when you RSVP.'],
+      noteTitle: 'Changes', note: 'If a session or room changes, an update is sent by 6:00 PM the evening before the event.',
+      contact: 'Event desk: events@example.com.',
+    },
+    reminder: {
+      title: 'Final checklist for the day',
+      details: [['Date', 'Saturday, March 14'], ['Doors', '5:30 PM'], ['Venue', 'Northstar Hall'], ['Check-in', 'East lobby by 6:00 PM']],
+      points: ['Bring this email or a photo ID for fast check-in.', 'Save the venue map or plan to arrive 15 minutes early for registration.', 'Reply if you need a quiet seat or a step-free route through the hall.'],
+      noteTitle: 'If plans changed', note: 'Let the host team know as soon as you can so the seat can go to someone on the waitlist. There is no fee to cancel.',
+      contact: 'Host team: events@example.com.',
+    },
+    partnership: {
+      title: 'What we bring to a partnership',
+      details: [['Proposal stage', 'Initial conversation'], ['Decision window', 'Three to four weeks'], ['Next call', 'Week of March 23'], ['Contact', 'partners@example.com']],
+      points: ['A named program lead and a clear two-page brief for your team.', 'Shared planning notes and a single approval calendar.', 'A post-event recap with audience numbers, quotes and photos for your report.'],
+      noteTitle: 'How the first call works', note: 'We spend 30 minutes on your goals, the audience you want to reach and the timing that fits your planning cycle.',
+      contact: 'Partnerships desk: partners@example.com.',
+    },
+    followup: {
+      title: 'Your next steps and dates',
+      details: [['Certificate', 'Download opens now'], ['Feedback form', 'Closes Monday, March 23'], ['Next session', 'Thursday, April 16'], ['Contact', 'program@example.com']],
+      points: ['Download the certificate and save a copy for your records.', 'The feedback form has six questions and takes about two minutes.', 'The next session is free for current participants; register from the link below.'],
+      noteTitle: 'Certificate name', note: 'Certificates use the name you added at registration. Reply with the exact spelling if a correction is needed and we will issue a new file.',
+      contact: 'Program desk: program@example.com.',
+    },
+    productUpdate: {
+      title: 'Release details and help',
+      details: [['Status', 'Available now'], ['Plans', 'All paid workspaces'], ['Rollout', 'Complete by Thursday'], ['Help', 'Release notes in the app']],
+      points: ['Saved views and bulk exports are available from the main menu.', 'Admins can limit exports to one owner role in workspace settings.', 'If a saved view looks empty, clear the active filter and save it again.'],
+      noteTitle: 'Migration note', note: 'Old export links keep working for 30 days. Replace shared links before the window closes.',
+      contact: 'Product support: support@example.com.',
+    },
+    webinar: {
+      title: 'Session details and recording',
+      details: [['Date', 'Thursday, March 26'], ['Time', '7:00 PM to 7:45 PM'], ['Platform', 'Online room, link after RSVP'], ['Recording', 'Sent to registrants for 30 days']],
+      points: ['The session is for anyone planning a project with a small team.', 'Bring one question for the live Q&A at the end.', 'A one-page brief template and checklist are shared after the session.'],
+      noteTitle: 'Joining the room', note: 'The join link arrives 24 hours and one hour before the start. Replay and slides go out the next morning even if you cannot attend live.',
+      contact: 'Webinar desk: events@example.com.',
+    },
+    feedback: {
+      title: 'Survey details and privacy',
+      details: [['Length', '6 questions / 2 minutes'], ['Closes', 'Saturday, March 28'], ['Privacy', 'Answers reported only as a group'], ['Results', 'Shared in the April digest']],
+      points: ['Ratings use a five-point scale, with one optional comment box.', 'Do not include names or private details in the comment box.', 'The survey closes at 5:00 PM on March 28 and will not reopen.'],
+      noteTitle: 'Why it matters', note: 'Past answers led to shorter sessions, printed handouts and a quieter room for participants who need one.',
+      contact: 'Program desk: feedback@example.com.',
+    },
+    welcome: {
+      title: 'Your first week at a glance',
+      details: [['Day 1', 'Monday, April 6 at 9:00 AM'], ['First task', 'One short project with a buddy'], ['Buddy', 'Maya Flores, program host'], ['Help desk', 'it@example.com / front desk']],
+      points: ['Bring a photo ID on day one for your badge and building access.', 'Your work email and calendar are ready before 8:30 AM.', 'Add a 15-minute check-in with your manager on Wednesday and Friday.'],
+      noteTitle: 'Questions are expected', note: 'No one knows the tools on day one. The team keeps a shared questions document and reviews it each Friday.',
+      contact: 'People desk: people@example.com.',
+    },
+    invoice: {
+      title: 'Payment details and help',
+      details: [['Invoice', 'INV-1042'], ['Amount due', '$240.00'], ['Due date', 'March 28, 2026'], ['Methods', 'Bank transfer or card']],
+      points: ['Include the invoice number in the transfer reference so the payment matches your account.', 'Card payments post within two business days on the billing page.', 'Need a purchase order shown on the invoice? Reply before March 24.'],
+      noteTitle: 'Late payments', note: 'Payment after the due date may pause the account on April 4. Reply if you need a short extension or a revised invoice.',
+      contact: 'Billing desk: billing@example.com.',
+    },
+    press: {
+      title: 'About Northstar Office and media contacts',
+      details: [['Media contact', 'press@example.com / 555-0142'], ['Interview window', 'March 14 to 31'], ['Assets', 'Logo, headshots and fact sheet'], ['Release date', 'For immediate release']],
+      points: ['Northstar Office runs free workshops and community programs in Harbor.', 'The 2026 series includes twelve sessions from April to June with 240 seats.', 'Photos and b-roll are available in the press kit for editorial use.'],
+      noteTitle: 'Media inquiries', note: 'Dana Cruz is available for interviews on weekday afternoons through March. Send the outlet, topic and requested format to press@example.com.',
+      contact: 'Press office: press@example.com.',
+    },
+    donation: {
+      title: 'Where the funds go and how they are tracked',
+      details: [['Goal', '$12,000'], ['Raised so far', '$7,420 from 164 donors'], ['Deadline', 'April 30, 2026'], ['Receipts', 'Posted every Friday']],
+      points: ['$25 covers supplies for one repair kit.', '$75 supplies tools for one Saturday work crew.', '$150 covers materials for one shared garden bed.'],
+      noteTitle: 'Accountability', note: 'Every purchase is matched to a receipt and posted on the campaign page each Friday. Unused funds roll to the next repair cycle.',
+      contact: 'Campaign desk: donate@example.com.',
+    },
+    serviceNotice: {
+      title: 'What works during the maintenance window',
+      details: [['Starts', 'Saturday, March 21, 11:00 PM'], ['Ends', 'Sunday, March 22, 1:00 AM'], ['Status page', 'status.example.com'], ['Help desk', 'ops@example.com']],
+      points: ['Scheduled emails due during the window wait and send when service returns.', 'Drafts already saved in this browser stay available during the window.', 'The status page updates every 15 minutes while work is under way.'],
+      noteTitle: 'No action needed', note: 'If work finishes early, service resumes and a note goes out. No data is deleted during the update.',
+      contact: 'Operations desk: ops@example.com.',
+    },
+  };
+
+  Object.entries(TEMPLATE_BOOSTS).forEach(([key, def]) => {
+    const tpl = GM.SAMPLE_TEMPLATES[key];
+    if (!tpl) return;
+    const block = boostBlock(def);
+    tpl.html = insertIntoCard(tpl.html, block, {
+      newsletterMarker: `<tr><td align="center" style="padding:14px 20px 20px 20px;"><img src="${A.footerStrip}"`,
+    });
+  });
+
   /* Structural layout presets - swap the skeleton, keep everything editable */
   GM.LAYOUT_PRESETS = {
     hero: {
@@ -625,6 +798,100 @@
         `</div>`,
     },
   };
+
+  /* Extra sections inside every layout preset so each starts with real content */
+  const LAYOUT_BOOSTS = {
+    hero: {
+      kicker: 'EVENT DETAILS', title: 'What the evening includes',
+      details: [['Date', 'Friday, May 15'], ['Doors', '6:00 PM'], ['Program', '6:30 PM to 9:00 PM'], ['Venue', 'Northstar Hall']],
+      points: ['Three short talks and a live demo table.', 'Dinner includes vegetarian and gluten-free options.', 'Bring a photo ID for check-in at the east lobby.'],
+      noteTitle: 'Parking and access', note: 'The east lot has 40 free spaces and step-free entry from Harbor Road. Reply if you need a quiet seat or an accommodation.',
+      contact: 'Questions about the evening? Reply to this email or write events@example.com.',
+    },
+    twoCol: {
+      kicker: 'QUICK NOTES', title: 'Dates and next steps',
+      details: [['Next update', 'Friday, April 3'], ['Send a story', 'Tuesday at noon'], ['Community call', 'Thursday, April 9']],
+      points: ['Each update card should carry one fact and one clear next step.', 'Send a short story, photo or event date by Tuesday noon for the next issue.', 'Reply if a link is broken or a date needs correcting.'],
+      noteTitle: 'Sharing this issue', note: 'Forward this email or share the sign-up link with anyone who wants the twice-monthly update.',
+      contact: 'Updates team: updates@example.com.',
+    },
+    sidebar: {
+      kicker: 'FROM THE TEAM', title: 'How to use this issue',
+      details: [['Next issue', 'Friday, April 3'], ['Reply deadline', 'Tuesday at noon'], ['Corrections', 'news@example.com']],
+      points: ['The main story stays short and focused on one decision or change.', 'The sidebar holds quick links for readers who want the short version.', 'Send corrections to the news desk by Tuesday noon so they run in the next issue.'],
+      noteTitle: 'Share a story', note: 'Pitches under 100 words are easiest to review. Include who is affected and what changed.',
+      contact: 'News desk: news@example.com.',
+    },
+    minimal: {
+      kicker: 'PERSONAL NOTE', title: 'A few details before we talk',
+      details: [['Reply by', 'Friday, March 27'], ['Meeting length', '30 minutes'], ['Best contact', 'Reply to this email']],
+      points: ['Send any dates, budget or availability details before the call.', 'Bring one question you want to settle during the conversation.', 'If a time does not work, propose two windows that fit your week.'],
+      noteTitle: 'Keep it simple', note: 'This note is short on purpose. Add only the details the reader needs to make a decision or reply.',
+      contact: 'Questions? Reply to this email and you will get a response within one business day.',
+    },
+    digest: {
+      kicker: 'DIGEST NOTES', title: 'Dates for your calendar',
+      details: [['Next issue', 'Friday, April 3'], ['Submission cutoff', 'Tuesday at noon'], ['Archive', 'Community updates page']],
+      points: ['Keep each numbered item to two or three sentences.', 'Put the date, cost or decision in the first line.', 'Reply with a correction before noon Tuesday to reach the next issue.'],
+      noteTitle: 'Reading time', note: 'The full digest is designed to scan in under two minutes. The archive page groups past issues by month.',
+      contact: 'Digest editor: digest@example.com.',
+    },
+    featureSplit: {
+      kicker: 'DETAILS AND SUPPORT', title: 'What you get with the update',
+      details: [['Availability', 'All paid workspaces'], ['Setup time', 'Under 10 minutes'], ['Support', 'Weekday email support'], ['Rollout', 'Complete by Thursday']],
+      points: ['Saved views and exports are available from the main menu.', 'Setup takes three clicks and no downtime.', 'Reply if a saved view looks empty and the team will check the filter with you.'],
+      noteTitle: 'Migration window', note: 'Old shared links keep working for 30 days. Replace them with expiring links before the window closes.',
+      contact: 'Product support: support@example.com.',
+    },
+    magazine: {
+      kicker: 'EDITOR NOTE', title: 'About this issue',
+      details: [['Issue date', 'March 14, 2026'], ['Next issue', 'June 12, 2026'], ['Corrections', 'briefing@example.com'], ['Letters', '200 words max']],
+      points: ['The cover story follows one change from decision to result.', 'The interview is edited for length and checked with the speaker.', 'Send corrections or a letter by Friday before the next issue closes.'],
+      noteTitle: 'Reprints and sharing', note: 'Forward this issue or quote up to two paragraphs with a link back to the briefing page.',
+      contact: 'Editorial desk: briefing@example.com.',
+    },
+    eventAgenda: {
+      kicker: 'BEFORE YOU ARRIVE', title: 'Venue and arrival notes',
+      details: [['Venue', 'Northstar Hall, 14 Harbor Road'], ['Doors', '5:30 PM'], ['Access', 'Step-free from Harbor Road'], ['Contact', 'events@example.com']],
+      points: ['Registration is in the east lobby and closes 15 minutes before the opening session.', 'Dinner includes vegetarian and gluten-free options; ask a host at the door.', 'The last shuttle to Harbor Station leaves 20 minutes after the closing session.'],
+      noteTitle: 'Session changes', note: 'If a room or time changes, an update is sent by 6:00 PM the evening before and signs at the door show the new room.',
+      contact: 'Event desk: events@example.com.',
+    },
+    testimonial: {
+      kicker: 'PROGRAM DETAILS', title: 'Key dates and support',
+      details: [['Applications close', 'March 28, 2026'], ['Cohort start', 'April 13, 2026'], ['Weekly time', '4 to 6 hours'], ['Support', 'Mentor check-ins every two weeks']],
+      points: ['The cohort has 20 seats with one mentor for every five people.', 'Sessions run on Tuesday evenings and are recorded for anyone who misses one.', 'A short application takes about 15 minutes and does not need a formal proposal.'],
+      noteTitle: 'Who should apply', note: 'The program is for people starting a community project or moving an existing one through a clear next step. No prior cohort experience is needed.',
+      contact: 'Program desk: program@example.com.',
+    },
+    metricStrip: {
+      kicker: 'METHOD AND SOURCES', title: 'How these figures were counted',
+      details: [['Reporting period', 'January to December 2025'], ['Source', 'Program attendance records'], ['Last updated', 'March 10, 2026'], ['Questions', 'report@example.com']],
+      points: ['Workshops held counts sessions with at least eight attendees.', 'Partner sites are counted once per year, even when they host several sessions.', 'People trained counts unique attendees who completed at least one session.'],
+      noteTitle: 'Data notes', note: 'Two partner sites submitted late attendance sheets, which were added on March 4 before the figures were locked.',
+      contact: 'Research desk: report@example.com.',
+    },
+    faq: {
+      kicker: 'STILL NEED HELP', title: 'Contact and response times',
+      details: [['Email', 'hello@example.com'], ['Phone hours', 'Weekdays, 9:00 AM to 5:00 PM'], ['Response time', 'One business day'], ['In person', '14 Harbor Road, front desk']],
+      points: ['Include your registration name and email in any message about a booking.', 'Urgent changes within 24 hours are best sent by phone during desk hours.', 'Accessibility requests are answered within one business day and kept private.'],
+      noteTitle: 'Before you write', note: 'The full FAQ page has answers about refunds, transfers, parking and accessibility at each venue.',
+      contact: 'Front desk: hello@example.com.',
+    },
+    letterhead: {
+      kicker: 'NEXT STEPS', title: 'What happens after this letter',
+      details: [['Reply by', 'Friday, March 27'], ['Decision date', 'Friday, April 3'], ['Contact', 'hello@example.com'], ['Reference', 'Letter / March 14']],
+      points: ['Reply to this email with any corrections to dates, names or amounts.', 'The final version is sent on April 3 for your records.', 'Keep this reference number for any follow-up by phone or email.'],
+      noteTitle: 'Records and copies', note: 'A PDF copy is available from the front desk or by reply. Let us know if you need a large-print version.',
+      contact: 'Office desk: hello@example.com.',
+    },
+  };
+
+  Object.entries(LAYOUT_BOOSTS).forEach(([key, def]) => {
+    const layout = GM.LAYOUT_PRESETS[key];
+    if (!layout) return;
+    layout.html = insertIntoCard(layout.html, boostBlock(def));
+  });
 
   /* Visual identity metadata for the built-in business templates (card themes + badges) */
   const UTILITY_THEMES = {

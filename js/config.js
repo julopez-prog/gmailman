@@ -45,6 +45,7 @@
     SIGNATURE: 'gmailman_signature_v1',
     SCHEDULED: 'gmailman_scheduled_v1',
     CUSTOM_TEMPLATES: 'gmailman_custom_templates_v1',
+    DRAFTS: 'gmailman_saved_drafts_v1',
     PREFS: 'gmailman_prefs_v1',
     BRAND_KIT: 'gmailman_brandkit_v1',
     CUSTOM_TOKENS: 'gmailman_tokens_v1',
@@ -93,9 +94,12 @@
   /* Template category labels used by filter pills */
   GM.TEMPLATE_CATEGORIES = {
     all: 'All',
+    events: 'Events',
+    community: 'Community',
+    org: 'Org Ops',
+    business: 'Business',
     holidays: 'Holidays',
     seasons: 'Seasons',
-    business: 'Business',
     saved: 'Saved',
   };
 

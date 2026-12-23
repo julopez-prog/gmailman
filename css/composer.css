@@ -652,19 +652,48 @@
 .schedule-row .select-input { flex: 1; min-width: 180px; }
 .schedule-tz { letter-spacing: 0.08em; }
 
-/* Composer footer with discard draft (bottom-right trash action) */
+/* Composer footer: size estimate, save draft and discard draft */
 .composer-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 10px 14px;
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px dashed var(--line-2);
 }
 
+.composer-foot-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.composer-foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
 .composer-foot .btn svg { flex: none; }
+
+.draft-size-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 7px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+}
 
 /* ---------- Live preview + device frames ---------- */
 .preview-card {

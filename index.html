@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="css/studio.css" />
   <link rel="stylesheet" href="css/templates.css" />
   <link rel="stylesheet" href="css/composer.css" />
+  <link rel="stylesheet" href="css/drafts.css" />
   <link rel="stylesheet" href="css/checker.css" />
   <link rel="stylesheet" href="css/workspace.css" />
   <link rel="stylesheet" href="css/manual.css" />
@@ -87,6 +88,10 @@
           </button>
           <button type="button" class="nav-tab" data-tab="compose" role="tab">
             <span class="simple-only">Compose</span><span class="dev-only">Compose &amp; Send</span>
+          </button>
+          <button type="button" id="nav-tab-drafts" class="nav-tab" data-tab="drafts" role="tab">
+            <span>Drafts</span>
+            <span id="nav-draft-count" class="tab-count">0</span>
           </button>
           <button type="button" id="nav-tab-delivery" class="nav-tab" data-tab="delivery" role="tab">Delivery</button>
           <button type="button" id="nav-tab-manual" class="nav-tab is-last dev-only" data-tab="manual" role="tab">User Manual</button>
@@ -362,9 +367,12 @@
                   <div class="template-toolbar">
                     <div class="template-filters" role="group" aria-label="Filter templates by category">
                                           <button type="button" class="template-filter active" data-filter="all" aria-pressed="true">ALL <span class="tf-count">0</span></button>
+                                          <button type="button" class="template-filter" data-filter="events" aria-pressed="false">EVENTS <span class="tf-count">0</span></button>
+                                          <button type="button" class="template-filter" data-filter="community" aria-pressed="false">COMMUNITY <span class="tf-count">0</span></button>
+                                          <button type="button" class="template-filter" data-filter="org" aria-pressed="false">ORG OPS <span class="tf-count">0</span></button>
+                                          <button type="button" class="template-filter" data-filter="business" aria-pressed="false">BUSINESS <span class="tf-count">0</span></button>
                                           <button type="button" class="template-filter" data-filter="holidays" aria-pressed="false">HOLIDAYS <span class="tf-count">0</span></button>
                                           <button type="button" class="template-filter" data-filter="seasons" aria-pressed="false">SEASONS <span class="tf-count">0</span></button>
-                                          <button type="button" class="template-filter" data-filter="business" aria-pressed="false">BUSINESS <span class="tf-count">0</span></button>
                                           <button type="button" class="template-filter dev-only" data-filter="saved" aria-pressed="false">SAVED <span class="tf-count">0</span></button>
                                         </div>
                     <div class="theme-mode dev-only" role="group" aria-label="Template style mode">
@@ -1022,10 +1030,16 @@
                                     </div>
                                   </details>
 
-                                  <!-- Composer footer: discard draft (bottom-right) -->
+                                  <!-- Composer footer: draft size, save draft and discard draft -->
                                   <div class="composer-foot">
-                                    <span class="muted text-xs"><span class="simple-only">Draft stays in this browser tab only.</span><span class="dev-only">Drafts live only in this tab until exported or saved as a template.</span></span>
-                                    <button type="button" id="discard-draft-btn" class="btn btn-danger-ghost btn-sm" title="Clear this draft and start over"><svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5.5h14M8 5.5V3.8h4v1.7M5.2 5.5l.8 10.2h8l.8-10.2M8.3 8.5v4.6M11.7 8.5v4.6"/></svg> DISCARD DRAFT</button>
+                                    <div class="composer-foot-info">
+                                      <span class="muted text-xs"><span class="simple-only">Save this message to Drafts to keep it in this browser.</span><span class="dev-only">Saved drafts stay in this browser on the Drafts tab. Export a draft for backup.</span></span>
+                                      <span id="draft-size-label" class="draft-size-label mono" title="Estimated draft size including the message, inline images and attachments.">DRAFT SIZE: 0.00 MB</span>
+                                    </div>
+                                    <div class="composer-foot-actions">
+                                      <button type="button" id="save-draft-btn" class="btn btn-primary btn-sm" title="Save this message to Drafts"><svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3h9l3 3v11H4zM7 3v5h6V3M7 17v-5h6v5"/></svg> SAVE DRAFT</button>
+                                      <button type="button" id="discard-draft-btn" class="btn btn-danger-ghost btn-sm" title="Clear this draft and start over"><svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5.5h14M8 5.5V3.8h4v1.7M5.2 5.5l.8 10.2h8l.8-10.2M8.3 8.5v4.6M11.7 8.5v4.6"/></svg> DISCARD DRAFT</button>
+                                    </div>
                                   </div>
                                 </div>
                               </div>
@@ -1113,7 +1127,40 @@
         </div>
       </section>
 
-      <!-- ===================== TAB 3: DELIVERY ===================== -->
+      <!-- ===================== TAB 3: SAVED DRAFTS ===================== -->
+      <section id="tab-drafts" class="tab-panel" role="tabpanel">
+        <div class="page-header">
+          <div class="page-title">
+            <span class="eyebrow mono">SAVED MESSAGES</span>
+            <h2>Drafts</h2>
+            <p class="muted">Saved messages stay in this browser. Open one to keep editing, or save the current message from Compose.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="drafts-back-compose-btn" class="btn btn-ghost">BACK TO COMPOSE</button>
+            <button type="button" id="drafts-save-current-btn" class="btn btn-primary">SAVE CURRENT MESSAGE</button>
+          </div>
+        </div>
+        <section id="drafts-overview" class="card drafts-overview" aria-label="Saved draft summary">
+          <div class="drafts-overview-copy">
+            <span class="card-kicker mono">LOCAL DRAFT STORAGE</span>
+            <h3 id="drafts-count-title">0 saved drafts</h3>
+            <p id="drafts-overview-note" class="muted text-xs">Each saved draft keeps the subject, message, Cc/Bcc, background, template and attachments in this browser.</p>
+          </div>
+          <div class="drafts-overview-stats">
+            <div class="drafts-stat"><span class="mono">TOTAL SAVED SIZE</span><strong id="drafts-total-size">0.00 MB</strong></div>
+            <div class="drafts-stat"><span class="mono">OPEN IN EDITOR</span><strong id="drafts-active-name">None</strong></div>
+          </div>
+        </section>
+        <div id="drafts-empty" class="card drafts-empty hidden">
+          <span class="empty-mark mono">NO SAVED DRAFTS</span>
+          <h3>Write a message, then save it here</h3>
+          <p class="muted text-sm">Use SAVE DRAFT at the bottom of the Message Creator. Choose a new draft or update a saved draft before saving the current message.</p>
+          <button type="button" id="drafts-empty-compose-btn" class="btn btn-primary">OPEN MESSAGE CREATOR →</button>
+        </div>
+        <div id="drafts-list" class="drafts-list" aria-live="polite"></div>
+      </section>
+
+      <!-- ===================== TAB 4: DELIVERY ===================== -->
       <section id="tab-delivery" class="tab-panel" role="tabpanel">
         <div class="page-header">
           <div class="page-title">
@@ -1361,7 +1408,7 @@
           <div class="page-title">
             <span class="eyebrow mono">REFERENCE</span>
             <h2>User Manual</h2>
-            <p class="muted">15 steps for the full Dev Mode workflow, plus reference cards for OAuth, templates, tokens, blocks, brand tools, and delivery limits.</p>
+            <p class="muted">15 steps for the full Dev Mode workflow, plus reference cards for OAuth, templates, tokens, blocks, brand tools, drafts, and delivery limits.</p>
           </div>
           <div class="header-actions">
             <button type="button" id="manual-start-tour-btn" class="btn btn-primary">LAUNCH INTERACTIVE TUTORIAL →</button>
@@ -1658,6 +1705,52 @@
   </div>
 
   <!-- ============================================================
+       SAVE DRAFT DIALOG (new draft or update a saved draft)
+       ============================================================ -->
+  <div id="draft-save-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="draft-save-title">
+    <div class="modal-card draft-save-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker mono">SAVE TO DRAFTS</span>
+          <h3 id="draft-save-title">Save this message</h3>
+          <p class="muted text-xs">Choose whether this becomes a new draft or replaces a saved draft before saving.</p>
+        </div>
+        <button type="button" id="close-draft-save-modal" class="icon-btn" aria-label="Close save draft dialog">&times;</button>
+      </div>
+      <div class="modal-body draft-save-body">
+        <div class="draft-save-summary">
+          <div><span class="mono">CURRENT MESSAGE</span><strong id="draft-save-size">0.00 MB estimated</strong></div>
+          <div><span class="mono">ATTACHMENTS</span><strong id="draft-save-attachments">0</strong></div>
+        </div>
+        <fieldset class="draft-save-options">
+          <legend>Save as</legend>
+          <label class="draft-option" for="draft-mode-new">
+            <input type="radio" id="draft-mode-new" name="draft-save-mode" value="new" checked />
+            <span><strong>New draft</strong><span class="muted text-xs">Creates a separate saved draft. Existing drafts stay unchanged.</span></span>
+          </label>
+          <label class="draft-option" id="draft-mode-update-label" for="draft-mode-update">
+            <input type="radio" id="draft-mode-update" name="draft-save-mode" value="update" />
+            <span><strong>Update a saved draft</strong><span class="muted text-xs">Replaces the selected saved draft with the current message.</span></span>
+          </label>
+        </fieldset>
+        <div id="draft-new-field" class="field">
+          <label for="draft-name-input">Draft name</label>
+          <input id="draft-name-input" class="input" type="text" maxlength="90" placeholder="e.g. Launch reminder for the team" />
+        </div>
+        <div id="draft-existing-field" class="field hidden">
+          <label for="draft-existing-select">Saved draft to update</label>
+          <select id="draft-existing-select" class="select-input"></select>
+        </div>
+        <p id="draft-save-error" class="draft-save-error hidden" role="alert"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="draft-save-cancel-btn" class="btn btn-outline">CANCEL</button>
+        <button type="button" id="draft-save-confirm-btn" class="btn btn-primary">SAVE NEW DRAFT →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
        INSPECT / CLEAN PASTED HTML MODAL
        ============================================================ -->
   <div id="inspect-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inspect-modal-title">
@@ -1686,6 +1779,9 @@
   <script src="js/assets-seasonal.js"></script>
   <script src="js/templates.js"></script>
   <script src="js/templates-seasonal.js"></script>
+  <script src="js/template-kit.js"></script>
+  <script src="js/templates-events-community.js"></script>
+  <script src="js/templates-ops-product.js"></script>
   <script src="js/tutorial-data.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/tokens.js"></script>
@@ -1698,6 +1794,7 @@
   <script src="js/checker.js"></script>
   <script src="js/studio.js"></script>
   <script src="js/composer.js"></script>
+  <script src="js/drafts.js"></script>
   <script src="js/sender.js"></script>
   <script src="js/delivery.js"></script>
   <script src="js/manual.js"></script>

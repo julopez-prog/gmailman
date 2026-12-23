@@ -1,0 +1,327 @@
+/* ============================================================
+   G-MAILMAN - SAVED DRAFTS TAB AND SAVE DRAFT DIALOG
+   ============================================================ */
+
+/* ---------- Drafts tab header and overview ---------- */
+#tab-drafts .header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.drafts-overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  background:
+    linear-gradient(100deg, rgba(54, 214, 224, 0.08), transparent 54%),
+    var(--surface-1);
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--info);
+}
+
+.drafts-overview-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.drafts-overview-copy h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink-1);
+}
+
+.drafts-overview-copy p { margin: 0; line-height: 1.5; }
+
+.drafts-overview-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.drafts-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 156px;
+  padding: 9px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-1);
+}
+
+.drafts-stat span {
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-4);
+}
+
+.drafts-stat strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drafts-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 22px 20px;
+  border: 1px dashed var(--line-3);
+}
+
+.drafts-empty h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--ink-1);
+}
+
+.drafts-empty p { margin: 0 0 4px 0; max-width: 560px; line-height: 1.6; }
+
+.drafts-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.draft-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  background: var(--surface-1);
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--line-4);
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.draft-card:hover { border-color: var(--line-4); }
+
+.draft-card.is-active {
+  border-left-color: var(--accent);
+  background:
+    linear-gradient(100deg, var(--accent-soft), transparent 50%),
+    var(--surface-1);
+}
+
+.draft-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.draft-card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.draft-card-kicker {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: var(--info);
+}
+
+.draft-card-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  line-height: 1.25;
+  color: var(--ink-1);
+}
+
+.draft-card-subject {
+  margin: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.draft-card-subject .mono {
+  margin-right: 5px;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  color: var(--ink-4);
+}
+
+.draft-card-badge {
+  flex: none;
+  padding: 3px 7px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-inverse);
+  background: var(--n-50);
+}
+
+.draft-card.is-active .draft-card-badge {
+  color: #ffffff;
+  background: var(--accent);
+}
+
+.draft-card-snippet {
+  flex: 1;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.draft-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 8.5px;
+  letter-spacing: 0.07em;
+  color: var(--ink-4);
+}
+
+.draft-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-1);
+}
+
+.draft-card-actions .btn-danger-ghost { margin-left: auto; }
+
+/* ---------- Save draft dialog ---------- */
+.draft-save-card { width: 100%; max-width: 620px; }
+
+.draft-save-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.draft-save-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.draft-save-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-1);
+}
+
+.draft-save-summary span {
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-4);
+}
+
+.draft-save-summary strong {
+  font-size: 13px;
+  color: var(--ink-1);
+}
+
+.draft-save-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.draft-save-options legend {
+  margin-bottom: 5px;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+
+.draft-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.draft-option:hover { border-color: var(--line-4); }
+
+.draft-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.draft-option.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.draft-option input[type="radio"] {
+  flex: none;
+  margin: 3px 0 0 0;
+  accent-color: var(--accent);
+}
+
+.draft-option > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.draft-option strong { font-size: 12.5px; color: var(--ink-1); }
+.draft-option .muted { line-height: 1.45; }
+
+.draft-save-error {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--err);
+  background: var(--err-soft);
+  border: 1px solid var(--err-line);
+}
+
+@media (max-width: 820px) {
+  .drafts-list { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .drafts-overview { padding: 14px; }
+  .drafts-overview-stats { width: 100%; }
+  .drafts-stat { flex: 1 1 140px; min-width: 0; }
+  .draft-save-summary { grid-template-columns: 1fr; }
+  .draft-card-actions .btn-danger-ghost { margin-left: 0; }
+  .composer-foot-actions { width: 100%; justify-content: flex-end; }
+}

@@ -10,7 +10,7 @@
   const { escapeHtml } = GM;
 
   const SIG_MARKER = '<!--gm-signature-->';
-  const CATEGORY_ORDER = { holidays: 0, seasons: 1, business: 2 };
+  const CATEGORY_ORDER = { events: 0, community: 1, org: 2, business: 3, holidays: 4, seasons: 5 };
 
   /* ---------- Templates gallery ---------- */
   function builtInEntries() {
@@ -81,13 +81,10 @@
 
     const all = builtInEntries();
     const savedCount = state.customTemplates.length;
-    const counts = {
-      all: all.length + savedCount,
-      holidays: all.filter((e) => e.category === 'holidays').length,
-      seasons: all.filter((e) => e.category === 'seasons').length,
-      business: all.filter((e) => e.category === 'business').length,
-      saved: savedCount,
-    };
+    const counts = { all: all.length + savedCount, saved: savedCount };
+    all.forEach((entry) => {
+      counts[entry.category] = (counts[entry.category] || 0) + 1;
+    });
     updateFilterCounts(counts);
 
     const filter = state.templateFilter || 'all';

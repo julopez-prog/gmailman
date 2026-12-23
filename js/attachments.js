@@ -84,6 +84,60 @@
     return (Array.isArray(list) ? list : []).reduce((sum, att) => sum + (Number(att && att.size) || 0), 0);
   }
 
+  function base64ByteLength(value) {
+    const clean = String(value || '').replace(/\s+/g, '');
+    if (!clean) return 0;
+    let padding = 0;
+    if (clean.endsWith('==')) padding = 2;
+    else if (clean.endsWith('=')) padding = 1;
+    return Math.max(0, Math.floor((clean.length * 3) / 4) - padding);
+  }
+
+  function utf8ByteLength(value) {
+    const text = String(value ?? '');
+    try {
+      return new TextEncoder().encode(text).length;
+    } catch {
+      try { return unescape(encodeURIComponent(text)).length; } catch { return text.length; }
+    }
+  }
+
+  function draftSizeInfo(source = {}) {
+    const html = source.html !== undefined ? String(source.html || '') : String((el.richEditor && el.richEditor.innerHTML) || '');
+    const subject = source.subject !== undefined ? String(source.subject || '') : String((el.emailSubject && el.emailSubject.value) || '');
+    const cc = source.cc !== undefined ? String(source.cc || '') : String((el.ccInput && el.ccInput.value) || state.cc || '');
+    const bcc = source.bcc !== undefined ? String(source.bcc || '') : String((el.bccInput && el.bccInput.value) || state.bcc || '');
+    const attachments = Array.isArray(source.attachments)
+      ? source.attachments
+      : (source.html !== undefined ? [] : (Array.isArray(state.attachments) ? state.attachments : []));
+    let embeddedBytes = 0;
+    const htmlWithoutImages = html.replace(/src="data:image\/[^;"]+;base64,([^"]+)"/gi, (_, b64) => {
+      embeddedBytes += base64ByteLength(b64);
+      return 'src=""';
+    });
+    const textBytes = utf8ByteLength(`${subject}\n${cc}\n${bcc}\n${htmlWithoutImages}`);
+    const attachmentBytes = totalBytes(attachments);
+    const total = textBytes + embeddedBytes + attachmentBytes;
+    return {
+      textBytes,
+      embeddedBytes,
+      attachmentBytes,
+      totalBytes: total,
+      totalMb: formatMb(total),
+      textMb: formatMb(textBytes),
+      embeddedMb: formatMb(embeddedBytes),
+      attachmentMb: formatMb(attachmentBytes),
+      attachmentCount: attachments.length,
+    };
+  }
+
+  function updateDraftSizeLabel() {
+    if (!el.draftSizeLabel) return;
+    const info = draftSizeInfo();
+    el.draftSizeLabel.textContent = `DRAFT SIZE: ${info.totalMb} MB`;
+    el.draftSizeLabel.title = `Estimated draft size: message ${info.textMb} MB, embedded images ${info.embeddedMb} MB, attachments ${info.attachmentMb} MB.`;
+  }
+
   function limitErrorFor(list) {
     const items = Array.isArray(list) ? list : [];
     const badFile = items.find((att) => att && Number(att.size) >= MAX_BYTES);
@@ -513,11 +567,14 @@
     buildPreviewNotice,
     formatMb,
     totalBytes,
+    draftSizeInfo,
     limitError: limitErrorFor,
     readFileAsDataUrl,
   };
 
   GM.initAttachments = initAttachments;
+  GM.getDraftSizeInfo = draftSizeInfo;
+  GM.updateDraftSizeLabel = updateDraftSizeLabel;
   GM.getAttachmentLimitError = limitErrorFor;
   GM.buildAttachmentPreviewHtml = buildPreviewNotice;
   GM.restoreAttachments = restoreAttachments;

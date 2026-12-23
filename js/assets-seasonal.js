@@ -93,6 +93,108 @@
     ctx.restore();
   }
 
+  function moonGlow(ctx, x, y, r, color) {
+    const glow = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2.2);
+    glow.addColorStop(0, color || 'rgba(255, 236, 170, 0.42)');
+    glow.addColorStop(1, 'rgba(255, 236, 170, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe8a3';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(214, 160, 62, 0.35)';
+    ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.15, r * 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + r * 0.22, y + r * 0.28, r * 0.14, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function marigold(ctx, x, y, r, petal, center) {
+    ctx.save();
+    ctx.fillStyle = petal;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.34, r * 0.2, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = center || '#7a2a10';
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function shamrock(ctx, x, y, s, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    for (const [dx, dy] of [[0, -s * 0.42], [-s * 0.4, s * 0.2], [s * 0.4, s * 0.2]]) {
+      ctx.save();
+      ctx.translate(x + dx, y + dy);
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.2);
+      ctx.bezierCurveTo(-s * 0.65, -s * 0.05, -s * 0.42, -s * 0.68, 0, -s * 0.34);
+      ctx.bezierCurveTo(s * 0.42, -s * 0.68, s * 0.65, -s * 0.05, 0, s * 0.2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(2, s * 0.12);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y + s * 0.18);
+    ctx.quadraticCurveTo(x + s * 0.12, y + s * 0.58, x - s * 0.08, y + s * 0.74);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function droplet(ctx, x, y, s, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y - s);
+    ctx.bezierCurveTo(x + s * 0.65, y - s * 0.12, x + s * 0.52, y + s * 0.62, x, y + s * 0.62);
+    ctx.bezierCurveTo(x - s * 0.52, y + s * 0.62, x - s * 0.65, y - s * 0.12, x, y - s);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(x - s * 0.16, y + s * 0.14, s * 0.12, s * 0.24, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function poppy(ctx, x, y, r, red, dark) {
+    ctx.save();
+    ctx.fillStyle = red || '#b91c1c';
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(a) * r * 0.52, y + Math.sin(a) * r * 0.52, r * 0.52, r * 0.36, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = dark || '#1f1418';
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function pretzel(ctx, x, y, s, color) {
+    ctx.save();
+    ctx.strokeStyle = color || '#f59e0b';
+    ctx.lineWidth = Math.max(4, s * 0.16);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - s * 0.62, y - s * 0.28);
+    ctx.bezierCurveTo(x - s * 0.95, y + s * 0.55, x - s * 0.12, y + s * 0.72, x, y + s * 0.08);
+    ctx.bezierCurveTo(x + s * 0.12, y + s * 0.72, x + s * 0.95, y + s * 0.55, x + s * 0.62, y - s * 0.28);
+    ctx.bezierCurveTo(x + s * 0.38, y - s * 0.86, x + s * 0.08, y - s * 0.2, x, y + s * 0.08);
+    ctx.bezierCurveTo(x - s * 0.08, y - s * 0.2, x - s * 0.38, y - s * 0.86, x - s * 0.62, y - s * 0.28);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function bat(ctx, x, y, s, color) {
     ctx.save();
     ctx.fillStyle = color;
@@ -536,6 +638,184 @@
       ovalLeaf(ctx, 1058, 306, 15, 8, -0.3, '#86efac');
       title(ctx, 72, 176, 'FOR THE PLANET', 'EARTH DAY & GREEN WEEK', '#f0fdf4', '#86efac', 62);
     },
+
+    midAutumn(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#100b24'], [0.55, '#2b1a54'], [1, '#4f2a6e']]);
+      const r = rng(91);
+      ctx.fillStyle = 'rgba(255, 241, 198, 0.55)';
+      for (let i = 0; i < 42; i++) { ctx.beginPath(); ctx.arc(r() * w, r() * 220, 1 + r() * 1.8, 0, Math.PI * 2); ctx.fill(); }
+      moonGlow(ctx, 958, 145, 82);
+      /* soft cloud bands */
+      ctx.fillStyle = 'rgba(208, 178, 245, 0.22)';
+      for (const [cx, cy, rw, rh] of [[760, 220, 120, 26], [1090, 266, 150, 30], [850, 88, 78, 16]]) {
+        ctx.beginPath(); ctx.ellipse(cx, cy, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      /* hanging lanterns */
+      for (const [lx, ly, ls, color] of [[746, 292, 20, '#ffd166'], [840, 310, 15, '#fb923c'], [1124, 244, 18, '#ffd166']]) {
+        ctx.strokeStyle = 'rgba(255, 224, 160, 0.55)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, ly - ls * 1.2); ctx.stroke();
+        ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(lx, ly, ls, ls * 1.3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7a2a10'; ctx.fillRect(lx - ls * 0.45, ly - ls * 1.4, ls * 0.9, 4);
+        ctx.fillRect(lx - ls * 0.45, ly + ls * 1.25, ls * 0.9, 4);
+      }
+      title(ctx, 72, 176, 'MID-AUTUMN NIGHT', 'MOON & REUNION FESTIVAL', '#fff2cc', '#f6c453', 58);
+    },
+
+    holi(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#2d1150'], [0.5, '#5b1a68'], [1, '#921c4b']]);
+      const bursts = [[934, 114, 52, 'rgba(250, 204, 21, 0.9)'], [1056, 222, 64, 'rgba(244, 114, 182, 0.86)'], [1132, 108, 42, 'rgba(56, 189, 248, 0.82)'], [852, 268, 34, 'rgba(74, 222, 128, 0.8)'], [990, 330, 34, 'rgba(251, 146, 60, 0.82)'], [772, 160, 24, 'rgba(192, 132, 252, 0.78)']];
+      for (const [bx, by, br, color] of bursts) {
+        const g = ctx.createRadialGradient(bx, by, 2, bx, by, br);
+        g.addColorStop(0, color); g.addColorStop(0.55, color.replace(/0\.\d+\)/, '0.55)')); g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+      }
+      const r = rng(97);
+      for (let i = 0; i < 30; i++) {
+        ctx.save(); ctx.translate(650 + r() * 520, 20 + r() * 330); ctx.rotate(r() * 3);
+        ctx.fillStyle = ['#facc15', '#f472b6', '#38bdf8', '#4ade80', '#fb923c', '#c084fc'][i % 6];
+        ctx.fillRect(-8, -3, 16, 6); ctx.restore();
+      }
+      title(ctx, 72, 176, 'FESTIVAL OF COLORS', 'HOLI CELEBRATION', '#fff6da', '#facc15', 60);
+    },
+
+    songkran(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#05303a'], [0.55, '#0c6579'], [1, '#14a3b8']]);
+      /* water waves */
+      for (const [yy, color, alpha] of [[310, '#0891b2', 0.55], [336, '#67e8f9', 0.35], [356, '#a5f3fc', 0.2]]) {
+        ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color;
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.bezierCurveTo(260, yy - 46, 480, yy + 38, 760, yy - 6); ctx.bezierCurveTo(940, yy - 34, 1080, yy + 26, w, yy - 10); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+      /* golden floral rings */
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)'; ctx.lineWidth = 3;
+      for (const rr of [48, 78, 108]) { ctx.beginPath(); ctx.arc(968, 166, rr, 0, Math.PI * 2); ctx.stroke(); }
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ctx.beginPath(); ctx.ellipse(968 + Math.cos(a) * 62, 166 + Math.sin(a) * 62, 22, 11, a, 0, Math.PI * 2); ctx.stroke(); }
+      for (const [dx, dy, ds, color] of [[760, 118, 24, '#e0f2fe'], [1110, 82, 20, '#a5f3fc'], [830, 236, 16, '#fde68a'], [1160, 222, 26, '#e0f2fe'], [690, 214, 14, '#67e8f9']]) droplet(ctx, dx, dy, ds, color);
+      title(ctx, 72, 176, 'SONGKRAN', 'WATER FESTIVAL', '#ecfeff', '#fde047', 64);
+    },
+
+    oktoberfest(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#31180a'], [0.55, '#6b3a15'], [1, '#8f511b']]);
+      /* Bavarian check pattern on the right edge */
+      ctx.save(); ctx.globalAlpha = 0.35;
+      for (let y = 0; y < h; y += 32) for (let x = 1020; x < w; x += 32) {
+        if (((x - 1020) / 32 + y / 32) % 2 === 0) { ctx.fillStyle = '#93c5fd'; ctx.fillRect(x, y, 32, 32); }
+      }
+      ctx.restore();
+      /* wheat stalks */
+      ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (const [sx, sy, lean] of [[730, 320, -18], [784, 336, -8], [682, 330, -28]]) {
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + lean * 0.4, sy - 110, sx + lean, sy - 200); ctx.stroke();
+        for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(sx + lean * (0.5 + i * 0.1), sy - 110 - i * 22, 7, 14, 0.5, 0, Math.PI * 2); ctx.fillStyle = '#fbbf24'; ctx.fill(); }
+      }
+      pretzel(ctx, 948, 170, 116, '#fbbf24');
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      for (const [dx, dy] of [[910, 144], [980, 154], [946, 200]]) { ctx.beginPath(); ctx.arc(dx, dy, 2.4, 0, Math.PI * 2); ctx.fill(); }
+      title(ctx, 72, 176, 'OKTOBERFEST', 'HARVEST SOCIAL', '#fff4dc', '#fbbf24', 64);
+    },
+
+    diaDeMuertos(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#1a0c28'], [0.55, '#3a1a58'], [1, '#67236b']]);
+      /* papel picado banners */
+      const cols = ['#f97316', '#ec4899', '#facc15', '#22d3ee', '#a78bfa', '#f97316', '#ec4899'];
+      for (let i = 0; i < 7; i++) {
+        const bx = 660 + i * 76, by = 22 + Math.sin(i * 1.2) * 10;
+        ctx.strokeStyle = 'rgba(255, 241, 220, 0.4)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(bx + 38, by); ctx.lineTo(bx + 76, 0); ctx.stroke();
+        ctx.fillStyle = cols[i]; ctx.fillRect(bx + 4, by, 70, 38);
+        ctx.fillStyle = 'rgba(26, 12, 40, 0.72)';
+        ctx.beginPath(); ctx.arc(bx + 39, by + 19, 9, 0, Math.PI * 2); ctx.fill();
+        for (const dx of [16, 62]) { ctx.beginPath(); ctx.arc(bx + dx, by + 10, 5, 0, Math.PI * 2); ctx.fill(); }
+      }
+      marigold(ctx, 858, 268, 36, '#f97316', '#7a2a10'); marigold(ctx, 946, 310, 28, '#facc15', '#7a2a10'); marigold(ctx, 1036, 246, 42, '#fb923c', '#7a2a10'); marigold(ctx, 1112, 326, 30, '#f472b6', '#7a2a10');
+      /* candle lights */
+      for (const [cx, cy] of [[800, 290], [1088, 162]]) {
+        const g = ctx.createRadialGradient(cx, cy - 14, 1, cx, cy - 14, 36);
+        g.addColorStop(0, 'rgba(255, 220, 140, 0.85)'); g.addColorStop(1, 'rgba(255, 220, 140, 0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy - 14, 36, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff3c4'; ctx.fillRect(cx - 4, cy - 14, 8, 24); ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.ellipse(cx, cy - 22, 4, 8, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      title(ctx, 72, 176, 'DIA DE LOS MUERTOS', 'REMEMBRANCE NIGHT', '#ffeccf', '#fb923c', 58);
+    },
+
+    stPatricks(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#062716'], [0.55, '#12542f'], [1, '#1d7a43']]);
+      const r = rng(103);
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
+      for (let i = 0; i < 26; i++) { ctx.beginPath(); ctx.arc(680 + r() * 500, 20 + r() * 320, 1.5 + r() * 2, 0, Math.PI * 2); ctx.fill(); }
+      shamrock(ctx, 926, 148, 74, '#4ade80'); shamrock(ctx, 1084, 232, 54, '#22c55e'); shamrock(ctx, 1098, 88, 32, '#86efac'); shamrock(ctx, 806, 268, 34, '#22c55e');
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.42)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(958, 180, 152, Math.PI * 1.05, Math.PI * 1.62); ctx.stroke();
+      title(ctx, 72, 176, "ST. PATRICK'S DAY", 'COMMUNITY SOCIAL', '#f0fdf4', '#facc15', 62);
+    },
+
+    womensDay(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#2c0f3e'], [0.55, '#5e1f78'], [1, '#97308a']]);
+      /* spotlight arc */
+      ctx.strokeStyle = 'rgba(244, 114, 182, 0.4)'; ctx.lineWidth = 2;
+      for (const rr of [140, 212, 284]) { ctx.beginPath(); ctx.arc(965, 350, rr, Math.PI * 1.02, Math.PI * 1.98); ctx.stroke(); }
+      /* stylized petals / flower */
+      const fx = 948, fy = 172;
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        ctx.save(); ctx.translate(fx + Math.cos(a) * 62, fy + Math.sin(a) * 62); ctx.rotate(a);
+        ctx.fillStyle = i % 2 ? 'rgba(244, 114, 182, 0.78)' : 'rgba(196, 181, 253, 0.72)';
+        ctx.beginPath(); ctx.ellipse(0, 0, 48, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(fx, fy, 27, 0, Math.PI * 2); ctx.fill();
+      for (const [sx, sy, sr] of [[760, 92, 12], [1128, 104, 14], [1110, 304, 10], [790, 286, 9]]) star(ctx, sx, sy, sr, 'rgba(253, 230, 138, 0.75)');
+      title(ctx, 72, 176, "WOMEN'S DAY", 'INTERNATIONAL / COMMUNITY EVENT', '#fff2fb', '#f9a8d4', 66);
+    },
+
+    pride(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#171236'], [0.55, '#2e2468'], [1, '#473397']]);
+      /* spectrum ribbon bands on the right */
+      const colors = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899'];
+      ctx.save(); ctx.translate(900, 0); ctx.transform(1, 0, -0.35, 1, 180, 0);
+      colors.forEach((color, i) => { ctx.fillStyle = color; ctx.globalAlpha = 0.72; ctx.fillRect(0, 28 + i * 34, 520, 34); });
+      ctx.restore();
+      ctx.fillStyle = 'rgba(23, 18, 54, 0.3)'; ctx.fillRect(0, 0, w, h);
+      for (const [sx, sy, sr] of [[700, 84, 12], [1132, 74, 14], [1140, 306, 10], [714, 298, 9], [968, 62, 8]]) star(ctx, sx, sy, sr, 'rgba(255, 255, 255, 0.78)');
+      title(ctx, 72, 176, 'PRIDE MONTH', 'COMMUNITY & ALLY EVENTS', '#ffffff', '#f0abfc', 66);
+    },
+
+    remembrance(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#141c2f'], [0.55, '#26344f'], [1, '#3a4a63']]);
+      const r = rng(107);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+      for (let i = 0; i < 34; i++) { ctx.beginPath(); ctx.arc(r() * w, r() * 230, 1 + r() * 1.5, 0, Math.PI * 2); ctx.fill(); }
+      /* poppies on stems */
+      ctx.strokeStyle = '#6b8f71'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      for (const [px, py, pr] of [[884, 230, 34], [972, 170, 44], [1064, 244, 38], [1144, 138, 28], [790, 292, 22]]) {
+        ctx.beginPath(); ctx.moveTo(px, 380); ctx.quadraticCurveTo(px + (px > 950 ? -22 : 18), 280, px, py); ctx.stroke();
+        poppy(ctx, px, py, pr, '#b91c1c', '#1f1418');
+      }
+      /* small candle of remembrance */
+      const g = ctx.createRadialGradient(704, 250, 2, 704, 250, 54);
+      g.addColorStop(0, 'rgba(253, 224, 140, 0.8)'); g.addColorStop(1, 'rgba(253, 224, 140, 0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(704, 250, 54, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(690, 250, 28, 56); ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.ellipse(704, 238, 7, 15, 0, 0, Math.PI * 2); ctx.fill();
+      title(ctx, 72, 176, 'REMEMBRANCE DAY', 'VETERANS & SERVICE', '#f8f5ee', '#e7c27a', 62);
+    },
+
+    boxingDay(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#2b0d19'], [0.55, '#571b35'], [1, '#822443']]);
+      const r = rng(113);
+      ctx.fillStyle = 'rgba(255, 244, 240, 0.62)';
+      for (let i = 0; i < 42; i++) { ctx.beginPath(); ctx.arc(r() * w, r() * h, 1 + r() * 2.2, 0, Math.PI * 2); ctx.fill(); }
+      /* gift boxes */
+      for (const [gx, gy, gw, gh, color, ribbon] of [[946, 214, 112, 90, '#f5b942', '#9f1239'], [1076, 244, 84, 70, '#f8fafc', '#be185d'], [996, 144, 72, 64, '#e11d48', '#fde68a']]) {
+        ctx.fillStyle = color; ctx.fillRect(gx, gy, gw, gh);
+        ctx.fillStyle = ribbon; ctx.fillRect(gx + gw / 2 - 7, gy, 14, gh); ctx.fillRect(gx, gy + gh / 2 - 7, gw, 14);
+        ctx.fillRect(gx - 6, gy - 10, gw + 12, 12);
+      }
+      /* evergreen sprigs */
+      for (const [ex, ey, er] of [[806, 290, 0.6], [1110, 112, -0.5], [772, 106, -0.3]]) {
+        ctx.save(); ctx.translate(ex, ey); ctx.rotate(er); ctx.strokeStyle = '#2f7d4d'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(70, 0); ctx.stroke();
+        ctx.lineWidth = 2.4; for (let i = 1; i <= 5; i++) { const nx = i * 13; ctx.beginPath(); ctx.moveTo(nx, 0); ctx.lineTo(nx + 10, -13); ctx.moveTo(nx, 0); ctx.lineTo(nx + 10, 13); ctx.stroke(); }
+        ctx.restore();
+      }
+      title(ctx, 72, 176, 'BOXING DAY', 'POST-HOLIDAY HOURS', '#fff4f0', '#f5b942', 64);
+    },
   };
 
   /* Footer art generated from a shared template + small per-theme motif */
@@ -571,6 +851,62 @@
       ctx.beginPath(); ctx.ellipse(144, 128, 15, 9, -0.3, 0, Math.PI * 2); ctx.fill();
       ovalLeaf(ctx, 1072, 118, 22, 11, -0.6, '#86efac');
       ovalLeaf(ctx, 1020, 152, 15, 8, 0.4, '#bbf7d0');
+    }],
+    midAutumn: ['#1b1238', 'MID-AUTUMN / MOON FESTIVAL', '#fff2cc', '#f6c453', (ctx) => {
+      moonGlow(ctx, 138, 118, 34);
+      moonGlow(ctx, 1062, 124, 28);
+      for (const [lx, ly, ls] of [[220, 132, 16], [1004, 150, 14]]) {
+        ctx.fillStyle = '#f6c453'; ctx.beginPath(); ctx.ellipse(lx, ly, ls, ls * 1.25, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7a2a10'; ctx.fillRect(lx - ls * 0.45, ly - ls * 1.35, ls * 0.9, 4);
+      }
+    }],
+    holi: ['#3a1245', 'HOLI / FESTIVAL OF COLORS', '#fff6da', '#facc15', (ctx) => {
+      const r = rng(127);
+      for (let i = 0; i < 32; i++) { ctx.fillStyle = ['#facc15', '#f472b6', '#38bdf8', '#4ade80', '#fb923c', '#c084fc'][i % 6]; ctx.beginPath(); ctx.arc(110 + r() * 980, 34 + r() * 160, 4 + r() * 10, 0, Math.PI * 2); ctx.fill(); }
+    }],
+    songkran: ['#0a4354', 'SONGKRAN / WATER FESTIVAL', '#ecfeff', '#fde047', (ctx) => {
+      for (const [dx, dy, ds, color] of [[118, 118, 28, '#a5f3fc'], [178, 152, 18, '#e0f2fe'], [1064, 122, 26, '#a5f3fc'], [1120, 160, 16, '#fde68a']]) droplet(ctx, dx, dy, ds, color);
+    }],
+    oktoberfest: ['#42260f', 'OKTOBERFEST / HARVEST SOCIAL', '#fff4dc', '#fbbf24', (ctx) => {
+      pretzel(ctx, 136, 122, 50, '#fbbf24');
+      ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(1062, 176); ctx.lineTo(1084, 72); ctx.stroke();
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.ellipse(1072 + i * 4, 88 + i * 18, 6, 12, 0.5, 0, Math.PI * 2); ctx.fill(); }
+    }],
+    diaDeMuertos: ['#1f0f2e', 'DIA DE LOS MUERTOS / REMEMBRANCE', '#ffeccf', '#fb923c', (ctx) => {
+      marigold(ctx, 128, 116, 30, '#f97316', '#7a2a10');
+      marigold(ctx, 1068, 126, 34, '#fb923c', '#7a2a10');
+      marigold(ctx, 1008, 156, 20, '#f472b6', '#7a2a10');
+      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.ellipse(196, 98, 5, 11, 0, 0, Math.PI * 2); ctx.fill();
+    }],
+    stPatricks: ['#0c3b24', "ST. PATRICK'S DAY / COMMUNITY SOCIAL", '#f0fdf4', '#facc15', (ctx) => {
+      shamrock(ctx, 134, 122, 32, '#4ade80');
+      shamrock(ctx, 1064, 118, 28, '#22c55e');
+      shamrock(ctx, 1012, 148, 16, '#86efac');
+    }],
+    womensDay: ['#411555', "WOMEN'S DAY / COMMUNITY EVENT", '#fff2fb', '#f9a8d4', (ctx) => {
+      for (const [fx, fy] of [[134, 118], [1064, 122]]) {
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ctx.fillStyle = i % 2 ? '#f9a8d4' : '#c4b5fd'; ctx.beginPath(); ctx.ellipse(fx + Math.cos(a) * 22, fy + Math.sin(a) * 22, 16, 8, a, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(fx, fy, 10, 0, Math.PI * 2); ctx.fill();
+      }
+    }],
+    pride: ['#241c56', 'PRIDE MONTH / COMMUNITY & ALLY EVENTS', '#ffffff', '#f0abfc', (ctx) => {
+      const cols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899'];
+      cols.forEach((c, i) => { ctx.fillStyle = c; ctx.globalAlpha = 0.85; ctx.fillRect(84, 62 + i * 18, 72, 18); ctx.fillRect(1044, 62 + i * 18, 72, 18); });
+      ctx.globalAlpha = 1;
+    }],
+    remembrance: ['#1c2a45', 'REMEMBRANCE DAY / VETERANS & SERVICE', '#f8f5ee', '#e7c27a', (ctx) => {
+      poppy(ctx, 134, 120, 34, '#b91c1c', '#1f1418');
+      poppy(ctx, 192, 148, 20, '#b91c1c', '#1f1418');
+      poppy(ctx, 1064, 124, 32, '#b91c1c', '#1f1418');
+    }],
+    boxingDay: ['#3a1226', 'BOXING DAY / POST-HOLIDAY HOURS', '#fff4f0', '#f5b942', (ctx) => {
+      for (const [gx, gy, gw, gh, color, ribbon] of [[104, 92, 64, 54, '#f5b942', '#9f1239'], [1054, 98, 72, 56, '#f8fafc', '#be185d']]) {
+        ctx.fillStyle = color; ctx.fillRect(gx, gy, gw, gh);
+        ctx.fillStyle = ribbon; ctx.fillRect(gx + gw / 2 - 5, gy, 10, gh); ctx.fillRect(gx, gy + gh / 2 - 5, gw, 10);
+        ctx.fillRect(gx - 4, gy - 8, gw + 8, 9);
+      }
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      for (const [sx, sy] of [[214, 96], [1008, 130], [1134, 152], [850, 84]]) { ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill(); }
     }],
   };
 

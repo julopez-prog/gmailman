@@ -34,7 +34,7 @@
       view: 'templates',
       target: '#template-cards',
       title: 'Pick a Template',
-      body: 'The Templates tab holds 32 designs for business updates, holidays, and seasons. Use the filters to narrow the list. Click a card to load its subject, HTML, and colors into the editor. You stay on the Templates tab so you can compare designs.',
+      body: 'The Templates tab holds 107 designs for events, community work, operations, business updates, holidays, and seasons. Use the filters for Events, Community, Org Ops, Business, Holidays, and Seasons. Click a card to load its subject, HTML, and colors into the editor. You stay on the Templates tab so you can compare designs.',
     },
     {
       tab: 'compose',
@@ -48,7 +48,7 @@
       view: 'compose',
       target: '#wysiwyg-toolbar',
       title: 'Write and Format the Email',
-      body: 'Type in the Message Creator. Bold, italic, underline, strikethrough, headings, fonts, text color, alignment, lists, links, buttons, images, and file attachments are in the toolbar. The Editor tab row holds Undo, Redo, Copy for Gmail, Inspect, and Smart Compose. Use Desktop or Phone to check the layout at 600px or 375px. Images can be resized, duplicated, given alt text, or deleted. Use + FILE to attach any file below 25 MB as a file card or button.',
+      body: 'Type in the Message Creator. Bold, italic, underline, strikethrough, headings, fonts, text color, alignment, lists, links, buttons, images, and file attachments are in the toolbar. The Editor tab row holds Undo, Redo, Copy for Gmail, Inspect, and Smart Compose. Use Desktop or Phone to check the layout at 600px or 375px. Images can be resized, duplicated, given alt text, or deleted. Use + FILE to attach any file below 25 MB as a file card or button. The footer shows the estimated draft size in MB. SAVE DRAFT asks whether to create a new draft or update a saved one, then opens the Drafts tab.',
     },
     {
       tab: 'compose',
@@ -100,14 +100,14 @@
       view: 'templates',
       target: '#template-cards',
       title: 'Layout and Templates',
-      body: 'The tabs above the Message Creator open tools without replacing the editor. Layout has 12 structural starts. Templates has 32 designs with filters for All, Holidays, Seasons, Business, and Saved. The style toggle chooses between the full themed email and a neutral palette. The ribbon also holds Signature, Blocks, Brand, and Tokens.',
+      body: 'The tabs above the Message Creator open tools without replacing the editor. Layout has 12 structural starts. Templates has 107 designs with filters for Events, Community, Org Ops, Business, Holidays, Seasons, and Saved. The style toggle chooses between the full themed email and a neutral palette. The ribbon also holds Signature, Blocks, Brand, and Tokens.',
     },
     {
       tab: 'compose',
       view: 'compose',
       target: '#composer-card',
       title: 'Edit Like Gmail',
-      body: 'The Message Creator stays open beside the live preview. Desktop and Phone switch the editor and preview between 600px and 375px. The toolbar formats text and inserts links, CTA buttons, images, file attachments, text-over-image banners, Drive files, blocks, dividers, spacers, the {{name}} token, and your signature. Use + FILE for any file type below 25 MB and choose a file card or button with editable text. Select an image to resize it with eight handles, copy it, duplicate it, edit its alt text, or delete it.',
+      body: 'The Message Creator stays open beside the live preview. Desktop and Phone switch the editor and preview between 600px and 375px. The toolbar formats text and inserts links, CTA buttons, images, file attachments, text-over-image banners, Drive files, blocks, dividers, spacers, the {{name}} token, and your signature. Use + FILE for any file type below 25 MB and choose a file card or button with editable text. Select an image to resize it with eight handles, copy it, duplicate it, edit its alt text, or delete it. The footer shows the estimated draft size in MB. SAVE DRAFT opens a dialog to create a new draft or update a saved draft, then switches to the Drafts tab.',
     },
     {
       tab: 'compose',
@@ -182,7 +182,7 @@
       tab: 'manual',
       target: '#nav-tab-manual',
       title: 'User Manual',
-      body: 'Open the User Manual tab for these 15 steps plus reference cards on OAuth, publishing, templates, tokens, blocks, brand tools, and delivery limits.',
+      body: 'Open the User Manual tab for these 15 steps plus reference cards on OAuth, publishing, templates, tokens, blocks, brand tools, drafts, and delivery limits.',
     },
   ];
 
@@ -198,11 +198,11 @@
     },
     {
       title: 'Layout and Templates',
-      html: 'The Compose view has a row of tabs above the Message Creator. In the simple workspace it shows <strong>Editor, Layout, Templates, Tokens</strong>. Dev Mode adds <strong>Signature, Blocks, Brand</strong> and a wider Editor ribbon. <strong>Layout</strong> has 12 starting structures: Hero Banner, Two-Column Updates, Story + Sidebar, Minimal Note, Digest List, Feature Split, Editorial Feature, Event Agenda, Quote Spotlight, Number Highlights, FAQ and Contact, and Formal Letter. <strong>Templates</strong> has 32 designs with filters for All, Holidays, Seasons, Business, and Saved in Dev Mode. The theme toggle in Dev Mode chooses whether a seasonal card loads its full themed HTML and palette or keeps a neutral palette. Clicking a layout or template loads it into the editor and keeps the current tab open.',
+      html: 'The Compose view has a row of tabs above the Message Creator. In the simple workspace it shows <strong>Editor, Layout, Templates, Tokens</strong>. Dev Mode adds <strong>Signature, Blocks, Brand</strong> and a wider Editor ribbon. <strong>Layout</strong> has 12 starting structures: Hero Banner, Two-Column Updates, Story + Sidebar, Minimal Note, Digest List, Feature Split, Editorial Feature, Event Agenda, Quote Spotlight, Number Highlights, FAQ and Contact, and Formal Letter. <strong>Templates</strong> has 107 designs with filters for Events, Community, Org Ops, Business, Holidays, Seasons, and Saved in Dev Mode. The theme toggle in Dev Mode chooses whether a seasonal card loads its full themed HTML and palette or keeps a neutral palette. Clicking a layout or template loads it into the editor and keeps the current tab open.',
     },
     {
       title: 'Edit the Email',
-      html: 'The <strong>Desktop / Phone</strong> toggle switches the editor and preview between a 600px Gmail width and a 375px phone width. In simple mode the toolbar handles bold, italic, underline, strikethrough, headings, font family, text color, alignment, lists, links, CTA buttons, images, and file attachments. Dev Mode adds font sizes, letter styles, highlight and background colors, text-over-image banners, Google Drive files, content blocks, dividers, spacers, the name token, and signatures. Use <strong>+ FILE</strong> to attach any file type below 25 MB. Choose <strong>File card (as is)</strong> or <strong>Button</strong> with editable text. The editor shows the estimated size in MB and warns that Gmail requires each file to stay below 25 MB. Select an image to copy it, duplicate it, resize it with eight handles, edit its alt text, or delete it. Use <strong>INSPECT</strong> in Dev Mode to check HTML and clean pasted Word or Docs markup. <strong>DISCARD DRAFT</strong> clears the message, subject, Cc/Bcc, attachments, and send options.',
+      html: 'The <strong>Desktop / Phone</strong> toggle switches the editor and preview between a 600px Gmail width and a 375px phone width. In simple mode the toolbar handles bold, italic, underline, strikethrough, headings, font family, text color, alignment, lists, links, CTA buttons, images, and file attachments. Dev Mode adds font sizes, letter styles, highlight and background colors, text-over-image banners, Google Drive files, content blocks, dividers, spacers, the name token, and signatures. Use <strong>+ FILE</strong> to attach any file type below 25 MB. Choose <strong>File card (as is)</strong> or <strong>Button</strong> with editable text. The editor shows the estimated size in MB and warns that Gmail requires each file to stay below 25 MB. The composer footer shows the estimated draft size, counting the message, inline images and attachments. <strong>SAVE DRAFT</strong> opens a dialog that asks whether to create a new draft or update an existing saved draft before saving. Saved drafts appear on the <strong>Drafts</strong> tab, where you can open, rename or delete them. Select an image to copy it, duplicate it, resize it with eight handles, edit its alt text, or delete it. Use <strong>INSPECT</strong> in Dev Mode to check HTML and clean pasted Word or Docs markup. <strong>DISCARD DRAFT</strong> clears the message, subject, Cc/Bcc, attachments, and send options.',
     },
     {
       title: 'Edit a Link, Button, or Image in Place',
@@ -266,7 +266,7 @@
     {
       tag: 'REFERENCE: TEMPLATES',
       title: 'Templates, Filters, and Card Styles',
-      html: 'Each template card has a themed background, badge, and readability overlay. Use the filter pills in <strong>Templates</strong> to browse <strong>All</strong>, <strong>Business</strong> (18 designs including Product Update, Webinar Invite, Feedback Request, Welcome and Next Steps, Invoice Reminder, Press Release, Fundraiser Appeal, and Service Notice), <strong>Holidays</strong> (Christmas, Halloween, New Year\'s Eve, Valentine\'s Day, Lunar New Year, Ramadan and Eid, Diwali, Hanukkah), and <strong>Seasons</strong> (Easter and Spring, Summer, Autumn and Thanksgiving, Back-to-School, Graduation and Year-End, Earth Day and Green Week). Dev Mode adds <strong>Saved</strong> for custom templates. The style toggle in Dev Mode chooses between <strong>Full holiday email styling</strong>, which loads the themed HTML, palette, and subject, and <strong>Card theme only</strong>, which keeps the card themed and loads a neutral palette. <strong>Reset Sample</strong> restores the active template. In simple mode the Templates tab shows the built-in designs and filters without custom templates or theme controls.',
+      html: 'Each template card has a themed background, badge, and readability overlay. Use the filter pills in <strong>Templates</strong> to browse <strong>All</strong>, <strong>Events</strong> (15 designs from save-the-date cards to load-in instructions and photo galleries), <strong>Community</strong> (15 designs for welcomes, spotlights, cohorts, votes, mutual aid and town halls), <strong>Org Ops</strong> (15 designs for board packets, governance, policy, security, audits and new hires), <strong>Business</strong> (30 designs including product updates, release notes, billing, shipping and lifecycle mail), <strong>Holidays</strong> (18 designs including Christmas, Halloween, New Year\'s Eve, Valentine\'s Day, Lunar New Year, Ramadan and Eid, Diwali, Hanukkah, Mid-Autumn, Holi, Songkran, Oktoberfest, Dia de los Muertos, St. Patrick\'s Day, International Women\'s Day, Pride Month, Remembrance Day and Boxing Day), and <strong>Seasons</strong> (14 designs covering Easter, Summer, Autumn, Back-to-School, Graduation, Earth Day, monsoon and heatwave advisories, spring kickoff, hybrid reset, anniversaries and office moves). Dev Mode adds <strong>Saved</strong> for custom templates. The style toggle in Dev Mode chooses between <strong>Full holiday email styling</strong>, which loads the themed HTML, palette, and subject, and <strong>Card theme only</strong>, which keeps the card themed and loads a neutral palette. <strong>Reset Sample</strong> restores the active template. In simple mode the Templates tab shows the built-in designs and filters without custom templates or theme controls.',
     },
     {
       tag: 'REFERENCE: TOKENS',
@@ -277,6 +277,11 @@
       tag: 'REFERENCE: BLOCKS AND BRAND',
       title: 'Content Blocks, Brand Kit, and Inspect Tools',
       html: 'In Dev Mode, use <strong>+ BLOCK</strong> or the <strong>Blocks</strong> tab to insert info and warning callouts, dividers, spacers, disclaimers with an unsubscribe link, social and QR rows, and speaker cards. The <strong>Brand</strong> tab stores accent, background, and text colors, font, logo, sender name, footer text, unsubscribe email, and an optional auto-appended footer. Its contrast checker reports AA and AAA results. <strong>INSPECT</strong> checks the editor HTML for excess markup, risky tags, missing alt text, and unknown tokens. <strong>Clean pasted HTML</strong> removes Word and Docs formatting, and broken remote images fall back to a placeholder.',
+    },
+    {
+      tag: 'REFERENCE: DRAFTS AND BACKUP',
+      title: 'Saved Drafts, Sizes, and Browser Storage',
+      html: '<p>The composer footer shows an estimated draft size in MB, counting the message text, inline images and attachments. Click <strong>SAVE DRAFT</strong> next to <strong>DISCARD DRAFT</strong> to open the save dialog before anything is written.</p><ul><li><strong>New or existing:</strong> the dialog asks whether to create a new draft or update a saved draft. New draft asks for a name. Update a saved draft shows a dropdown of saved entries and replaces the selected one with the current message. If you already opened a saved draft, the dialog starts on update for that draft.</li><li><strong>Drafts tab:</strong> after saving, the app switches to the <strong>Drafts</strong> tab between Compose and Delivery. Each card shows the draft name, subject, text preview, last update time, attachment count and estimated MB. From there you can open, rename or delete a draft. Opening a draft restores the subject, message, Cc/Bcc, background, template and attachments.</li><li><strong>Storage limits:</strong> saved drafts use this browser\'s localStorage, which is small and local to this browser profile. Drafts with large attachments can exceed the quota. If saving fails, remove a large attachment, delete an old draft, or export the draft as JSON in Dev Mode before trying again.</li><li><strong>Session draft vs saved draft:</strong> the current message is kept in session storage across a same-tab Google sign-in redirect. A saved draft stays on the Drafts tab until you delete it. <strong>DISCARD DRAFT</strong> clears the editor and Cc/Bcc but does not delete saved drafts.</li></ul>',
     },
     {
       tag: 'REFERENCE: LIMITS',

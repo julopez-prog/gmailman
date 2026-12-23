@@ -110,6 +110,8 @@
       panel.classList.toggle('active', panel.id === `tab-${tabName}`);
     });
 
+    if (tabName === 'drafts' && GM.renderDraftsList) GM.renderDraftsList();
+
     if (tabName === 'delivery') {
       movePreviewTo('delivery');
       if (!state.devMode) {

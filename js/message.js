@@ -162,6 +162,7 @@
     }
 
     applyPreviewModeUI();
+    if (GM.updateDraftSizeLabel) GM.updateDraftSizeLabel();
     if (GM.updateSmartHint) GM.updateSmartHint();
     if (GM.updatePreflight) GM.updatePreflight();
     if (GM.tokens) GM.tokens.updateLintUI();

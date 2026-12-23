@@ -27,6 +27,27 @@
     return Array.isArray(saved) ? saved : [];
   }
 
+  function loadDraftsState() {
+    const saved = GM.readJsonStorage(K.DRAFTS, []);
+    if (!Array.isArray(saved)) return [];
+    return saved
+      .filter((draft) => draft && typeof draft === 'object' && typeof draft.id === 'string' && typeof draft.html === 'string')
+      .map((draft, index) => ({
+        ...draft,
+        id: draft.id || `draft_restored_${index}`,
+        name: String(draft.name || draft.subject || 'Untitled draft').trim() || 'Untitled draft',
+        subject: typeof draft.subject === 'string' ? draft.subject : '',
+        html: draft.html,
+        cc: typeof draft.cc === 'string' ? draft.cc : '',
+        bcc: typeof draft.bcc === 'string' ? draft.bcc : '',
+        emailBg: /^#[0-9a-f]{6}$/i.test(draft.emailBg || '') ? draft.emailBg : '#ffffff',
+        attachments: Array.isArray(draft.attachments) ? draft.attachments : [],
+        savedAt: draft.savedAt || draft.updatedAt || new Date().toISOString(),
+        updatedAt: draft.updatedAt || draft.savedAt || new Date().toISOString(),
+        createdAt: draft.createdAt || draft.savedAt || new Date().toISOString(),
+      }));
+  }
+
   function loadSuppressedState() {
     const saved = GM.readJsonStorage(K.SUPPRESSED, []);
     return new Set(Array.isArray(saved) ? saved.map((e) => GM.normalizeEmail(e)).filter(Boolean) : []);
@@ -86,6 +107,8 @@
     smartCompose: PREFS.smartCompose !== false,
     confidential: { enabled: false, expiry: '1w', passcode: '' },
     scheduled: loadScheduledState(),
+    drafts: loadDraftsState(),
+    activeDraftId: '',
     customTemplates: loadCustomTemplatesState(),
     smartSuggestion: '',
     warnedScheduleIds: new Set(),
@@ -118,6 +141,35 @@
     navTabs: all('.nav-tab'),
     tabPanels: all('.tab-panel'),
     navRecipientCount: byId('nav-recipient-count'),
+    navDraftCount: byId('nav-draft-count'),
+
+    /* Saved drafts */
+    draftsOverview: byId('drafts-overview'),
+    draftsCountTitle: byId('drafts-count-title'),
+    draftsOverviewNote: byId('drafts-overview-note'),
+    draftsTotalSize: byId('drafts-total-size'),
+    draftsActiveName: byId('drafts-active-name'),
+    draftsEmpty: byId('drafts-empty'),
+    draftsList: byId('drafts-list'),
+    draftsBackComposeBtn: byId('drafts-back-compose-btn'),
+    draftsSaveCurrentBtn: byId('drafts-save-current-btn'),
+    draftsEmptyComposeBtn: byId('drafts-empty-compose-btn'),
+    saveDraftBtn: byId('save-draft-btn'),
+    draftSizeLabel: byId('draft-size-label'),
+    draftSaveModal: byId('draft-save-modal'),
+    closeDraftSaveModal: byId('close-draft-save-modal'),
+    draftSaveSize: byId('draft-save-size'),
+    draftSaveAttachments: byId('draft-save-attachments'),
+    draftModeNew: byId('draft-mode-new'),
+    draftModeUpdate: byId('draft-mode-update'),
+    draftModeUpdateLabel: byId('draft-mode-update-label'),
+    draftNewField: byId('draft-new-field'),
+    draftNameInput: byId('draft-name-input'),
+    draftExistingField: byId('draft-existing-field'),
+    draftExistingSelect: byId('draft-existing-select'),
+    draftSaveError: byId('draft-save-error'),
+    draftSaveCancelBtn: byId('draft-save-cancel-btn'),
+    draftSaveConfirmBtn: byId('draft-save-confirm-btn'),
 
     /* Stats */
     statTotal: byId('stat-total'),
