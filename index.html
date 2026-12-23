@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="css/studio.css" />
   <link rel="stylesheet" href="css/templates.css" />
   <link rel="stylesheet" href="css/composer.css" />
+  <link rel="stylesheet" href="css/editor-format.css" />
   <link rel="stylesheet" href="css/drafts.css" />
   <link rel="stylesheet" href="css/checker.css" />
   <link rel="stylesheet" href="css/workspace.css" />
@@ -676,29 +677,21 @@
                                     </div>
 
                                     <div class="tb-group">
-                                      <select id="tb-block-format" class="tb-select" title="Text size / heading" aria-label="Text style">
+                                      <select id="tb-block-format" class="tb-select" title="Text style" aria-label="Text style">
                                         <option value="P">Normal</option>
                                         <option value="H1">Title (H1)</option>
                                         <option value="H2">Heading (H2)</option>
                                         <option value="H3">Subheading (H3)</option>
+                                        <option value="H4">Heading (H4)</option>
                                       </select>
-                                      <select id="tb-font-family" class="tb-select" title="Font family" aria-label="Font family">
+                                      <select id="tb-font-family" class="tb-select tb-font-select" title="Font family" aria-label="Font family">
                                         <option value="">Font...</option>
-                                        <option value="Arial, Helvetica, sans-serif">Arial (Gmail Default)</option>
-                                        <option value="'Exo 2', sans-serif">Exo 2 (G-Mailman UI)</option>
-                                        <option value="'Chakra Petch', sans-serif">Chakra Petch (Display)</option>
-                                        <option value="'Inter', sans-serif">Inter (Modern Clean)</option>
-                                        <option value="'Montserrat', sans-serif">Montserrat (Bold Geometric)</option>
-                                        <option value="'Segoe UI', sans-serif">Segoe UI</option>
-                                        <option value="'Playfair Display', Georgia, serif">Playfair Display (Editorial)</option>
-                                        <option value="'Lora', Georgia, serif">Lora (Classic Serif)</option>
-                                        <option value="Georgia, serif">Georgia</option>
-                                        <option value="'Times New Roman', serif">Times New Roman</option>
-                                        <option value="Verdana, sans-serif">Verdana</option>
-                                        <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
-                                        <option value="'Fira Code', monospace">Fira Code (Monospace)</option>
-                                        <option value="'Pacifico', cursive">Pacifico (Script / Cursive)</option>
                                       </select>
+                                      <div id="tb-font-size-combo" class="tb-combo tb-size-combo" title="Font size in pixels. Type a number or pick a size.">
+                                        <input id="tb-font-size" class="tb-size-input" type="number" min="6" max="200" step="1" value="15" inputmode="numeric" aria-label="Font size in pixels" />
+                                        <button type="button" id="tb-font-size-toggle" class="tb-combo-toggle" data-tb-menu="tb-font-size-menu" aria-haspopup="true" aria-expanded="false" aria-label="Choose font size" title="Choose font size">▾</button>
+                                        <div id="tb-font-size-menu" class="tb-menu tb-size-menu hidden" role="menu" aria-label="Font size presets"></div>
+                                      </div>
                                       <select id="tb-letter-style" class="tb-select dev-only" title="Letter &amp; case style" aria-label="Letter style">
                                         <option value="">Letter Style...</option>
                                         <option value="normal">Normal Case</option>
@@ -707,15 +700,6 @@
                                         <option value="small-caps">Small Caps</option>
                                         <option value="shadow">Elevated Drop Shadow</option>
                                       </select>
-                                      <select id="tb-font-size" class="tb-select dev-only" title="Font size" aria-label="Font size">
-                                        <option value="">Size...</option>
-                                        <option value="2">Small</option>
-                                        <option value="3">Normal</option>
-                                        <option value="4">Large</option>
-                                        <option value="5">X-Large</option>
-                                        <option value="6">Huge</option>
-                                        <option value="7">Massive</option>
-                                      </select>
                                     </div>
 
                                     <div class="tb-group">
@@ -723,24 +707,55 @@
                                         <span class="tb-color-glyph" aria-hidden="true">A</span>
                                         <input id="tb-text-color" type="color" value="#171717" class="tb-color" aria-label="Text color" />
                                       </label>
-                                      <label class="tb-color-label dev-only" title="Highlight color">
+                                      <label class="tb-color-label" title="Text background color">
                                         <span class="tb-color-glyph tb-color-glyph-hl" aria-hidden="true">A</span>
-                                        <input id="tb-highlight-color" type="color" value="#ffe27a" class="tb-color" aria-label="Highlight color" />
+                                        <input id="tb-highlight-color" type="color" value="#ffe27a" class="tb-color" aria-label="Text background color" />
                                       </label>
-                                      <label class="tb-color-label dev-only" title="Email background color">
-                                        <span class="tb-color-glyph tb-color-glyph-bg" aria-hidden="true">▧</span>
+                                      <label class="tb-color-label" title="Email background color">
+                                        <span class="tb-color-glyph tb-color-glyph-bg" aria-hidden="true">BG</span>
                                         <input id="tb-bg-color" type="color" value="#ffffff" class="tb-color" aria-label="Email background color" />
                                       </label>
-                                      <button type="button" id="tb-clear-bg" class="tb-btn dev-only" title="Reset email background to white">CLR BG</button>
-                                      <button type="button" id="tb-remove-format" class="tb-btn" title="Remove formatting">CLEAR</button>
+                                      <button type="button" id="tb-clear-bg" class="tb-btn tb-compact-btn" title="Reset email background to white">CLR BG</button>
+                                      <button type="button" id="tb-remove-format" class="tb-btn tb-compact-btn" title="Remove text formatting">CLEAR</button>
                                     </div>
 
-                                    <div class="tb-group">
-                                      <button type="button" class="tb-btn" data-cmd="justifyLeft" title="Align Left">Left</button>
-                                      <button type="button" class="tb-btn" data-cmd="justifyCenter" title="Align Center">Center</button>
-                                      <button type="button" class="tb-btn" data-cmd="justifyRight" title="Align Right">Right</button>
-                                      <button type="button" class="tb-btn" data-cmd="insertUnorderedList" title="Bulleted list">List</button>
-                                      <button type="button" class="tb-btn" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+                                    <div class="tb-group tb-paragraph-group" aria-label="Paragraph formatting">
+                                      <button type="button" class="tb-btn tb-icon-btn" data-cmd="justifyLeft" title="Align left" aria-label="Align left"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 9h9M3 13h14M3 17h8"/></svg></button>
+                                      <button type="button" class="tb-btn tb-icon-btn" data-cmd="justifyCenter" title="Align center" aria-label="Align center"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M5.5 9h9M3 13h14M6 17h8"/></svg></button>
+                                      <button type="button" class="tb-btn tb-icon-btn" data-cmd="justifyRight" title="Align right" aria-label="Align right"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M8 9h9M3 13h14M9 17h8"/></svg></button>
+                                      <button type="button" class="tb-btn tb-icon-btn" data-cmd="justifyFull" title="Justify" aria-label="Justify"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 9h14M3 13h14M3 17h14"/></svg></button>
+                                      <div class="tb-dropdown">
+                                        <button type="button" id="tb-bullet-btn" class="tb-btn tb-icon-btn tb-dropdown-toggle" data-tb-menu="tb-bullet-menu" title="Bulleted list" aria-label="Bulleted list" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="4" cy="5" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="15" r="1.2" fill="currentColor" stroke="none"/><path d="M8 5h9M8 10h9M8 15h9"/></svg><span class="tb-caret" aria-hidden="true">▾</span></button>
+                                        <div id="tb-bullet-menu" class="tb-menu tb-list-menu hidden" role="menu" aria-label="Bullet styles"></div>
+                                      </div>
+                                      <div class="tb-dropdown">
+                                        <button type="button" id="tb-number-btn" class="tb-btn tb-icon-btn tb-dropdown-toggle" data-tb-menu="tb-number-menu" title="Numbered list" aria-label="Numbered list" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 5h9M8 10h9M8 15h9"/><path d="M3.2 3.5h1v3.2M2.8 9.6c.3-.5 1.6-.6 1.8.1.2.7-.9 1.4-1.8 2.4h2M2.8 14.2h1.7L3 16.4h1.8" stroke-width="1.2"/></svg><span class="tb-caret" aria-hidden="true">▾</span></button>
+                                        <div id="tb-number-menu" class="tb-menu tb-list-menu hidden" role="menu" aria-label="Numbering styles"></div>
+                                      </div>
+                                      <button type="button" id="tb-outdent-btn" class="tb-btn tb-icon-btn" title="Decrease indent (Shift+Tab)" aria-label="Decrease indent"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M8 9h9M8 13h9M3 17h14M6 9l-3 2 3 2"/></svg></button>
+                                      <button type="button" id="tb-indent-btn" class="tb-btn tb-icon-btn" title="Increase indent (Tab)" aria-label="Increase indent"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M8 9h9M8 13h9M3 17h14M3 9l3 2-3 2"/></svg></button>
+                                      <div class="tb-dropdown">
+                                        <button type="button" id="tb-line-spacing-btn" class="tb-btn tb-icon-btn tb-dropdown-toggle" data-tb-menu="tb-line-spacing-menu" title="Line spacing" aria-label="Line spacing" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 4v12M2.5 6.5 5 4l2.5 2.5M2.5 13.5 5 16l2.5-2.5M10 5h7M10 10h7M10 15h7"/></svg><span class="tb-caret" aria-hidden="true">▾</span></button>
+                                        <div id="tb-line-spacing-menu" class="tb-menu tb-spacing-menu hidden" role="menu" aria-label="Line spacing choices"></div>
+                                      </div>
+                                      <div class="tb-dropdown">
+                                        <button type="button" id="tb-letter-spacing-btn" class="tb-btn tb-icon-btn tb-dropdown-toggle" data-tb-menu="tb-letter-spacing-menu" title="Letter spacing" aria-label="Letter spacing" aria-haspopup="true" aria-expanded="false"><span class="tb-icon-label">AV</span><span class="tb-caret" aria-hidden="true">▾</span></button>
+                                        <div id="tb-letter-spacing-menu" class="tb-menu tb-spacing-menu hidden" role="menu" aria-label="Letter spacing choices"></div>
+                                      </div>
+                                      <div class="tb-dropdown">
+                                        <button type="button" id="tb-table-btn" class="tb-btn tb-icon-btn tb-dropdown-toggle" data-tb-menu="tb-table-menu" title="Insert table" aria-label="Insert table" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="12"/><path d="M3 8h14M3 12h14M8 4v12M12.5 4v12"/></svg><span class="tb-caret" aria-hidden="true">▾</span></button>
+                                        <div id="tb-table-menu" class="tb-menu tb-table-menu hidden" role="menu" aria-label="Insert table">
+                                          <div class="tb-menu-label mono">INSERT TABLE</div>
+                                          <div id="tb-table-grid" class="tb-table-grid" role="grid" aria-label="Pick table size"></div>
+                                          <div id="tb-table-size-label" class="tb-table-size-label mono">Pick rows and columns</div>
+                                          <div class="tb-table-custom">
+                                            <label class="tb-mini-field">Rows <input id="tb-table-rows" type="number" min="1" max="12" value="3" /></label>
+                                            <label class="tb-mini-field">Cols <input id="tb-table-cols" type="number" min="1" max="12" value="3" /></label>
+                                            <label class="tb-table-header-opt"><input id="tb-table-header" type="checkbox" checked /> Header row</label>
+                                            <button type="button" id="tb-table-insert-btn" class="btn btn-primary btn-sm">INSERT TABLE</button>
+                                          </div>
+                                        </div>
+                                      </div>
                                     </div>
 
                                     <div class="tb-group">
@@ -874,6 +889,7 @@
                                           <option value="card">File card (as is)</option>
                                           <option value="button">Button</option>
                                         </select>
+                                        <span class="muted text-xs">MP3 and MP4 files embed as players by default. PDF and Office files add an embed preview option.</span>
                                       </div>
                                     </div>
                                     <div id="file-label-field" class="field hidden">
@@ -1101,7 +1117,7 @@
                                         <span id="preview-device-label" class="device-label mono">Gmail Desktop (600px reading pane)</span>
                                       </div>
                                       <div class="preview-frame-wrap">
-                                        <iframe id="email-preview-frame" title="Email HTML preview. Links and buttons open in a new tab." sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+                                        <iframe id="email-preview-frame" title="Email HTML preview. Links, buttons and attached files open or download in a new tab." sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe>
                                       </div>
                                     </div>
                                   </div>
@@ -1117,7 +1133,7 @@
                                       <button type="button" class="quick-link dev-only" data-switch-view="tokens">TOKENS</button>
                                       <button type="button" class="quick-link dev-only" data-switch-view="preflight">PREFLIGHT</button>
                                     </div>
-                                    <p class="muted text-xs quick-note dev-only">Buttons and links inside the preview are clickable and open in a new tab, so you can test every call to action before sending.</p>
+                                    <p class="muted text-xs quick-note dev-only">Buttons and links inside the preview open in a new tab. File buttons and file cards download the attached file. Use this preview to test every call to action before sending.</p>
                                   </div>
                                 </div>
                               </div>
@@ -1695,7 +1711,7 @@
       </div>
       <div class="modal-body">
         <div class="expand-frame-wrap">
-          <iframe id="preview-expand-frame" title="Expanded desktop email preview. Links open in a new tab." sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+          <iframe id="preview-expand-frame" title="Expanded desktop email preview. Links open in a new tab and attached files download." sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe>
         </div>
       </div>
       <div class="modal-footer">
@@ -1751,6 +1767,28 @@
   </div>
 
   <!-- ============================================================
+       EMBEDDED MEDIA PREVIEW MODAL (VIDEO / PDF PLAYER)
+       ============================================================ -->
+  <div id="media-preview-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="media-preview-title">
+    <div class="modal-card modal-lg media-preview-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker mono">EMBEDDED FILE</span>
+          <h3 id="media-preview-title">File preview</h3>
+        </div>
+        <button type="button" id="close-media-preview-modal" class="icon-btn" aria-label="Close file preview">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="media-preview-body" class="media-preview-body"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="media-preview-download-btn" class="btn btn-outline">DOWNLOAD FILE</button>
+        <button type="button" id="media-preview-done-btn" class="btn btn-primary">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
        INSPECT / CLEAN PASTED HTML MODAL
        ============================================================ -->
   <div id="inspect-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inspect-modal-title">
@@ -1794,6 +1832,7 @@
   <script src="js/checker.js"></script>
   <script src="js/studio.js"></script>
   <script src="js/composer.js"></script>
+  <script src="js/editor-format.js"></script>
   <script src="js/drafts.js"></script>
   <script src="js/sender.js"></script>
   <script src="js/delivery.js"></script>

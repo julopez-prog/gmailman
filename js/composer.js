@@ -201,6 +201,10 @@
     return hasBg && (display === 'inline-block' || display === 'block') && padLeft >= 6;
   }
 
+  function isInlineMediaControl(target) {
+    return Boolean(target && typeof target.closest === 'function' && target.closest('[data-gm-audio-toggle], [data-gm-attachment-download], [data-gm-video-launch], [data-gm-video-element], [data-gm-doc-open], [data-gm-doc-frame], audio, video, iframe'));
+  }
+
   function closestEditorTarget(target) {
     if (!el.richEditor || !target) return null;
     const node = target.nodeType === 1 ? target : target.parentElement;
@@ -403,6 +407,7 @@
     el.richEditor.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'touch') return;
       lastTouchAt = Date.now();
+      if (isInlineMediaControl(e.target)) return;
       const hit = closestEditorTarget(e.target);
       if (!hit) {
         hideEditorHint();
@@ -424,6 +429,7 @@
     });
 
     el.richEditor.addEventListener('contextmenu', (e) => {
+      if (isInlineMediaControl(e.target)) return;
       const hit = closestEditorTarget(e.target);
       if (!hit) return;
       if (Date.now() - lastTouchAt < 1800) {
@@ -433,6 +439,7 @@
     });
 
     el.richEditor.addEventListener('click', (e) => {
+      if (isInlineMediaControl(e.target)) return;
       const hit = closestEditorTarget(e.target);
       if (!hit) return;
       if (e.ctrlKey || e.metaKey) {
@@ -451,6 +458,10 @@
 
     el.richEditor.addEventListener('mousemove', (e) => {
       if (Date.now() - lastTouchAt < 1200) return;
+      if (isInlineMediaControl(e.target)) {
+        if (hoveredHitEl) hideEditorHint();
+        return;
+      }
       const hit = closestEditorTarget(e.target);
       if (!hit) {
         if (hoveredHitEl) hideEditorHint();
@@ -624,7 +635,7 @@
 
   /* ---------- Standalone export helpers ---------- */
   function getEditorHtmlWithBottomSignature() {
-    let bodyHtml = el.richEditor.innerHTML;
+    let bodyHtml = GM.prepareOutgoingHtml ? GM.prepareOutgoingHtml(el.richEditor.innerHTML) : el.richEditor.innerHTML;
     if (state.appendSignature) {
       const signatureHtml = GM.getSignatureHtml(state.signature);
       if (signatureHtml && !bodyHtml.includes(SIG_MARKER)) {
@@ -1062,18 +1073,6 @@
       pushEditorHistory(false);
     });
 
-    el.tbFontFamily.addEventListener('change', () => {
-      if (!el.tbFontFamily.value) return;
-      applyEditorCommand('fontName', el.tbFontFamily.value);
-      el.tbFontFamily.value = '';
-    });
-
-    el.tbFontSize.addEventListener('change', () => {
-      if (!el.tbFontSize.value) return;
-      applyEditorCommand('fontSize', el.tbFontSize.value);
-      el.tbFontSize.value = '';
-    });
-
     el.tbLetterStyle?.addEventListener('change', (e) => {
       const mode = e.target.value;
       if (!mode) return;
@@ -1487,11 +1486,25 @@
         redoEditor();
         return;
       }
-      if (e.key === 'Tab' && state.smartSuggestion) {
+      if (e.key === 'Tab') {
+        if (state.smartSuggestion) {
+          e.preventDefault();
+          acceptSmartSuggestion();
+          pushEditorHistory(true);
+          return;
+        }
+        if (GM.editorFormat && GM.editorFormat.adjustIndent) {
+          e.preventDefault();
+          GM.editorFormat.adjustIndent(e.shiftKey ? -1 : 1);
+        }
+        return;
+      }
+      if (mod && key === 'm' && GM.editorFormat && GM.editorFormat.adjustIndent) {
         e.preventDefault();
-        acceptSmartSuggestion();
-        pushEditorHistory(true);
-      } else if (e.key === 'Escape') {
+        GM.editorFormat.adjustIndent(e.shiftKey ? -1 : 1);
+        return;
+      }
+      if (e.key === 'Escape') {
         hideSmartHint();
         closeAllPopovers();
       }
@@ -1596,5 +1609,6 @@
     saveSessionDraft,
     restoreSessionDraft,
     discardDraft,
+    restoreEditorSelection,
   });
 })();

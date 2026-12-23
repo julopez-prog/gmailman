@@ -13,6 +13,7 @@
     GM.initStudio();
     GM.initAttachments();
     GM.initComposer();
+    GM.initEditorFormat();
     GM.initDrafts();
     GM.initMessage();
     GM.initSignInGuide();
