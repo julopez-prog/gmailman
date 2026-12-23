@@ -1,7 +1,8 @@
 /* ============================================================
-   G-MAILMAN - FILE ATTACHMENTS (COMPOSER, PREVIEW, 25 MB LIMIT)
-   Any file type, shown in the email as a file card or a button.
-   Actual attachments travel in the MIME message built by sender.js.
+   G-MAILMAN - FILE ATTACHMENTS (LINK CARDS, RESIZE, DRAG DROP)
+   Any file type, below 25 MB each and 25 MB total.
+   Every block links to a Google Drive or other URL when supplied.
+   Real attachments travel in the MIME message built by sender.js.
    ============================================================ */
 (function () {
   'use strict';
@@ -53,28 +54,31 @@
     html: 'text/html',
   };
 
+  const AUDIO_EXT = new Set(['mp3', 'wav', 'ogg', 'oga', 'm4a', 'aac', 'flac', 'opus', 'weba']);
+  const VIDEO_EXT = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogv', '3gp']);
+  const DOC_EXT = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'txt', 'csv']);
+  const VALID_MODES = ['preview', 'card', 'button', 'audio', 'video'];
+
   let initialized = false;
   let editingId = null;
   let lastAutoLabel = '';
-  let activeAudioId = '';
-  const mediaUrlCache = new Map();
-  const audioCache = new Map();
-  const AUDIO_EXT = new Set(['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus', 'weba']);
-  const VIDEO_EXT = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogv', '3gp']);
-  const DOC_EXT = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'txt', 'csv']);
-  const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-  const PDFJS_WORKER_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const PDF_PREVIEW_MAX_PAGES = 3;
-  const PDF_PREVIEW_MAX_WIDTH = 600;
-  const PDF_PREVIEW_QUALITY = 0.72;
-  const PDF_PREVIEW_MAX_TOTAL_BYTES = 1400 * 1024;
-  let pdfJsPromise = null;
-  const pdfPreviewCache = new Map();
+  let droppedFile = null;
+  let selectedAttBlock = null;
+  let attOverlay = null;
+  let attDragState = null;
+  let outgoingCacheSource = '';
+  let outgoingCacheHtml = '';
 
+  /* ---------- Small helpers ---------- */
   function formatMb(bytes) {
     const value = Math.max(0, Number(bytes) || 0) / MB;
     if (value > 0 && value < 0.01) return '<0.01';
     return value.toFixed(2);
+  }
+
+  function formatAudioTime(seconds) {
+    const total = Math.max(0, Math.floor(Number(seconds) || 0));
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
   }
 
   function extensionFor(name) {
@@ -102,6 +106,7 @@
   }
 
   function selectedFile() {
+    if (droppedFile) return droppedFile;
     return el.fileInput && el.fileInput.files ? el.fileInput.files[0] || null : null;
   }
 
@@ -127,6 +132,143 @@
     }
   }
 
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error || new Error('Could not read file'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function fileCategory(name, mime) {
+    const ext = extensionFor(name);
+    const clean = normalizeMime(mime, name);
+    if (/^audio\//.test(clean) || AUDIO_EXT.has(ext)) return 'audio';
+    if (/^video\//.test(clean) || VIDEO_EXT.has(ext)) return 'video';
+    if (ext === 'pdf' || clean === 'application/pdf') return 'pdf';
+    if (DOC_EXT.has(ext)) return 'doc';
+    return 'file';
+  }
+
+  function normalizeFileLink(value) {
+    let raw = String(value || '').trim();
+    if (!raw) return '';
+    if (/^[a-zA-Z0-9_-]{20,}$/.test(raw) && GM.parseDriveId) {
+      const id = GM.parseDriveId(raw);
+      if (id) raw = `https://drive.google.com/file/d/${id}/view`;
+    }
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(raw)) raw = `https://${raw}`;
+    let parsed;
+    try {
+      parsed = new URL(raw);
+    } catch {
+      return null;
+    }
+    if (!/^https?:$/i.test(parsed.protocol)) return null;
+    return parsed.href;
+  }
+
+  function safeLinkFor(att) {
+    return normalizeFileLink(att && att.link) || '';
+  }
+
+  function openAttachmentLink(link) {
+    const safe = normalizeFileLink(link);
+    if (!safe) {
+      if (GM.showToast) GM.showToast('Add a Google Drive or file link with EDIT first.', 'info');
+      return false;
+    }
+    window.open(safe, '_blank', 'noopener');
+    return true;
+  }
+
+  function clampDimension(value, min, max) {
+    const number = Math.round(Number(value));
+    if (!Number.isFinite(number) || number < min) return 0;
+    return Math.min(max, number);
+  }
+
+  function modeLabelFor(category, mode) {
+    if (mode === 'preview') return category === 'pdf' ? 'PDF link preview' : 'Linked file preview';
+    if (mode === 'audio') return 'Audio link (waveform)';
+    if (mode === 'video') return 'Video link (poster)';
+    if (mode === 'button') return 'Button (link)';
+    return 'File card (link)';
+  }
+
+  function allowedModesFor(category) {
+    if (category === 'audio') return ['audio', 'card', 'button'];
+    if (category === 'video') return ['video', 'card', 'button'];
+    return ['preview', 'card', 'button'];
+  }
+
+  function defaultModeFor(category) {
+    if (category === 'audio') return 'audio';
+    if (category === 'video') return 'video';
+    if (category === 'pdf' || category === 'doc') return 'preview';
+    return 'card';
+  }
+
+  function normalizeAttachmentMode(att) {
+    const category = fileCategory(att && att.name, att && att.mime);
+    const allowed = allowedModesFor(category);
+    let mode = String((att && att.mode) || '');
+    if (mode === 'embed') mode = 'preview';
+    return allowed.includes(mode) ? mode : defaultModeFor(category);
+  }
+
+  function selectedOrEditingCategory() {
+    const file = selectedFile();
+    const editing = getEditing();
+    if (file) return fileCategory(file.name || 'file', file.type);
+    if (editing) return fileCategory(editing.name, editing.mime);
+    return 'file';
+  }
+
+  function setFileModeOptions(category, desired) {
+    if (!el.fileModeSelect) return;
+    const allowed = allowedModesFor(category);
+    const mode = allowed.includes(desired) ? desired : defaultModeFor(category);
+    el.fileModeSelect.innerHTML = allowed
+      .map((value) => `<option value="${value}">${escapeHtml(modeLabelFor(category, value))}</option>`)
+      .join('');
+    el.fileModeSelect.value = mode;
+  }
+
+  function syncModeOptionsForFile(autoPick = false) {
+    const category = selectedOrEditingCategory();
+    const editing = getEditing();
+    const current = el.fileModeSelect && el.fileModeSelect.value ? el.fileModeSelect.value : ((editing && editing.mode) || 'card');
+    let desired = current;
+    if (autoPick && selectedFile()) {
+      if (category === 'audio') desired = 'audio';
+      else if (category === 'video') desired = 'video';
+      else if (category === 'pdf' || category === 'doc') desired = 'preview';
+      else desired = 'card';
+    }
+    setFileModeOptions(category, desired);
+  }
+
+  function findAttachment(id) {
+    return (state.attachments || []).find((item) => item.id === id) || null;
+  }
+
+  function findBlocks(id) {
+    if (!el.richEditor) return [];
+    return Array.from(el.richEditor.querySelectorAll('[data-gm-attachment]'))
+      .filter((node) => node.getAttribute('data-gm-attachment') === id);
+  }
+
+  function pruneOrphanBlocks() {
+    if (!el.richEditor) return;
+    const ids = new Set((state.attachments || []).map((att) => att.id));
+    el.richEditor.querySelectorAll('[data-gm-attachment]').forEach((node) => {
+      if (!ids.has(node.getAttribute('data-gm-attachment'))) node.remove();
+    });
+  }
+
+  /* ---------- Draft size and limits ---------- */
   function draftSizeInfo(source = {}) {
     const html = source.html !== undefined ? String(source.html || '') : String((el.richEditor && el.richEditor.innerHTML) || '');
     const subject = source.subject !== undefined ? String(source.subject || '') : String((el.emailSubject && el.emailSubject.value) || '');
@@ -165,645 +307,184 @@
     if (el.draftSizeLabel.title !== title) el.draftSizeLabel.title = title;
   }
 
-  function pdfPreviewBytesFor(list) {
-    return (Array.isArray(list) ? list : []).reduce((sum, att) => {
-      const entry = getPdfPreviewInfo(att);
-      if (!entry || entry.status !== 'done' || !entry.images || entry.images.length === 0) return sum;
-      return sum + entry.images.reduce((acc, img) => {
-        const comma = String(img || '').indexOf(',');
-        return acc + (comma >= 0 ? base64ByteLength(img.slice(comma + 1)) : 0);
-      }, 0);
-    }, 0);
-  }
-
   function limitErrorFor(list) {
     const items = Array.isArray(list) ? list : [];
     const badFile = items.find((att) => att && Number(att.size) >= MAX_BYTES);
     if (badFile) {
       return `"${badFile.name || 'This file'}" is ${formatMb(badFile.size)} MB. Gmail requires each file to be below 25 MB.`;
     }
-    const previewBytes = pdfPreviewBytesFor(items);
-    const total = totalBytes(items) + previewBytes;
+    const total = totalBytes(items);
     if (total >= MAX_BYTES) {
-      return previewBytes > 0
-        ? `Attachments plus inline PDF preview images total ${formatMb(total)} MB. Gmail requires the total below 25 MB.`
-        : `Attachments total ${formatMb(total)} MB. Gmail requires the total below 25 MB.`;
+      return `Attachments total ${formatMb(total)} MB. Gmail requires the total below 25 MB.`;
     }
     return '';
   }
 
-  function readFileAsDataUrl(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(reader.error || new Error('Could not read file'));
-      reader.readAsDataURL(file);
-    });
+  /* ---------- Link block HTML (used in editor, preview and sent Gmail) ---------- */
+  function linkAttrs(link) {
+    return `href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer"`;
   }
 
-  function fileCategory(name, mime) {
-    const ext = extensionFor(name);
-    const clean = normalizeMime(mime, name);
-    if (/^audio\//.test(clean) || AUDIO_EXT.has(ext)) return 'audio';
-    if (/^video\//.test(clean) || VIDEO_EXT.has(ext)) return 'video';
-    if (ext === 'pdf' || clean === 'application/pdf') return 'pdf';
-    if (DOC_EXT.has(ext)) return 'doc';
-    return 'file';
+  function defaultWidthForMode(mode) {
+    if (mode === 'card') return 600;
+    if (mode === 'audio') return 460;
+    if (mode === 'video') return 520;
+    if (mode === 'button') return 560;
+    return 560;
   }
 
-  function modeLabelFor(category, mode) {
-    if (mode === 'audio') return 'Audio player (embedded)';
-    if (mode === 'video') return 'Video player (embedded)';
-    if (mode === 'embed') return category === 'pdf' ? 'Embedded PDF viewer' : 'Embedded document preview';
-    if (mode === 'button') return 'Button';
-    return 'File card (as is)';
+  function defaultHeightForMode(mode) {
+    if (mode === 'audio') return 56;
+    if (mode === 'video') return 280;
+    if (mode === 'preview') return 240;
+    return 0;
   }
 
-  function allowedModesFor(category) {
-    if (category === 'audio') return ['audio', 'card', 'button'];
-    if (category === 'video') return ['video', 'card', 'button'];
-    if (category === 'pdf' || category === 'doc') return ['card', 'button', 'embed'];
-    return ['card', 'button'];
-  }
-
-  function defaultModeFor(category) {
-    if (category === 'pdf') return 'embed';
-    if (category === 'audio') return 'audio';
-    if (category === 'video') return 'video';
-    return 'card';
-  }
-
-  function selectedOrEditingCategory() {
-    const file = selectedFile();
-    const editing = getEditing();
-    if (file) return fileCategory(file.name || 'file', file.type);
-    if (editing) return fileCategory(editing.name, editing.mime);
-    return 'file';
-  }
-
-  function setFileModeOptions(category, desired) {
-    if (!el.fileModeSelect) return;
-    const allowed = allowedModesFor(category);
-    const mode = allowed.includes(desired) ? desired : defaultModeFor(category);
-    el.fileModeSelect.innerHTML = allowed
-      .map((value) => `<option value="${value}">${escapeHtml(modeLabelFor(category, value))}</option>`)
-      .join('');
-    el.fileModeSelect.value = mode;
-  }
-
-  function syncModeOptionsForFile(autoPick = false) {
-    const category = selectedOrEditingCategory();
-    const editing = getEditing();
-    const current = el.fileModeSelect && el.fileModeSelect.value ? el.fileModeSelect.value : ((editing && editing.mode) || 'card');
-    let desired = current;
-    if (autoPick && selectedFile()) {
-      if (category === 'audio') desired = 'audio';
-      else if (category === 'video') desired = 'video';
-      else if (category === 'pdf') desired = 'embed';
-      else if (category === 'doc') desired = editing && editing.mode === 'embed' ? 'embed' : 'card';
-      else if (current === 'audio' || current === 'video' || current === 'embed') desired = 'card';
-    }
-    setFileModeOptions(category, desired);
-  }
-
-  function findAttachment(id) {
-    return (state.attachments || []).find((item) => item.id === id) || null;
-  }
-
-  function getMediaUrl(att) {
-    if (!att) return '';
-    const cached = mediaUrlCache.get(att.id);
-    if (cached && cached.dataUrl === att.dataUrl) return cached.url;
-    if (cached && cached.url) URL.revokeObjectURL(cached.url);
-    let url = '';
-    try {
-      const blob = dataUrlToBlob(att.dataUrl);
-      if (blob) url = URL.createObjectURL(blob);
-    } catch { url = ''; }
-    mediaUrlCache.set(att.id, { dataUrl: att.dataUrl, url });
-    return url;
-  }
-
-  function revokeMediaUrl(id) {
-    const cached = mediaUrlCache.get(id);
-    if (cached) {
-      if (cached.url) URL.revokeObjectURL(cached.url);
-      mediaUrlCache.delete(id);
-    }
-    const entry = audioCache.get(id);
-    if (entry) {
-      try { entry.audio.pause(); } catch { /* ignore */ }
-      audioCache.delete(id);
-      if (activeAudioId === id) activeAudioId = '';
-    }
-    pdfPreviewCache.delete(id);
-  }
-
-  function revokeAllMediaUrls() {
-    Array.from(mediaUrlCache.keys()).forEach((id) => revokeMediaUrl(id));
-    Array.from(audioCache.keys()).forEach((id) => revokeMediaUrl(id));
-    pdfPreviewCache.clear();
-  }
-
-  function formatAudioTime(seconds) {
-    const total = Math.max(0, Math.floor(Number(seconds) || 0));
-    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-  }
-
-  function collectPreviewDocs() {
-    const docs = [document];
-    [el.emailPreviewFrame, el.previewExpandFrame].forEach((frame) => {
-      try {
-        if (frame && frame.contentDocument) docs.push(frame.contentDocument);
-      } catch { /* iframe not ready */ }
-    });
-    return docs;
-  }
-
-  function updateAudioUI(id) {
-    const entry = audioCache.get(id);
-    const playing = Boolean(entry && activeAudioId === id && !entry.audio.paused && !entry.audio.ended);
-    const seconds = entry ? (playing || entry.audio.currentTime > 0 ? entry.audio.currentTime : (entry.duration || 0)) : 0;
-    const timeLabel = formatAudioTime(seconds);
-    collectPreviewDocs().forEach((doc) => {
-      doc.querySelectorAll('[data-gm-audio-toggle]').forEach((node) => {
-        if (node.getAttribute('data-gm-audio-toggle') !== id) return;
-        node.textContent = playing ? 'II' : '▶';
-        node.setAttribute('aria-label', playing ? 'Pause audio' : 'Play audio');
-        node.title = playing ? 'Pause audio' : 'Play audio';
-      });
-      doc.querySelectorAll('[data-gm-audio-time]').forEach((node) => {
-        if (node.getAttribute('data-gm-audio-time') !== id) return;
-        node.textContent = timeLabel;
-      });
-    });
-  }
-
-  function ensureAudio(att) {
-    const existing = audioCache.get(att.id);
-    if (existing && existing.dataUrl === att.dataUrl) return existing;
-    if (existing) revokeMediaUrl(att.id);
-    const audio = new Audio();
-    audio.preload = 'metadata';
-    audio.src = att.dataUrl;
-    const entry = { dataUrl: att.dataUrl, audio, duration: 0 };
-    audioCache.set(att.id, entry);
-    audio.addEventListener('loadedmetadata', () => {
-      if (audioCache.get(att.id) !== entry) return;
-      entry.duration = Number.isFinite(audio.duration) ? audio.duration : 0;
-      if (activeAudioId !== att.id) updateAudioUI(att.id);
-    });
-    audio.addEventListener('timeupdate', () => {
-      if (audioCache.get(att.id) !== entry) return;
-      updateAudioUI(att.id);
-    });
-    audio.addEventListener('play', () => {
-      if (audioCache.get(att.id) !== entry) return;
-      activeAudioId = att.id;
-      updateAudioUI(att.id);
-    });
-    audio.addEventListener('pause', () => {
-      if (audioCache.get(att.id) !== entry) return;
-      updateAudioUI(att.id);
-    });
-    audio.addEventListener('ended', () => {
-      if (audioCache.get(att.id) !== entry) return;
-      if (activeAudioId === att.id) activeAudioId = '';
-      updateAudioUI(att.id);
-    });
-    audio.addEventListener('error', () => {
-      if (audioCache.get(att.id) !== entry) return;
-      if (activeAudioId === att.id) activeAudioId = '';
-      updateAudioUI(att.id);
-    });
-    return entry;
-  }
-
-  function toggleAudio(id) {
-    const att = findAttachment(id);
-    if (!att) {
-      if (GM.showToast) GM.showToast('That audio file is no longer attached to this draft.', 'warning');
-      return false;
-    }
-    const entry = ensureAudio(att);
-    if (activeAudioId === id && !entry.audio.paused) {
-      entry.audio.pause();
-      return true;
-    }
-    if (activeAudioId && activeAudioId !== id) {
-      const previous = audioCache.get(activeAudioId);
-      if (previous) previous.audio.pause();
-    }
-    if (entry.audio.ended) entry.audio.currentTime = 0;
-    const promise = entry.audio.play();
-    if (promise && typeof promise.catch === 'function') {
-      promise.catch(() => {
-        if (GM.showToast) GM.showToast('Could not play this audio file. Check the format or download it instead.', 'warning');
-        updateAudioUI(id);
-      });
-    }
-    return true;
-  }
-
-  function hydrateAttachmentMedia(root, previewMode = false) {
-    if (!root) return;
-    if (previewMode) {
-      root.querySelectorAll('[data-gm-video-element]').forEach((video) => {
-        const att = findAttachment(video.getAttribute('data-gm-video-element'));
-        const url = att ? getMediaUrl(att) : '';
-        if (url && video.getAttribute('src') !== url) {
-          video.src = url;
-          try { video.load(); } catch { /* ignore */ }
-        }
-      });
-      root.querySelectorAll('[data-gm-doc-frame]').forEach((frame) => {
-        const att = findAttachment(frame.getAttribute('data-gm-doc-frame'));
-        const url = att ? getMediaUrl(att) : '';
-        if (url && frame.getAttribute('src') !== url) frame.src = url;
-      });
-    }
-    root.querySelectorAll('[data-gm-audio-toggle], [data-gm-audio-time]').forEach((node) => {
-      const id = node.getAttribute('data-gm-audio-toggle') || node.getAttribute('data-gm-audio-time');
-      const entry = audioCache.get(id);
-      if (node.hasAttribute('data-gm-audio-toggle')) {
-        const playing = Boolean(entry && activeAudioId === id && !entry.audio.paused && !entry.audio.ended);
-        node.textContent = playing ? 'II' : '▶';
-      } else if (entry) {
-        const playing = activeAudioId === id && !entry.audio.paused && !entry.audio.ended;
-        const seconds = playing || entry.audio.currentTime > 0 ? entry.audio.currentTime : (entry.duration || 0);
-        node.textContent = formatAudioTime(seconds);
-      }
-    });
-  }
-
-  let outgoingCacheKey = '';
-  let outgoingCacheHtml = '';
-
-  /* ---------- Gmail PDF preview rendering (inline CID page images) ---------- */
-  function loadPdfJs() {
-    if (window.pdfjsLib) {
-      try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_CDN; } catch { /* ignore */ }
-      return Promise.resolve(window.pdfjsLib);
-    }
-    if (pdfJsPromise) return pdfJsPromise;
-    pdfJsPromise = new Promise((resolve) => {
-      let settled = false;
-      const finish = (lib) => {
-        if (settled) return;
-        settled = true;
-        if (lib && lib.GlobalWorkerOptions) {
-          try { lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_CDN; } catch { /* ignore */ }
-        }
-        if (!lib) pdfJsPromise = null;
-        resolve(lib || null);
-      };
-      const script = document.createElement('script');
-      script.src = PDFJS_CDN;
-      script.async = true;
-      script.onload = () => finish(window.pdfjsLib || null);
-      script.onerror = () => finish(null);
-      document.head.appendChild(script);
-      setTimeout(() => finish(window.pdfjsLib || null), 15000);
-    });
-    return pdfJsPromise;
-  }
-
-  function getPdfPreviewInfo(att) {
-    if (!att || !att.id) return null;
-    const entry = pdfPreviewCache.get(att.id);
-    if (!entry || entry.dataUrl !== att.dataUrl) return null;
-    return entry;
-  }
-
-  function ensurePdfPreviewImages(att) {
-    if (!att || fileCategory(att.name, att.mime) !== 'pdf' || !att.dataUrl) return Promise.resolve(null);
-    const existing = getPdfPreviewInfo(att);
-    if (existing) {
-      if (existing.promise) return existing.promise.then(() => (existing.images.length ? existing : null));
-      return Promise.resolve(existing.images.length ? existing : null);
-    }
-    const entry = { dataUrl: att.dataUrl, status: 'pending', images: [], pageCount: 0, error: '', revision: 0, promise: null };
-    pdfPreviewCache.set(att.id, entry);
-    entry.promise = (async () => {
-      try {
-        const lib = await loadPdfJs();
-        if (!lib || typeof lib.getDocument !== 'function') throw new Error('PDF renderer unavailable');
-        const blob = dataUrlToBlob(att.dataUrl);
-        if (!blob) throw new Error('PDF bytes unavailable');
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        const pdf = await lib.getDocument({ data: bytes, disableAutoFetch: true }).promise;
-        const total = Math.max(0, Number(pdf.numPages) || 0);
-        const images = [];
-        let totalBytes = 0;
-        const maxPages = Math.min(total, PDF_PREVIEW_MAX_PAGES);
-        for (let pageNumber = 1; pageNumber <= maxPages; pageNumber += 1) {
-          const page = await pdf.getPage(pageNumber);
-          const baseViewport = page.getViewport({ scale: 1 });
-          const scale = Math.min(1.6, PDF_PREVIEW_MAX_WIDTH / Math.max(1, baseViewport.width));
-          const viewport = page.getViewport({ scale });
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.ceil(viewport.width));
-          canvas.height = Math.max(1, Math.ceil(viewport.height));
-          const context = canvas.getContext('2d', { alpha: false });
-          if (!context) throw new Error('Canvas unavailable');
-          context.fillStyle = '#ffffff';
-          context.fillRect(0, 0, canvas.width, canvas.height);
-          await page.render({ canvasContext: context, viewport }).promise;
-          const jpeg = canvas.toDataURL('image/jpeg', PDF_PREVIEW_QUALITY);
-          page.cleanup();
-          if (!jpeg || !/^data:image\/jpeg;base64,/i.test(jpeg)) continue;
-          const comma = jpeg.indexOf(',');
-          const imgBytes = base64ByteLength(jpeg.slice(comma + 1));
-          if (images.length > 0 && totalBytes + imgBytes > PDF_PREVIEW_MAX_TOTAL_BYTES) break;
-          images.push(jpeg);
-          totalBytes += imgBytes;
-          if (totalBytes >= PDF_PREVIEW_MAX_TOTAL_BYTES) break;
-        }
-        try { pdf.destroy(); } catch { /* ignore */ }
-        if (images.length === 0) throw new Error('No PDF pages rendered');
-        entry.status = 'done';
-        entry.images = images;
-        entry.pageCount = total;
-        entry.error = '';
-      } catch (err) {
-        entry.status = 'error';
-        entry.images = [];
-        entry.error = (err && err.message) || 'PDF preview unavailable';
-      }
-      entry.revision += 1;
-      return entry.images.length ? entry : null;
-    })();
-    return entry.promise;
-  }
-
-  function ensureAllPdfPreviews(list) {
-    const items = Array.isArray(list) ? list : [];
-    const targets = items.filter((att) => att && att.mode === 'embed' && fileCategory(att.name, att.mime) === 'pdf');
-    return Promise.all(targets.map((att) => ensurePdfPreviewImages(att).catch(() => null)));
-  }
-
-  function buildGmailPdfPreviewHtml(att, images, totalPages) {
-    const name = escapeHtml(att.name);
-    const size = formatMb(att.size);
-    const shown = images.length;
-    const total = Math.max(shown, Number(totalPages) || shown);
-    const rangeText = total > shown
-      ? `Pages 1 to ${shown} of ${total} shown`
-      : (total === 1 ? '1 page shown' : `${shown} pages shown`);
-    const pagesHtml = images.map((src, index) => (
-      `<tr><td align="center" style="padding:${index === 0 ? '12px' : '4px'} 12px 8px 12px; background-color:#e2e8f0;">` +
-        `<img src="${src}" alt="PDF preview page ${index + 1} of ${shown} for ${name}" width="560" style="display:block; width:100%; max-width:560px; height:auto; border:1px solid #94a3b8; border-radius:4px; background-color:#ffffff;" />` +
-      `</td></tr>`
-    )).join('');
+  function buildPreviewMode(att, link, name, size, badge) {
+    const panelH = clampDimension(att.height, 90, 1200) || defaultHeightForMode('preview');
+    const paddingTop = Math.max(16, Math.round((panelH - 108) / 2));
+    const openPill = link
+      ? `<a data-gm-attachment-open="1" ${linkAttrs(link)} style="display:inline-block; background-color:#171717; color:#ffffff; font-size:10px; font-weight:700; letter-spacing:0.4px; padding:6px 10px; border-radius:5px; text-decoration:none;">OPEN FILE</a>`
+      : `<span style="display:inline-block; background-color:#6b7280; color:#ffffff; font-size:10px; font-weight:700; letter-spacing:0.4px; padding:6px 10px; border-radius:5px;">ATTACHED</span>`;
+    const panelStyle = `display:block; width:100%; height:${panelH}px; box-sizing:border-box; background-color:#eef2f7; padding:${paddingTop}px 22px 22px 22px; text-align:center; text-decoration:none; color:#171717;`;
+    const inner =
+      `<span style="display:inline-block; background-color:#b91c1c; color:#ffffff; font-size:12px; font-weight:700; line-height:1; padding:8px 10px; border-radius:5px;">${badge}</span>` +
+      `<div style="font-size:15px; font-weight:800; line-height:1.3; margin-top:10px; color:#171717;">Open ${badge} file</div>` +
+      `<div style="font-size:11px; line-height:1.5; color:#6b7280; margin-top:5px; max-width:340px; margin-left:auto; margin-right:auto;">${link ? 'Opens the shared Google Drive or file link.' : 'No shared link set. The attached file is available in the attachment tray.'}</div>`;
+    const panel = link
+      ? `<a data-gm-attachment-open="1" data-gm-resize-surface="preview" ${linkAttrs(link)} style="${panelStyle}">${inner}</a>`
+      : `<div data-gm-attachment-open="1" data-gm-resize-surface="preview" style="${panelStyle}">${inner}</div>`;
     return (
-      `<div style="margin:14px 0; font-family:Arial,Helvetica,sans-serif;">` +
-        `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px; margin:0 auto; border:1px solid #94a3b8; border-radius:10px; border-collapse:separate; background-color:#e2e8f0;">` +
+      `<div style="border:1px solid #d4d4d8; border-radius:12px; overflow:hidden; background-color:#ffffff;">` +
+        `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse; background-color:#f3f4f6;">` +
           `<tr>` +
-            `<td style="padding:10px 12px; background-color:#171717; color:#ffffff; font-size:12px; font-weight:700; line-height:1.4; overflow-wrap:anywhere;">` +
-              `${name} <span style="display:inline-block; margin-left:6px; padding:2px 6px; border:1px solid #64748b; border-radius:4px; font-size:10px; letter-spacing:0.5px; color:#e2e8f0;">PDF PREVIEW</span>` +
-            `</td>` +
-          `</tr>` +
-          pagesHtml +
-          `<tr>` +
-            `<td align="center" style="padding:8px 12px 11px 12px; background-color:#e2e8f0; font-size:11px; line-height:1.5; color:#334155;">` +
-              `${rangeText} / ${size} MB PDF attached below for the full document, search and print.` +
-            `</td>` +
+            `<td style="padding:10px 12px; font-size:12px; font-weight:700; line-height:1.4; color:#171717; overflow-wrap:anywhere;">${name}</td>` +
+            `<td width="1" align="right" style="padding:10px 12px; white-space:nowrap;">${openPill}</td>` +
           `</tr>` +
         `</table>` +
-      `</div>`
+        panel +
+      `</div>` +
+      `<div style="font-size:11px; line-height:1.5; color:#6b7280; margin-top:5px; text-align:center; overflow-wrap:anywhere;">${name} / ${size} MB estimated / Linked file preview</div>`
     );
   }
 
-  function buildGmailAudioCardHtml(att) {
-    const name = escapeHtml(att.name || 'Audio file');
-    const kind = (extensionFor(att.name) || 'MP3').toUpperCase();
-    const size = formatMb(att.size);
+  function buildCardMode(att, link, name, size, badge) {
+    const customHeight = clampDimension(att.height, 40, 1200);
+    const style = `display:block; width:100%; box-sizing:border-box; text-decoration:none; color:inherit; ${customHeight ? `min-height:${customHeight}px;` : ''}`;
+    const inner =
+      `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f6f6f7; border:1px solid #e5e5e5; border-collapse:separate; border-radius:10px;">` +
+        `<tr>` +
+          `<td width="58" valign="middle" style="padding:12px 0 12px 14px;">` +
+            `<span style="display:inline-block; background-color:#171717; color:#ffffff; font-family:Arial,Helvetica,sans-serif; font-size:12px; font-weight:700; letter-spacing:0.5px; padding:8px 7px; border-radius:6px;">${badge}</span>` +
+          `</td>` +
+          `<td valign="middle" style="padding:12px 12px 12px 12px; font-family:Arial,Helvetica,sans-serif;">` +
+            `<div style="font-size:14px; font-weight:700; color:#171717; line-height:1.35; overflow-wrap:anywhere;">${name}</div>` +
+            `<div style="font-size:12px; color:#6b7280; margin-top:3px;">${size} MB estimated / Attached file</div>` +
+          `</td>` +
+          `<td valign="middle" align="right" style="padding:12px 14px; white-space:nowrap;">` +
+            `<span style="display:inline-block; background-color:${link ? '#171717' : '#6b7280'}; color:#ffffff; font-family:Arial,Helvetica,sans-serif; font-size:10px; font-weight:700; letter-spacing:0.4px; padding:6px 9px; border-radius:5px;">${link ? 'OPEN' : 'FILE'}</span>` +
+          `</td>` +
+        `</tr>` +
+      `</table>`;
+    return link
+      ? `<a data-gm-attachment-open="1" data-gm-resize-surface="card" ${linkAttrs(link)} style="${style}">${inner}</a>`
+      : `<div data-gm-attachment-open="1" data-gm-resize-surface="card" style="${style}">${inner}</div>`;
+  }
+
+  function buildButtonMode(att, link, label) {
+    const customHeight = clampDimension(att.height, 34, 1200);
+    const style = `display:block; width:100%; box-sizing:border-box; background-color:#171717; color:#ffffff; font-family:Arial,Helvetica,sans-serif; font-size:14px; font-weight:700; line-height:1.3; text-align:center; text-decoration:none; padding:12px 22px; border-radius:8px; ${customHeight ? `min-height:${customHeight}px;` : ''}`;
+    return link
+      ? `<a data-gm-attachment-open="1" data-gm-resize-surface="button" ${linkAttrs(link)} style="${style}">${label}</a>`
+      : `<div data-gm-attachment-open="1" data-gm-resize-surface="button" style="${style}">${label}</div>`;
+  }
+
+  function buildAudioMode(att, link, name, size) {
+    const pillH = clampDimension(att.height, 44, 1200) || defaultHeightForMode('audio');
+    const time = formatAudioTime(att.duration || 0);
     const bars = [12, 20, 28, 16, 32, 24, 36, 18, 26, 32, 14, 22, 30, 18, 34, 24, 32, 16, 28, 22, 34, 18, 26, 30, 20, 14, 10]
-      .map((height) => `<span style="display:inline-block; width:2px; height:${Math.max(6, Math.round(height * 0.72))}px; background-color:#111827; border-radius:2px; margin:0 1px;"></span>`)
+      .map((height) => `<span style="display:inline-block; width:2px; height:${height}px; background-color:#111827; border-radius:2px; margin:0 1px; vertical-align:middle;"></span>`)
       .join('');
+    const triangle = link
+      ? `<a data-gm-attachment-open="1" ${linkAttrs(link)} aria-label="Open audio link for ${name}" style="display:inline-block; width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background-color:#171717; color:#ffffff; font-size:13px; text-decoration:none;">▶</a>`
+      : `<span data-gm-attachment-open="1" aria-label="Audio attached" style="display:inline-block; width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background-color:#171717; color:#ffffff; font-size:13px;">▶</span>`;
     return (
-      `<div style="margin:14px 0; font-family:Arial,Helvetica,sans-serif;">` +
-        `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:460px; margin:0 auto; border:1px solid #cbd5e1; border-radius:12px; border-collapse:separate; background-color:#f1f5f9;">` +
+      `<div data-gm-resize-surface="audio" style="height:${pillH}px; box-sizing:border-box; background-color:#f3f4f6; border:1px solid #d4d4d8; border-radius:999px; overflow:hidden;">` +
+        `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%; height:100%; border-collapse:collapse;">` +
           `<tr>` +
-            `<td width="46" valign="middle" style="padding:12px 0 12px 14px;">` +
-              `<span style="display:inline-block; width:30px; height:30px; line-height:30px; text-align:center; border-radius:50%; background-color:#171717; color:#ffffff; font-size:13px;">▶</span>` +
+            `<td width="46" valign="middle" align="center" style="padding:6px 0 6px 12px;">${triangle}</td>` +
+            `<td valign="middle" style="padding:6px 8px;">` +
+              `<span aria-hidden="true" style="display:block; height:36px; line-height:36px; white-space:nowrap; overflow:hidden;">${bars}</span>` +
             `</td>` +
-            `<td valign="middle" style="padding:10px 12px 10px 8px; font-family:Arial,Helvetica,sans-serif;">` +
-              `<div style="font-size:12px; font-weight:700; line-height:1.4; color:#171717; overflow-wrap:anywhere;">${name}</div>` +
-              `<div style="margin:5px 0 0 0; line-height:1;">${bars}</div>` +
-              `<div style="margin-top:6px; font-size:11px; line-height:1.5; color:#475569;">${escapeHtml(kind)} audio attached. Open the audio attachment in Gmail below to play it with Gmail's audio player. ${size} MB estimated.</div>` +
-            `</td>` +
+            `<td width="48" valign="middle" align="right" style="padding:6px 14px 6px 0; font-family:Arial,Helvetica,sans-serif; font-size:12px; font-weight:700; color:#374151; white-space:nowrap;">${time}</td>` +
           `</tr>` +
         `</table>` +
+      `</div>` +
+      `<div style="font-size:11px; line-height:1.5; color:#6b7280; margin-top:5px; text-align:center; overflow-wrap:anywhere;">${name} / ${size} MB estimated / Linked audio</div>`
+    );
+  }
+
+  function buildVideoMode(att, link, name, size) {
+    const stageH = clampDimension(att.height, 110, 1200) || defaultHeightForMode('video');
+    const paddingTop = Math.max(18, Math.round((stageH - 112) / 2));
+    const style = `display:block; width:100%; height:${stageH}px; box-sizing:border-box; background-color:#0b0b0f; border-radius:12px; padding:${paddingTop}px 24px 20px 24px; text-align:center; text-decoration:none; color:#ffffff; overflow:hidden;`;
+    const inner =
+      `<span style="display:inline-block; width:52px; height:52px; line-height:52px; border-radius:50%; background-color:#171717; color:#ffffff; font-size:20px; text-align:center;">▶</span>` +
+      `<div style="font-family:Arial,Helvetica,sans-serif; font-size:13px; font-weight:700; line-height:1.3; margin-top:10px; color:#ffffff;">Play video</div>` +
+      `<div style="font-family:Arial,Helvetica,sans-serif; font-size:11px; line-height:1.5; color:#cbd5e1; margin-top:4px;">${link ? 'Opens the shared Google Drive or file link.' : 'No shared link set. The attached video is available in the attachment tray.'}</div>`;
+    const stage = link
+      ? `<a data-gm-attachment-open="1" data-gm-resize-surface="video" ${linkAttrs(link)} style="${style}">${inner}</a>`
+      : `<div data-gm-attachment-open="1" data-gm-resize-surface="video" style="${style}">${inner}</div>`;
+    return (
+      stage +
+      `<div style="font-size:11px; line-height:1.5; color:#6b7280; margin-top:5px; text-align:center; overflow-wrap:anywhere;">${name} / ${size} MB estimated / Linked video</div>`
+    );
+  }
+
+  function buildBlockHtml(att) {
+    const id = escapeHtml(att.id);
+    const name = escapeHtml(att.name || 'File');
+    const size = formatMb(att.size);
+    const badge = escapeHtml(fileBadge(att.name));
+    const label = escapeHtml(att.label || makeAutoLabel(att.name));
+    const mode = normalizeAttachmentMode(att);
+    const link = safeLinkFor(att);
+    const width = clampDimension(att.width, 160, 900) || defaultWidthForMode(mode);
+    let content = '';
+    if (mode === 'button') content = buildButtonMode(att, link, label);
+    else if (mode === 'audio') content = buildAudioMode(att, link, name, size);
+    else if (mode === 'video') content = buildVideoMode(att, link, name, size);
+    else if (mode === 'preview') content = buildPreviewMode(att, link, name, size, badge);
+    else content = buildCardMode(att, link, name, size, badge);
+    const linkData = link ? ` data-gm-attachment-href="${escapeHtml(link)}"` : ' data-gm-attachment-fallback-download="1"';
+    return (
+      `<div data-gm-attachment="${id}" data-gm-attachment-mode="${mode}"${linkData} contenteditable="false" style="margin:14px auto; width:${width}px; max-width:100%; box-sizing:border-box; font-family:Arial,Helvetica,sans-serif;">` +
+        content +
       `</div>`
     );
   }
 
-  /* Gmail strips audio, video, iframes, and editor-only overlays. Media
-     blocks become Gmail-safe cards, PDF embeds become inline page images,
-     and the real files still travel as MIME attachments. */
-  function prepareOutgoingHtml(html, attachmentsList = null, options = {}) {
+  /* ---------- Outgoing Gmail HTML cleanup ---------- */
+  function prepareOutgoingHtml(html) {
     const source = String(html || '');
     if (!source) return '';
-    const inlinePdfImages = !(options && options.inlinePdfImages === false);
-    const attachments = Array.isArray(attachmentsList) ? attachmentsList : (Array.isArray(state.attachments) ? state.attachments : []);
-    const previewSignature = attachments.map((a) => {
-      const entry = a ? getPdfPreviewInfo(a) : null;
-      return entry ? `${a.id}:${entry.revision}` : `${a && a.id}:0`;
-    }).join(',');
-    const cacheKey = `${inlinePdfImages ? 'pdfimg' : 'card'}|${attachments.map((a) => `${a && a.id}:${a && a.name}:${a && a.size}:${a && a.mime}`).join('|')}|${previewSignature}\n${source}`;
-    if (cacheKey === outgoingCacheKey) return outgoingCacheHtml;
-    const findOutgoingAttachment = (id) => attachments.find((item) => item && item.id === id) || null;
+    if (source === outgoingCacheSource) return outgoingCacheHtml;
     const doc = new DOMParser().parseFromString('<div id="gm-outgoing-root"></div>', 'text/html');
-    doc.getElementById('gm-outgoing-root').innerHTML = source;
     const root = doc.getElementById('gm-outgoing-root');
-    root.querySelectorAll('[data-gm-attachment]').forEach((node) => {
-      const mode = node.getAttribute('data-gm-attachment-mode') || '';
-      if (mode !== 'audio' && mode !== 'video' && mode !== 'embed') return;
-      const att = findOutgoingAttachment(node.getAttribute('data-gm-attachment'));
-      if (!att) {
-        node.querySelectorAll('[data-gm-editor-only], video, audio, iframe').forEach((child) => child.remove());
-        return;
-      }
-      const category = fileCategory(att.name, att.mime);
-      const holder = doc.createElement('div');
-      if (mode === 'audio') {
-        holder.innerHTML = buildGmailAudioCardHtml(att);
-        node.replaceWith(...Array.from(holder.childNodes));
-        return;
-      }
-      if (mode === 'embed' && category === 'pdf' && inlinePdfImages) {
-        const preview = getPdfPreviewInfo(att);
-        if (preview && preview.status === 'done' && preview.images.length > 0) {
-          holder.innerHTML = buildGmailPdfPreviewHtml(att, preview.images, preview.pageCount);
-          node.replaceWith(...Array.from(holder.childNodes));
-          return;
-        }
-      }
-      holder.innerHTML = buildBlockHtml({ ...att, mode: 'card' });
-      node.replaceWith(...Array.from(holder.childNodes));
-    });
-    root.querySelectorAll('[data-gm-editor-only], video, audio, iframe, object, embed, script').forEach((node) => node.remove());
+    root.innerHTML = source;
+    root.querySelectorAll('script, iframe, audio, video, object, embed').forEach((node) => node.remove());
     root.querySelectorAll('*').forEach((node) => {
       Array.from(node.attributes).forEach((attr) => {
         const name = attr.name.toLowerCase();
         if (name === 'contenteditable' || name.startsWith('data-gm-')) node.removeAttribute(attr.name);
       });
     });
-    outgoingCacheKey = cacheKey;
+    outgoingCacheSource = source;
     outgoingCacheHtml = root.innerHTML;
     return outgoingCacheHtml;
   }
 
-  function buildDocumentPreviewInner(att) {
-    const kind = extensionFor(att.name);
-    if (kind === 'xls' || kind === 'xlsx' || kind === 'csv' || kind === 'ods') {
-      const rows = [0, 1, 2, 3].map((r) => (
-        `<tr>` +
-          [0, 1, 2, 3].map((c) => `<td style="border:1px solid #cbd5e1; padding:5px 6px; height:16px; background-color:${r === 0 ? '#e8f5ee' : '#ffffff'};"></td>`).join('') +
-        `</tr>`
-      )).join('');
-      return (
-        `<div style="font-size:11px; font-weight:700; letter-spacing:1px; color:#15803d; margin-bottom:10px;">SPREADSHEET PREVIEW</div>` +
-        `<table border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse; margin-bottom:12px;">${rows}</table>` +
-        `<div style="height:7px; background-color:#e2e8f0; border-radius:4px; width:72%;"></div>`
-      );
-    }
-    if (kind === 'ppt' || kind === 'pptx' || kind === 'odp') {
-      return (
-        `<div style="font-size:11px; font-weight:700; letter-spacing:1px; color:#c2410c; margin-bottom:10px;">SLIDE PREVIEW</div>` +
-        `<div style="background-color:#1e293b; border-radius:6px; padding:16px 14px; color:#ffffff; margin-bottom:12px;">` +
-          `<div style="font-size:16px; font-weight:800; line-height:1.25; margin-bottom:8px;">Presentation title</div>` +
-          `<div style="height:6px; background-color:#64748b; border-radius:3px; width:72%; margin-bottom:6px;"></div>` +
-          `<div style="height:6px; background-color:#475569; border-radius:3px; width:52%;"></div>` +
-        `</div>` +
-        `<div style="height:7px; background-color:#e2e8f0; border-radius:4px; width:86%;"></div>`
-      );
-    }
-    return (
-      `<div style="font-size:11px; font-weight:700; letter-spacing:1px; color:#1d4ed8; margin-bottom:10px;">DOCUMENT PREVIEW</div>` +
-      `<div style="height:10px; background-color:#1e293b; border-radius:4px; width:64%; margin-bottom:14px;"></div>` +
-      `<div style="height:7px; background-color:#e2e8f0; border-radius:4px; margin-bottom:8px;"></div>` +
-      `<div style="height:7px; background-color:#e2e8f0; border-radius:4px; margin-bottom:8px;"></div>` +
-      `<div style="height:7px; background-color:#e2e8f0; border-radius:4px; width:78%; margin-bottom:14px;"></div>` +
-      `<div style="height:7px; background-color:#e2e8f0; border-radius:4px; margin-bottom:8px;"></div>` +
-      `<div style="height:7px; background-color:#e2e8f0; border-radius:4px; width:58%;"></div>`
-    );
-  }
-
-  function buildBlockHtml(att) {
-    const id = escapeHtml(att.id);
-    const name = escapeHtml(att.name);
-    const size = formatMb(att.size);
-    if (att.mode === 'button') {
-      const label = escapeHtml(att.label || makeAutoLabel(att.name));
-      return (
-        `<div data-gm-attachment="${id}" data-gm-attachment-mode="button" contenteditable="false" style="margin: 14px 0; text-align: center;">` +
-          `<span style="display: inline-block; background-color: #171717; color: #ffffff; font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 700; line-height: 1.3; text-decoration: none; padding: 12px 26px; border-radius: 8px;">${label}</span>` +
-        `</div>`
-      );
-    }
-    if (att.mode === 'audio') {
-      const bars = [12, 20, 28, 16, 32, 24, 36, 18, 26, 32, 14, 22, 30, 18, 34, 24, 32, 16, 28, 22, 34, 18, 26, 30, 20, 14, 10]
-        .map((height) => `<span style="display:inline-block; width:2px; height:${height}px; background-color:#111827; border-radius:2px;"></span>`)
-        .join('');
-      return (
-        `<div data-gm-attachment="${id}" data-gm-attachment-mode="audio" contenteditable="false" style="margin: 14px 0; font-family: Arial, Helvetica, sans-serif;">` +
-          `<div style="max-width: 440px; margin: 0 auto;">` +
-            `<div data-gm-audio-shell="${id}" style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; background-color: #f3f4f6; border: 1px solid #d4d4d8; border-radius: 999px;">` +
-              `<span data-gm-audio-toggle="${id}" role="button" tabindex="0" aria-label="Play audio ${name}" title="Play audio" style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background-color: #171717; color: #ffffff; font-size: 12px; line-height: 1; cursor: pointer;">▶</span>` +
-              `<span aria-hidden="true" style="display: inline-flex; align-items: center; gap: 2px; flex: 1; height: 40px; overflow: hidden;">${bars}</span>` +
-              `<span data-gm-audio-time="${id}" style="min-width: 36px; text-align: right; font-size: 12px; font-weight: 700; color: #374151;">0:00</span>` +
-            `</div>` +
-            `<div style="font-size: 11px; line-height: 1.5; color: #6b7280; margin-top: 5px; text-align: center;">${name} / ${size} MB estimated / Embedded audio</div>` +
-          `</div>` +
-        `</div>`
-      );
-    }
-    if (att.mode === 'video') {
-      return (
-        `<div data-gm-attachment="${id}" data-gm-attachment-mode="video" contenteditable="false" style="margin: 14px 0; font-family: Arial, Helvetica, sans-serif;">` +
-          `<div style="max-width: 520px; margin: 0 auto; position: relative; background-color: #0b0b0f; border: 1px solid #d4d4d8; border-radius: 12px; overflow: hidden;">` +
-            `<video data-gm-video-element="${id}" controls playsinline preload="metadata" style="display: block; width: 100%; max-width: 100%; height: auto; min-height: 220px; background-color: #000000;"></video>` +
-            `<div data-gm-video-launch="${id}" data-gm-editor-only="1" role="button" tabindex="0" aria-label="Play video ${name}" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background-color: rgba(11, 11, 15, 0.72); color: #ffffff; font-family: Arial, Helvetica, sans-serif; cursor: pointer;">` +
-              `<span style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background-color: #171717; color: #ffffff; font-size: 18px;">▶</span>` +
-              `<span style="font-size: 12px; font-weight: 700; letter-spacing: 0.3px;">Play video</span>` +
-            `</div>` +
-          `</div>` +
-          `<div style="font-size: 11px; line-height: 1.5; color: #6b7280; margin-top: 5px; text-align: center;">${name} / ${size} MB estimated / Embedded video</div>` +
-        `</div>`
-      );
-    }
-    if (att.mode === 'embed') {
-      const category = fileCategory(att.name, att.mime);
-      const badge = escapeHtml(fileBadge(att.name));
-      const downloadPill = `<span data-gm-attachment-download="${id}" role="button" tabindex="0" aria-label="Download ${name}" style="display: inline-block; background-color: #171717; color: #ffffff; font-size: 10px; font-weight: 700; letter-spacing: 0.4px; padding: 5px 9px; border-radius: 5px; cursor: pointer;">DOWNLOAD</span>`;
-      if (category === 'pdf') {
-        return (
-          `<div data-gm-attachment="${id}" data-gm-attachment-mode="embed" data-gm-embed-kind="pdf" contenteditable="false" style="margin: 14px 0; font-family: Arial, Helvetica, sans-serif;">` +
-            `<div style="max-width: 560px; margin: 0 auto; border: 1px solid #d4d4d8; border-radius: 12px; overflow: hidden; background-color: #ffffff;">` +
-              `<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; background-color: #f3f4f6; border-bottom: 1px solid #d4d4d8;">` +
-                `<span style="font-size: 12px; font-weight: 700; color: #171717; overflow-wrap: anywhere;">${name}</span>` +
-                `<span style="display: inline-flex; align-items: center; gap: 6px; flex: none;"><span style="font-size: 10px; font-weight: 700; letter-spacing: 0.5px; color: #6b7280;">PDF</span>${downloadPill}</span>` +
-              `</div>` +
-              `<div style="position: relative; background-color: #f8fafc;">` +
-                `<iframe data-gm-doc-frame="${id}" title="Embedded PDF preview: ${name}" style="display: block; width: 100%; height: 520px; border: 0; background-color: #ffffff;"></iframe>` +
-                `<div data-gm-doc-open="${id}" data-gm-editor-only="1" role="button" tabindex="0" aria-label="Open PDF preview ${name}" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background-color: #eef2f7; color: #171717; cursor: pointer; text-align: center; padding: 18px;">` +
-                  `<span style="display: inline-block; background-color: #b91c1c; color: #ffffff; font-size: 12px; font-weight: 700; padding: 8px 10px; border-radius: 6px;">PDF</span>` +
-                  `<span style="font-size: 13px; font-weight: 700;">Open embedded PDF preview</span>` +
-                  `<span style="font-size: 11px; line-height: 1.5; color: #6b7280; max-width: 320px;">The PDF viewer opens here in the app. The file is also attached for Gmail.</span>` +
-                `</div>` +
-              `</div>` +
-            `</div>` +
-            `<div style="font-size: 11px; line-height: 1.5; color: #6b7280; margin-top: 5px; text-align: center;">${name} / ${size} MB estimated / Embedded PDF</div>` +
-          `</div>`
-        );
-      }
-      return (
-        `<div data-gm-attachment="${id}" data-gm-attachment-mode="embed" data-gm-embed-kind="${escapeHtml(extensionFor(att.name) || 'doc')}" contenteditable="false" style="margin: 14px 0; font-family: Arial, Helvetica, sans-serif;">` +
-          `<div style="max-width: 560px; margin: 0 auto; border: 1px solid #d4d4d8; border-radius: 12px; overflow: hidden; background-color: #ffffff;">` +
-            `<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; background-color: #f3f4f6; border-bottom: 1px solid #d4d4d8;">` +
-              `<span style="font-size: 12px; font-weight: 700; color: #171717; overflow-wrap: anywhere;">${name}</span>` +
-              `<span style="display: inline-flex; align-items: center; gap: 6px; flex: none;"><span style="font-size: 10px; font-weight: 700; letter-spacing: 0.5px; color: #6b7280;">${badge}</span>${downloadPill}</span>` +
-            `</div>` +
-            `<div style="background-color: #eef2f7; padding: 18px;">` +
-              `<div style="max-width: 360px; margin: 0 auto; background-color: #ffffff; border: 1px solid #d4d4d8; border-radius: 6px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12); padding: 18px 20px; min-height: 230px;">${buildDocumentPreviewInner(att)}</div>` +
-            `</div>` +
-            `<div style="padding: 8px 12px; background-color: #f8fafc; border-top: 1px solid #e5e5e5; font-size: 11px; color: #6b7280; text-align: center;">Embedded document preview / ${name} / ${size} MB estimated</div>` +
-          `</div>` +
-        `</div>`
-      );
-    }
-    const badge = escapeHtml(fileBadge(att.name));
-    return (
-      `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" data-gm-attachment="${id}" data-gm-attachment-mode="card" contenteditable="false" style="margin: 14px 0; background-color: #f6f6f7; border: 1px solid #e5e5e5; border-collapse: separate; border-radius: 10px;">` +
-        `<tr>` +
-          `<td width="58" valign="middle" style="padding: 12px 0 12px 14px;">` +
-            `<span style="display: inline-block; background-color: #171717; color: #ffffff; font-family: Arial, Helvetica, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; padding: 8px 7px; border-radius: 6px;">${badge}</span>` +
-          `</td>` +
-          `<td valign="middle" style="padding: 12px 14px 12px 12px; font-family: Arial, Helvetica, sans-serif;">` +
-            `<div style="font-size: 14px; font-weight: 700; color: #171717; line-height: 1.35;">${name}</div>` +
-            `<div style="font-size: 12px; color: #6b7280; margin-top: 3px;">${size} MB estimated / Attached file</div>` +
-          `</td>` +
-        `</tr>` +
-      `</table>`
-    );
-  }
-
-  function findBlocks(id) {
-    if (!el.richEditor) return [];
-    return Array.from(el.richEditor.querySelectorAll('[data-gm-attachment]'))
-      .filter((node) => node.getAttribute('data-gm-attachment') === id);
-  }
-
-  function pruneOrphanBlocks() {
-    if (!el.richEditor) return;
-    const ids = new Set((state.attachments || []).map((att) => att.id));
-    el.richEditor.querySelectorAll('[data-gm-attachment]').forEach((node) => {
-      if (!ids.has(node.getAttribute('data-gm-attachment'))) node.remove();
-    });
-  }
-
+  /* ---------- Popover state ---------- */
   function candidateState() {
     const file = selectedFile();
     const editing = getEditing();
@@ -811,7 +492,7 @@
       ? { name: file.name || 'file', size: Number(file.size) || 0 }
       : (editing ? { name: editing.name, size: Number(editing.size) || 0 } : null);
     const baseList = state.attachments.filter((att) => !editing || att.id !== editing.id);
-    const baseTotal = totalBytes(baseList) + pdfPreviewBytesFor(baseList);
+    const baseTotal = totalBytes(baseList);
     const nextTotal = candidate ? baseTotal + candidate.size : baseTotal;
     const overFile = Boolean(candidate && candidate.size >= MAX_BYTES);
     const overTotal = Boolean(candidate && nextTotal >= MAX_BYTES);
@@ -828,7 +509,7 @@
     el.fileTotalEstimate.classList.toggle('is-over', info.overTotal);
     let warning = 'Gmail requires each file to be below 25 MB. Files at or above the 25MB limit will not attach or send.';
     if (!info.candidate) {
-      warning = 'Choose a file to see its estimated size. Gmail requires each file to be below 25 MB.';
+      warning = 'Choose or drop a file to see its estimated size. Gmail requires each file to be below 25 MB.';
     } else if (info.overFile) {
       warning = `This file is ${formatMb(info.candidate.size)} MB. Gmail requires each file to be below 25 MB. Choose a smaller file.`;
     } else if (info.overTotal) {
@@ -841,7 +522,7 @@
   }
 
   function syncModeUI() {
-    const isButton = el.fileModeSelect.value === 'button';
+    const isButton = el.fileModeSelect && el.fileModeSelect.value === 'button';
     el.fileLabelField.classList.toggle('hidden', !isButton);
     if (isButton) {
       const info = candidateState();
@@ -861,65 +542,81 @@
     lastAutoLabel = auto;
   }
 
+  function resetDropHint() {
+    if (!el.fileDropHint) return;
+    el.fileDropHint.innerHTML = '<strong>Drag and drop a file here</strong><span>or use Choose File above</span>';
+    if (el.fileDropzone) el.fileDropzone.classList.remove('is-ready', 'is-dragover');
+  }
+
+  function updateDropHint(file) {
+    if (!el.fileDropHint) return;
+    if (!file) {
+      resetDropHint();
+      return;
+    }
+    el.fileDropHint.innerHTML = `<strong>File ready</strong><span>${escapeHtml(file.name || 'file')} / ${formatMb(file.size)} MB estimated</span>`;
+    if (el.fileDropzone) el.fileDropzone.classList.add('is-ready');
+  }
+
   function openNew() {
     GM.closeAllPopovers();
     editingId = null;
+    droppedFile = null;
     lastAutoLabel = '';
     setPopoverHeading('Attach a File', 'ATTACH FILE →');
     el.fileInput.value = '';
     setFileModeOptions('file', 'card');
+    el.fileLinkInput.value = '';
     el.fileLabelInput.value = '';
     el.fileLabelInput.placeholder = 'e.g. Open report.pdf';
     el.fileEditHint.textContent = '';
     el.fileEditHint.classList.add('hidden');
+    resetDropHint();
     syncModeUI();
     updateFormState();
     el.popoverFile.classList.remove('hidden');
     el.popoverFile.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    el.fileInput.focus({ preventScroll: true });
   }
 
   function openEditor(id) {
-    const att = state.attachments.find((item) => item.id === id);
+    const att = findAttachment(id);
     if (!att) return;
+    hideAttachmentOverlay();
     GM.closeAllPopovers();
-    editingId = att.id;
-    lastAutoLabel = makeAutoLabel(att.name);
+    editingId = id;
+    droppedFile = null;
+    const category = fileCategory(att.name, att.mime);
     setPopoverHeading('Edit File', 'SAVE FILE →');
     el.fileInput.value = '';
-    setFileModeOptions(fileCategory(att.name, att.mime), att.mode || 'card');
-    el.fileLabelInput.value = att.label || lastAutoLabel;
-    el.fileLabelInput.placeholder = `Leave blank to use ${lastAutoLabel}`;
+    setFileModeOptions(category, normalizeAttachmentMode(att));
+    el.fileLinkInput.value = att.link || '';
+    el.fileLabelInput.value = att.label || '';
+    lastAutoLabel = makeAutoLabel(att.name);
+    el.fileLabelInput.placeholder = lastAutoLabel;
     el.fileEditHint.textContent = `Current file: ${att.name} (${formatMb(att.size)} MB estimated). Choose a new file only to replace it.`;
     el.fileEditHint.classList.remove('hidden');
+    resetDropHint();
     syncModeUI();
     updateFormState();
     el.popoverFile.classList.remove('hidden');
     el.popoverFile.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    if (el.fileModeSelect.value === 'button') el.fileLabelInput.focus();
-    else el.fileModeSelect.focus();
+    el.fileLinkInput.focus();
   }
 
   function setPopoverHeading(title, confirmText) {
-    const titleEl = el.popoverFile ? el.popoverFile.querySelector('.popover-title') : null;
-    if (titleEl) titleEl.textContent = title;
-    if (el.confirmFileBtn) el.confirmFileBtn.textContent = confirmText;
+    el.popoverFile.querySelector('.popover-title').textContent = title;
+    el.confirmFileBtn.textContent = confirmText;
   }
 
   function resetEditor() {
     editingId = null;
+    droppedFile = null;
     lastAutoLabel = '';
-    if (el.popoverFile) el.popoverFile.classList.add('hidden');
-    if (el.fileInput) el.fileInput.value = '';
-    if (el.fileEditHint) {
-      el.fileEditHint.textContent = '';
-      el.fileEditHint.classList.add('hidden');
-    }
-    setPopoverHeading('Attach a File', 'ATTACH FILE →');
+    resetDropHint();
   }
 
+  /* ---------- Tray and preview notice ---------- */
   function renderAttachmentTray() {
-    if (el.attachmentTray || el.attachmentList) hydrateAttachmentMedia(document, false);
     if (!el.attachmentTray || !el.attachmentList) return;
     const list = Array.isArray(state.attachments) ? state.attachments : [];
     el.attachmentTray.classList.toggle('hidden', list.length === 0);
@@ -942,13 +639,14 @@
     }
     el.attachmentList.innerHTML = list.map((att) => {
       const over = Number(att.size) >= MAX_BYTES;
-      const modeLabel = modeLabelFor(fileCategory(att.name, att.mime), att.mode).replace(/ \((?:embedded|as is)\)$/i, '');
+      const modeLabel = modeLabelFor(fileCategory(att.name, att.mime), normalizeAttachmentMode(att));
+      const linked = safeLinkFor(att) ? ' / Linked' : '';
       return (
         `<div class="attachment-chip${over ? ' is-over' : ''}" data-attachment-id="${escapeHtml(att.id)}">` +
           `<span class="attachment-chip-badge" aria-hidden="true">${escapeHtml(fileBadge(att.name))}</span>` +
           `<span class="attachment-chip-copy">` +
             `<strong title="${escapeHtml(att.name)}">${escapeHtml(att.name)}</strong>` +
-            `<span>${escapeHtml(formatMb(att.size))} MB estimated / ${modeLabel}${over ? ' / OVER 25 MB LIMIT' : ''}</span>` +
+            `<span>${escapeHtml(formatMb(att.size))} MB estimated / ${escapeHtml(modeLabel)}${linked}${over ? ' / OVER 25 MB LIMIT' : ''}</span>` +
           `</span>` +
           `<span class="attachment-chip-actions">` +
             `<button type="button" class="attachment-chip-btn" data-attachment-download="${escapeHtml(att.id)}" title="Download this file">DOWNLOAD</button>` +
@@ -963,8 +661,7 @@
   function removeAttachment(id) {
     const att = state.attachments.find((item) => item.id === id);
     if (!att) return;
-    if (mediaPreviewAttachmentId === id) closeMediaPreview();
-    revokeMediaUrl(id);
+    if (selectedAttBlock && selectedAttBlock.getAttribute('data-gm-attachment') === id) hideAttachmentOverlay();
     state.attachments = state.attachments.filter((item) => item.id !== id);
     findBlocks(id).forEach((node) => node.remove());
     if (editingId === id) GM.closeAllPopovers();
@@ -975,17 +672,14 @@
   }
 
   function clearAttachments() {
-    if (mediaPreviewAttachmentId) closeMediaPreview();
-    revokeAllMediaUrls();
+    hideAttachmentOverlay();
     state.attachments = [];
     if (editingId) resetEditor();
     renderAttachmentTray();
   }
 
   function restoreAttachments(list) {
-    const VALID_MODES = ['card', 'button', 'audio', 'video', 'embed'];
-    if (mediaPreviewAttachmentId) closeMediaPreview();
-    revokeAllMediaUrls();
+    hideAttachmentOverlay();
     const clean = (Array.isArray(list) ? list : [])
       .filter((att) => att && typeof att === 'object' && typeof att.dataUrl === 'string' && /^data:/i.test(att.dataUrl))
       .map((att, index) => {
@@ -993,27 +687,34 @@
         const mime = normalizeMime(att.mime, name);
         const category = fileCategory(name, mime);
         const allowed = allowedModesFor(category);
-        const requested = VALID_MODES.includes(att.mode) ? att.mode : '';
+        let requested = String(att.mode || '');
+        if (requested === 'embed') requested = 'preview';
+        const mode = allowed.includes(requested) ? requested : defaultModeFor(category);
+        const link = normalizeFileLink(att.link || '') || '';
         return {
           id: String(att.id || `att_restored_${Date.now()}_${index}`),
           name,
           size: Math.max(0, Number(att.size) || 0),
           mime,
           dataUrl: att.dataUrl,
-          mode: allowed.includes(requested) ? requested : defaultModeFor(category),
+          mode,
           label: String(att.label || makeAutoLabel(name)),
+          link,
+          width: clampDimension(att.width, 160, 900) || 0,
+          height: clampDimension(att.height, 30, 1200) || 0,
+          duration: Math.max(0, Number(att.duration) || 0),
         };
       });
     state.attachments = clean;
+    clean.forEach((att) => {
+      findBlocks(att.id).forEach((node) => {
+        const holder = document.createElement('div');
+        holder.innerHTML = buildBlockHtml(att).trim();
+        const fresh = holder.firstElementChild;
+        if (fresh) node.replaceWith(fresh);
+      });
+    });
     renderAttachmentTray();
-    const embedPdfs = clean.filter((att) => att.mode === 'embed' && fileCategory(att.name, att.mime) === 'pdf');
-    if (embedPdfs.length > 0) {
-      setTimeout(() => {
-        embedPdfs.forEach((att) => {
-          if (state.attachments.includes(att)) ensurePdfPreviewImages(att).catch(() => null);
-        });
-      }, 60);
-    }
     return clean;
   }
 
@@ -1021,106 +722,53 @@
     const raw = String(dataUrl || '');
     const comma = raw.indexOf(',');
     if (comma < 0) return null;
-    const meta = raw.slice(0, comma);
+    const header = raw.slice(0, comma);
     const body = raw.slice(comma + 1);
-    const mimeMatch = /^data:([^;,]+)/i.exec(meta);
+    const mimeMatch = /^data:([^;,]+)/i.exec(header);
     const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
-    if (/;base64/i.test(meta)) {
-      const binary = atob(body.replace(/\s+/g, ''));
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    try {
+      let bytes;
+      if (/;base64/i.test(header)) {
+        const binary = atob(body.replace(/\s+/g, ''));
+        bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      } else {
+        bytes = new TextEncoder().encode(decodeURIComponent(body));
+      }
       return new Blob([bytes], { type: mime });
+    } catch {
+      return null;
     }
-    return new Blob([decodeURIComponent(body)], { type: mime });
   }
 
   function downloadAttachment(id) {
-    const att = (state.attachments || []).find((item) => item.id === id);
-    if (!att) {
-      if (GM.showToast) GM.showToast('That file is no longer attached to this draft.', 'warning');
-      return false;
-    }
-    let blob = null;
-    try { blob = dataUrlToBlob(att.dataUrl); } catch { blob = null; }
-    if (!blob) {
-      if (GM.showToast) GM.showToast(`Could not prepare ${att.name}. Try attaching the file again.`, 'error');
-      return false;
-    }
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = att.name || 'attachment';
-    link.rel = 'noopener';
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    if (GM.showToast) GM.showToast(`Download started for ${att.name}.`, 'success');
-    return true;
-  }
-
-  let lastMediaPreviewFocus = null;
-  let mediaPreviewAttachmentId = '';
-
-  function openMediaPreview(id) {
     const att = findAttachment(id);
     if (!att) {
       if (GM.showToast) GM.showToast('That file is no longer attached to this draft.', 'warning');
-      return;
+      return false;
     }
-    if (!el.mediaPreviewModal || !el.mediaPreviewBody) {
-      downloadAttachment(id);
-      return;
+    const blob = dataUrlToBlob(att.dataUrl);
+    if (!blob) {
+      if (GM.showToast) GM.showToast('Could not read the attached file bytes.', 'error');
+      return false;
     }
-    const category = fileCategory(att.name, att.mime);
-    lastMediaPreviewFocus = document.activeElement;
-    mediaPreviewAttachmentId = id;
-    if (el.mediaPreviewTitle) el.mediaPreviewTitle.textContent = att.name || 'File preview';
-    el.mediaPreviewBody.innerHTML = '';
-    if (category === 'video') {
-      const video = document.createElement('video');
-      video.controls = true;
-      video.playsInline = true;
-      video.preload = 'metadata';
-      video.className = 'media-preview-video';
-      video.src = getMediaUrl(att);
-      el.mediaPreviewBody.appendChild(video);
-    } else if (category === 'pdf') {
-      const frame = document.createElement('iframe');
-      frame.src = getMediaUrl(att);
-      frame.title = `Embedded PDF preview: ${att.name}`;
-      frame.className = 'media-preview-frame';
-      el.mediaPreviewBody.appendChild(frame);
-    } else {
-      const note = document.createElement('p');
-      note.className = 'muted text-sm media-preview-note';
-      note.textContent = 'This file has no in-app preview. Use Download File to open it with your computer.';
-      el.mediaPreviewBody.appendChild(note);
+    try {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = att.name || 'attachment';
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      state.downloadCount = (Number(state.downloadCount) || 0) + 1;
+      if (GM.showToast) GM.showToast(`Downloaded ${att.name}.`, 'success');
+      return true;
+    } catch {
+      if (GM.showToast) GM.showToast('Could not start the download.', 'error');
+      return false;
     }
-    el.mediaPreviewModal.classList.remove('hidden');
-    const video = el.mediaPreviewBody.querySelector('video');
-    if (video) {
-      const attempt = video.play();
-      if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
-    }
-  }
-
-  function closeMediaPreview() {
-    if (!el.mediaPreviewModal || el.mediaPreviewModal.classList.contains('hidden')) return;
-    const video = el.mediaPreviewBody ? el.mediaPreviewBody.querySelector('video') : null;
-    if (video) {
-      try { video.pause(); } catch { /* ignore */ }
-      video.removeAttribute('src');
-      try { video.load(); } catch { /* ignore */ }
-    }
-    if (el.mediaPreviewBody) el.mediaPreviewBody.innerHTML = '';
-    el.mediaPreviewModal.classList.add('hidden');
-    mediaPreviewAttachmentId = '';
-    if (lastMediaPreviewFocus && typeof lastMediaPreviewFocus.focus === 'function') {
-      try { lastMediaPreviewFocus.focus({ preventScroll: true }); } catch { /* ignore */ }
-    }
-    lastMediaPreviewFocus = null;
   }
 
   function buildPreviewNotice() {
@@ -1131,6 +779,7 @@
     const rows = list.map((att) => {
       const over = Number(att.size) >= MAX_BYTES;
       const idAttr = escapeHtml(att.id);
+      const label = modeLabelFor(fileCategory(att.name, att.mime), normalizeAttachmentMode(att));
       return (
         `<tr data-gm-attachment-download="${idAttr}" style="cursor: pointer;">` +
           `<td width="44" valign="top" style="padding: 8px 10px 8px 0;">` +
@@ -1138,7 +787,7 @@
           `</td>` +
           `<td valign="top" style="padding: 6px 0; font-family: Arial, Helvetica, sans-serif;">` +
             `<div style="font-size: 13px; font-weight: 700; color: #171717; line-height: 1.35;">${escapeHtml(att.name)}</div>` +
-            `<div style="font-size: 11px; color: ${over ? '#b91c1c' : '#6b7280'}; margin-top: 2px;">${escapeHtml(formatMb(att.size))} MB estimated / ${escapeHtml(({ card: 'Shown as file card', button: 'Shown as button', audio: 'Embedded audio player', video: 'Embedded video player', embed: fileCategory(att.name, att.mime) === 'pdf' ? 'Embedded PDF viewer' : 'Embedded document preview' })[att.mode] || 'Shown as file card')} / Click to download</div>` +
+            `<div style="font-size: 11px; color: ${over ? '#b91c1c' : '#6b7280'}; margin-top: 2px;">${escapeHtml(formatMb(att.size))} MB estimated / ${escapeHtml(label)} / Click to download</div>` +
           `</td>` +
           `<td valign="middle" align="right" style="padding: 6px 0 6px 8px; white-space: nowrap;">` +
             `<span style="display: inline-block; background-color: #ffffff; color: #171717; border: 1px solid #d4d4d4; border-radius: 5px; padding: 5px 8px; font-family: Arial, Helvetica, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.4px;">DOWNLOAD</span>` +
@@ -1153,7 +802,7 @@
       `<div data-gm-preview-attachments="1" style="max-width: 600px; margin: 0 auto; padding: 0 10px 18px; background-color: transparent; font-family: Arial, Helvetica, sans-serif;">` +
         `<div style="background-color: #f6f6f7; border: 1px solid #e5e5e5; border-radius: 12px; padding: 12px 14px;">` +
           `<div style="font-size: 11px; font-weight: 700; letter-spacing: 1.1px; color: #6b7280; text-transform: uppercase; margin-bottom: 4px;">Attachments (${list.length}) / ${escapeHtml(formatMb(total))} MB estimated</div>` +
-          `<div style="font-size: 11px; color: #374151; margin-bottom: 6px;">Click a file button, file card or download row to save the file in this preview.</div>` +
+          `<div style="font-size: 11px; color: #374151; margin-bottom: 6px;">Click a download row to save the attached file in this preview.</div>` +
           `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">${rows}</table>` +
           limitLine +
         `</div>` +
@@ -1161,6 +810,220 @@
     );
   }
 
+  /* ---------- Resize and delete overlay for attachment blocks ---------- */
+  function buildAttachmentOverlay() {
+    if (attOverlay) return attOverlay;
+    attOverlay = document.createElement('div');
+    attOverlay.className = 'word-img-resizer attachment-resizer hidden';
+    attOverlay.setAttribute('data-attachment-overlay', '1');
+    attOverlay.setAttribute('role', 'group');
+    attOverlay.setAttribute('aria-label', 'Selected file link actions');
+    attOverlay.innerHTML =
+      '<div class="word-resize-handle" data-dir="nw" title="Resize diagonally"></div>' +
+      '<div class="word-resize-handle" data-dir="n" title="Resize height"></div>' +
+      '<div class="word-resize-handle" data-dir="ne" title="Resize diagonally"></div>' +
+      '<div class="word-resize-handle" data-dir="e" title="Resize width"></div>' +
+      '<div class="word-resize-handle" data-dir="se" title="Resize diagonally"></div>' +
+      '<div class="word-resize-handle" data-dir="s" title="Resize height"></div>' +
+      '<div class="word-resize-handle" data-dir="sw" title="Resize diagonally"></div>' +
+      '<div class="word-resize-handle" data-dir="w" title="Resize width"></div>' +
+      '<div class="image-action-bar">' +
+        '<span class="word-resize-badge"></span>' +
+        '<button type="button" class="img-act" data-att-action="open" title="Open the saved Google Drive or file link">OPEN LINK</button>' +
+        '<button type="button" class="img-act" data-att-action="edit" title="Edit file link, display mode and button text">EDIT</button>' +
+        '<button type="button" class="img-act img-act--danger" data-att-action="delete" title="Delete this file block (Backspace / Delete)">DELETE</button>' +
+      '</div>';
+    document.body.appendChild(attOverlay);
+    return attOverlay;
+  }
+
+  function positionAttachmentOverlay() {
+    if (!attOverlay) return;
+    if (!selectedAttBlock || !document.body.contains(selectedAttBlock) || !el.richEditor.contains(selectedAttBlock)) {
+      hideAttachmentOverlay();
+      return;
+    }
+    const rect = selectedAttBlock.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      hideAttachmentOverlay();
+      return;
+    }
+    attOverlay.style.left = `${rect.left}px`;
+    attOverlay.style.top = `${rect.top}px`;
+    attOverlay.style.width = `${rect.width}px`;
+    attOverlay.style.height = `${rect.height}px`;
+    const badge = attOverlay.querySelector('.word-resize-badge');
+    if (badge) badge.textContent = `${Math.round(rect.width)} x ${Math.round(rect.height)} px`;
+    attOverlay.classList.toggle('is-flipped', rect.bottom + 86 > window.innerHeight);
+  }
+
+  function selectAttachmentBlock(block) {
+    if (!block || !el.richEditor || !el.richEditor.contains(block)) return;
+    if (selectedAttBlock && selectedAttBlock !== block) selectedAttBlock.classList.remove('is-selected');
+    selectedAttBlock = block;
+    block.classList.add('is-selected');
+    const overlay = buildAttachmentOverlay();
+    const att = findAttachment(block.getAttribute('data-gm-attachment'));
+    const openBtn = overlay.querySelector('[data-att-action="open"]');
+    if (openBtn) openBtn.style.display = att && safeLinkFor(att) ? '' : 'none';
+    overlay.classList.remove('hidden');
+    overlay.dataset.container = 'editor';
+    positionAttachmentOverlay();
+  }
+
+  function hideAttachmentOverlay() {
+    if (attDragState && attDragState.handle) attDragState.handle.classList.remove('is-active');
+    attDragState = null;
+    if (selectedAttBlock) selectedAttBlock.classList.remove('is-selected');
+    selectedAttBlock = null;
+    if (attOverlay) {
+      attOverlay.classList.add('hidden');
+      attOverlay.classList.remove('is-flipped');
+      delete attOverlay.dataset.container;
+    }
+  }
+
+  function minSurfaceHeightFor(mode) {
+    if (mode === 'audio') return 44;
+    if (mode === 'video') return 110;
+    if (mode === 'card') return 40;
+    if (mode === 'button') return 34;
+    return 90;
+  }
+
+  function replaceAttachmentBlock(att, block) {
+    if (!att || !block || !block.parentNode) return null;
+    const holder = document.createElement('div');
+    holder.innerHTML = buildBlockHtml(att).trim();
+    const fresh = holder.firstElementChild;
+    if (!fresh) return null;
+    block.replaceWith(fresh);
+    return fresh;
+  }
+
+  function rebuildAttachmentBlocks(att) {
+    if (!att) return;
+    const blocks = findBlocks(att.id);
+    blocks.forEach((node) => {
+      const holder = document.createElement('div');
+      holder.innerHTML = buildBlockHtml(att).trim();
+      const fresh = holder.firstElementChild;
+      if (fresh) node.replaceWith(fresh);
+    });
+  }
+
+  function initAttachmentOverlay() {
+    buildAttachmentOverlay();
+
+    document.addEventListener('mousedown', (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      const handle = target.closest('.attachment-resizer .word-resize-handle');
+      if (handle && selectedAttBlock) {
+        e.preventDefault();
+        e.stopPropagation();
+        const block = selectedAttBlock;
+        const surface = block.querySelector('[data-gm-resize-surface]');
+        const att = findAttachment(block.getAttribute('data-gm-attachment'));
+        if (!att) return;
+        const blockRect = block.getBoundingClientRect();
+        const surfaceRect = surface ? surface.getBoundingClientRect() : blockRect;
+        const mode = normalizeAttachmentMode(att);
+        attDragState = {
+          handle,
+          block,
+          surface,
+          att,
+          dir: handle.dataset.dir || 'se',
+          startX: e.clientX,
+          startY: e.clientY,
+          startW: blockRect.width,
+          startSurfaceH: surfaceRect.height,
+          minHeight: minSurfaceHeightFor(mode),
+        };
+        handle.classList.add('is-active');
+        return;
+      }
+      if (target.closest('.attachment-resizer')) return;
+      if (selectedAttBlock) hideAttachmentOverlay();
+    }, true);
+
+    document.addEventListener('mousemove', (e) => {
+      if (!attDragState) return;
+      e.preventDefault();
+      const drag = attDragState;
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      const dir = drag.dir;
+      const affectsX = dir.includes('e') || dir.includes('w');
+      const affectsY = dir.includes('n') || dir.includes('s');
+      const newW = affectsX ? Math.max(160, drag.startW + (dir.includes('e') ? dx : -dx)) : drag.startW;
+      const newH = affectsY ? Math.max(drag.minHeight, drag.startSurfaceH + (dir.includes('s') ? dy : -dy)) : drag.startSurfaceH;
+      drag.block.style.width = `${Math.round(newW)}px`;
+      if (drag.surface && affectsY) drag.surface.style.height = `${Math.round(newH)}px`;
+      positionAttachmentOverlay();
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (!attDragState) return;
+      const drag = attDragState;
+      attDragState = null;
+      if (drag.handle) drag.handle.classList.remove('is-active');
+      if (!drag.att) return;
+      const width = Math.round(drag.block.getBoundingClientRect().width);
+      const height = drag.surface ? Math.round(drag.surface.getBoundingClientRect().height) : 0;
+      drag.att.width = clampDimension(width, 160, 900);
+      if (height > 0) drag.att.height = clampDimension(height, 30, 1200);
+      const fresh = replaceAttachmentBlock(drag.att, drag.block);
+      if (fresh) {
+        if (GM.pushEditorHistory) GM.pushEditorHistory(true);
+        if (GM.renderPreview) GM.renderPreview();
+        selectAttachmentBlock(fresh);
+      }
+    });
+
+    attOverlay.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-att-action]');
+      if (!btn || !selectedAttBlock) return;
+      const id = selectedAttBlock.getAttribute('data-gm-attachment');
+      const att = findAttachment(id);
+      if (!att) return;
+      const action = btn.getAttribute('data-att-action');
+      if (action === 'open') {
+        const link = safeLinkFor(att);
+        if (link) openAttachmentLink(link);
+        else if (GM.showToast) GM.showToast('Add a Google Drive or file link with EDIT first.', 'info');
+      } else if (action === 'edit') {
+        openEditor(id);
+      } else if (action === 'delete') {
+        removeAttachment(id);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!selectedAttBlock) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const id = selectedAttBlock.getAttribute('data-gm-attachment');
+        removeAttachment(id);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        hideAttachmentOverlay();
+      }
+    }, true);
+
+    window.addEventListener('scroll', positionAttachmentOverlay, true);
+    window.addEventListener('resize', positionAttachmentOverlay);
+    el.richEditor?.addEventListener('input', positionAttachmentOverlay);
+  }
+
+  /* ---------- Insert / save ---------- */
   function insertAttachmentBlock(att) {
     const html = buildBlockHtml(att);
     if (GM.insertHtmlAtCaret) GM.insertHtmlAtCaret(html);
@@ -1183,6 +1046,20 @@
       GM.showToast('Gmail requires files to be below 25 MB. Choose a smaller file.', 'error');
       return;
     }
+    let rawLink = '';
+    try {
+      rawLink = el.fileLinkInput ? el.fileLinkInput.value : '';
+    } catch { rawLink = ''; }
+    const link = normalizeFileLink(rawLink);
+    if (link === null) {
+      GM.showToast('Enter a valid http or https Google Drive or file link, or leave the field empty.', 'error');
+      if (el.fileLinkInput) {
+        el.fileLinkInput.focus();
+        el.fileLinkInput.select();
+      }
+      return;
+    }
+
     const editing = info.editing;
     let dataUrl = editing ? editing.dataUrl : '';
     let name = editing ? editing.name : '';
@@ -1211,21 +1088,26 @@
     }
     const category = fileCategory(name, mime);
     const allowed = allowedModesFor(category);
-    const requestedMode = el.fileModeSelect.value;
-    const mode = allowed.includes(requestedMode) ? requestedMode : defaultModeFor(category);
+    const mode = allowed.includes(el.fileModeSelect.value) ? el.fileModeSelect.value : defaultModeFor(category);
 
     if (editing) {
-      revokeMediaUrl(editing.id);
+      hideAttachmentOverlay();
       editing.name = name;
       editing.size = size;
       editing.mime = mime;
       editing.dataUrl = dataUrl;
       editing.mode = mode;
       editing.label = label;
+      editing.link = link;
+      editing.width = clampDimension(editing.width, 160, 900) || 0;
+      editing.height = clampDimension(editing.height, 30, 1200) || 0;
       const blocks = findBlocks(editing.id);
       if (blocks.length > 0) {
         blocks.forEach((node) => {
-          node.outerHTML = buildBlockHtml(editing);
+          const holder = document.createElement('div');
+          holder.innerHTML = buildBlockHtml(editing).trim();
+          const fresh = holder.firstElementChild;
+          if (fresh) node.replaceWith(fresh);
         });
       } else {
         insertAttachmentBlock(editing);
@@ -1239,16 +1121,16 @@
         dataUrl,
         mode,
         label,
+        link,
+        width: 0,
+        height: 0,
+        duration: 0,
       };
       state.attachments.push(att);
       insertAttachmentBlock(att);
     }
 
-    const activeAtt = editing || (state.attachments.length ? state.attachments[state.attachments.length - 1] : null);
-    if (activeAtt && activeAtt.mode === 'embed' && fileCategory(activeAtt.name, activeAtt.mime) === 'pdf') {
-      ensurePdfPreviewImages(activeAtt).catch(() => null);
-    }
-
+    droppedFile = null;
     renderAttachmentTray();
     if (GM.pushEditorHistory) GM.pushEditorHistory(true);
     if (GM.renderPreview) GM.renderPreview();
@@ -1263,6 +1145,7 @@
     }
   }
 
+  /* ---------- Events ---------- */
   function initAttachments() {
     if (initialized) return;
     initialized = true;
@@ -1279,7 +1162,12 @@
       const file = selectedFile();
       syncModeOptionsForFile(true);
       syncModeUI();
-      if (file) updateAutoLabelFor(file.name || 'file');
+      if (file) {
+        updateAutoLabelFor(file.name || 'file');
+        updateDropHint(file);
+      } else {
+        resetDropHint();
+      }
       updateFormState();
     });
 
@@ -1289,6 +1177,42 @@
     });
 
     el.confirmFileBtn?.addEventListener('click', confirmFile);
+
+    const dropzone = el.fileDropzone;
+    if (dropzone) {
+      const onDragOver = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+        dropzone.classList.add('is-dragover');
+      };
+      dropzone.addEventListener('dragenter', onDragOver);
+      dropzone.addEventListener('dragover', onDragOver);
+      dropzone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        if (!dropzone.contains(e.relatedTarget)) dropzone.classList.remove('is-dragover');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('is-dragover');
+        const files = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files : null;
+        const file = files && files[0] ? files[0] : null;
+        if (!file) return;
+        droppedFile = file;
+        try {
+          const transfer = new DataTransfer();
+          transfer.items.add(file);
+          if (el.fileInput) el.fileInput.files = transfer.files;
+        } catch { /* droppedFile is used as the fallback */ }
+        if (el.fileInput) el.fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      dropzone.addEventListener('click', (e) => {
+        if (e.target === el.fileInput) return;
+        if (e.target.closest && e.target.closest('input')) return;
+        if (el.fileInput) el.fileInput.click();
+      });
+    }
 
     el.attachmentList?.addEventListener('click', (e) => {
       const downloadBtn = e.target.closest('[data-attachment-download]');
@@ -1305,60 +1229,16 @@
       if (removeBtn) removeAttachment(removeBtn.getAttribute('data-attachment-remove'));
     });
 
-    const handleEditorMediaAction = (target) => {
-      if (!target || typeof target.closest !== 'function') return false;
-      const audioBtn = target.closest('[data-gm-audio-toggle]');
-      if (audioBtn) {
-        toggleAudio(audioBtn.getAttribute('data-gm-audio-toggle'));
-        return true;
-      }
-      const downloadBtn = target.closest('[data-gm-attachment-download]');
-      if (downloadBtn) {
-        downloadAttachment(downloadBtn.getAttribute('data-gm-attachment-download'));
-        return true;
-      }
-      const videoOpen = target.closest('[data-gm-video-launch]');
-      if (videoOpen) {
-        openMediaPreview(videoOpen.getAttribute('data-gm-video-launch'));
-        return true;
-      }
-      const docOpen = target.closest('[data-gm-doc-open]');
-      if (docOpen) {
-        openMediaPreview(docOpen.getAttribute('data-gm-doc-open'));
-        return true;
-      }
-      return false;
-    };
-
     el.richEditor?.addEventListener('click', (e) => {
-      if (!handleEditorMediaAction(e.target)) return;
+      const block = e.target.closest && e.target.closest('[data-gm-attachment]');
+      if (!block || !el.richEditor.contains(block)) return;
+      if (e.ctrlKey || e.metaKey) return;
       e.preventDefault();
       e.stopPropagation();
+      selectAttachmentBlock(block);
     });
 
-    el.richEditor?.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      const target = e.target && e.target.closest
-        ? e.target.closest('[data-gm-audio-toggle], [data-gm-attachment-download], [data-gm-video-launch], [data-gm-doc-open]')
-        : null;
-      if (!target) return;
-      e.preventDefault();
-      e.stopPropagation();
-      handleEditorMediaAction(target);
-    });
-
-    el.closeMediaPreviewModal?.addEventListener('click', closeMediaPreview);
-    el.mediaPreviewDoneBtn?.addEventListener('click', closeMediaPreview);
-    el.mediaPreviewModal?.addEventListener('click', (e) => {
-      if (e.target === el.mediaPreviewModal) closeMediaPreview();
-    });
-    el.mediaPreviewDownloadBtn?.addEventListener('click', () => {
-      if (mediaPreviewAttachmentId) downloadAttachment(mediaPreviewAttachmentId);
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && el.mediaPreviewModal && !el.mediaPreviewModal.classList.contains('hidden')) closeMediaPreview();
-    });
-
+    initAttachmentOverlay();
     renderAttachmentTray();
   }
 
@@ -1374,39 +1254,26 @@
     restore: restoreAttachments,
     pruneOrphans: pruneOrphanBlocks,
     download: downloadAttachment,
-    toggleAudio,
-    hydrateMedia: hydrateAttachmentMedia,
     prepareOutgoingHtml,
-    openMediaPreview,
-    closeMediaPreview,
     buildBlockHtml,
     buildPreviewNotice,
-    ensurePdfPreviewImages,
-    ensureAllPdfPreviews,
-    getPdfPreviewInfo,
-    formatMb,
-    totalBytes,
-    draftSizeInfo,
+    normalizeFileLink,
+    openLink: openAttachmentLink,
+    selectBlock: selectAttachmentBlock,
+    hideOverlay: hideAttachmentOverlay,
     limitError: limitErrorFor,
-    readFileAsDataUrl,
   };
 
-  GM.initAttachments = initAttachments;
   GM.getDraftSizeInfo = draftSizeInfo;
   GM.updateDraftSizeLabel = updateDraftSizeLabel;
   GM.getAttachmentLimitError = limitErrorFor;
-  GM.buildAttachmentPreviewHtml = buildPreviewNotice;
   GM.restoreAttachments = restoreAttachments;
   GM.pruneOrphanAttachments = pruneOrphanBlocks;
   GM.clearAttachments = clearAttachments;
   GM.downloadAttachment = downloadAttachment;
-  GM.toggleAttachmentAudio = toggleAudio;
-  GM.hydrateAttachmentMedia = hydrateAttachmentMedia;
   GM.prepareOutgoingHtml = prepareOutgoingHtml;
-  GM.ensurePdfPreviewImages = ensurePdfPreviewImages;
-  GM.ensureAllPdfPreviews = ensureAllPdfPreviews;
-  GM.getPdfPreviewInfo = getPdfPreviewInfo;
-  GM.openAttachmentPreview = openMediaPreview;
+  GM.openAttachmentLink = openAttachmentLink;
+  GM.buildAttachmentPreviewHtml = buildPreviewNotice;
   GM.renderAttachmentTray = renderAttachmentTray;
-  GM.formatAttachmentMb = formatMb;
+  GM.initAttachments = initAttachments;
 })();

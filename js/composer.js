@@ -201,8 +201,8 @@
     return hasBg && (display === 'inline-block' || display === 'block') && padLeft >= 6;
   }
 
-  function isInlineMediaControl(target) {
-    return Boolean(target && typeof target.closest === 'function' && target.closest('[data-gm-audio-toggle], [data-gm-attachment-download], [data-gm-video-launch], [data-gm-video-element], [data-gm-doc-open], [data-gm-doc-frame], audio, video, iframe'));
+  function isInlineMediaControl() {
+    return false;
   }
 
   function closestEditorTarget(target) {
@@ -659,8 +659,8 @@
   }
 
   /* ---------- Standalone export helpers ---------- */
-  function getEditorHtmlWithBottomSignature(options = {}) {
-    let bodyHtml = GM.prepareOutgoingHtml ? GM.prepareOutgoingHtml(el.richEditor.innerHTML, null, options) : el.richEditor.innerHTML;
+  function getEditorHtmlWithBottomSignature() {
+    let bodyHtml = GM.prepareOutgoingHtml ? GM.prepareOutgoingHtml(el.richEditor.innerHTML) : el.richEditor.innerHTML;
     if (state.appendSignature) {
       const signatureHtml = GM.getSignatureHtml(state.signature);
       if (signatureHtml && !bodyHtml.includes(SIG_MARKER)) {
@@ -1568,16 +1568,13 @@
       GM.showToast('Editable draft (.json) exported.', 'success');
     });
 
-    el.exportHtmlBtn?.addEventListener('click', async () => {
-      if (GM.ensureAllPdfPreviews) {
-        try { await GM.ensureAllPdfPreviews(state.attachments); } catch { /* fall back to cards */ }
-      }
+    el.exportHtmlBtn?.addEventListener('click', () => {
       GM.downloadTextFile(`gmailman-email-${Date.now()}.html`, buildStandaloneGmailHtml(), 'text/html');
       GM.showToast('Ready-to-send Gmail HTML (.html) exported.', 'success');
     });
 
     el.copyGmailBtn?.addEventListener('click', async () => {
-      const html = getEditorHtmlWithBottomSignature({ inlinePdfImages: false });
+      const html = getEditorHtmlWithBottomSignature();
       const tmpDiv = document.createElement('div');
       tmpDiv.innerHTML = html;
       const plain = tmpDiv.innerText || el.richEditor.innerText;

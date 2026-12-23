@@ -208,7 +208,7 @@
 
     return (
       '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light">' +
-      `<style>html,body{margin:0;} body{background:${wrapperBg}; padding:${rawPadding};} img{max-width:100%;height:auto;} video,iframe{max-width:100%;} a{color:#2563EB;} table{border-collapse:collapse;} [data-gm-attachment],[data-gm-attachment-download]{cursor:pointer;} [data-gm-attachment-mode="button"]:hover span{filter:brightness(1.12);} [data-gm-attachment-mode="card"]:hover{background-color:#eef0f3 !important;} [data-gm-attachment-download]:hover span{background-color:#171717 !important;color:#ffffff !important;} [data-gm-editor-only]{display:none !important;} [data-gm-audio-toggle]{user-select:none;}</style>` +
+      `<style>html,body{margin:0;} body{background:${wrapperBg}; padding:${rawPadding};} img{max-width:100%;height:auto;} a{color:#2563EB;} table{border-collapse:collapse;} [data-gm-attachment],[data-gm-attachment-download],[data-gm-attachment-open]{cursor:pointer;} [data-gm-attachment-download]:hover span{background-color:#171717 !important;color:#ffffff !important;} [data-gm-attachment] a:hover{opacity:0.92;}</style>` +
       `</head><body>${previewHtml}${attachmentsHtml}</body></html>`
     );
   }
@@ -339,31 +339,17 @@
 
   function initMessage() {
     const boundPreviewDocs = new WeakSet();
-    const hydratePreview = (frame) => {
-      if (!frame) return;
-      let doc = null;
-      try { doc = frame.contentDocument; } catch { return; }
-      if (doc && GM.hydrateAttachmentMedia) GM.hydrateAttachmentMedia(doc, true);
-    };
     const bindPreviewAttachmentDownloads = (frame) => {
       if (!frame) return;
       let doc = null;
       try { doc = frame.contentDocument; } catch { return; }
-      if (!doc) return;
-      hydratePreview(frame);
-      if (boundPreviewDocs.has(doc)) return;
+      if (!doc || boundPreviewDocs.has(doc)) return;
       boundPreviewDocs.add(doc);
       doc.addEventListener('click', (event) => {
         const target = event.target && event.target.closest ? event.target : null;
         if (!target) return;
-        const audioToggle = target.closest('[data-gm-audio-toggle]');
-        if (audioToggle) {
-          event.preventDefault();
-          event.stopPropagation();
-          if (GM.toggleAttachmentAudio) GM.toggleAttachmentAudio(audioToggle.getAttribute('data-gm-audio-toggle'));
-          return;
-        }
-        if (target.closest('video, audio, iframe')) return;
+        const anchor = target.closest('a[href]');
+        if (anchor) return;
         const downloadHit = target.closest('[data-gm-attachment-download]');
         if (downloadHit) {
           event.preventDefault();
@@ -373,10 +359,14 @@
         }
         const hit = target.closest('[data-gm-attachment]');
         if (!hit) return;
-        const mode = hit.getAttribute('data-gm-attachment-mode') || 'card';
-        if (mode !== 'button' && mode !== 'card') return;
         event.preventDefault();
         event.stopPropagation();
+        const href = hit.getAttribute('data-gm-attachment-href') || '';
+        if (href) {
+          if (GM.openAttachmentLink) GM.openAttachmentLink(href);
+          else window.open(href, '_blank', 'noopener');
+          return;
+        }
         const id = hit.getAttribute('data-gm-attachment');
         if (GM.downloadAttachment) GM.downloadAttachment(id);
       });

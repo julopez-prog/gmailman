@@ -886,16 +886,27 @@
                                     <div class="field-row">
                                       <div class="field">
                                         <label for="file-input">File (any type)</label>
-                                        <input id="file-input" type="file" />
+                                        <div id="file-dropzone" class="file-dropzone" role="group" aria-label="Choose or drop a file">
+                                          <input id="file-input" type="file" class="file-input-target" />
+                                          <div class="file-drop-hint" id="file-drop-hint">
+                                            <strong>Drag and drop a file here</strong>
+                                            <span>or use Choose File above</span>
+                                          </div>
+                                        </div>
                                       </div>
                                       <div class="field">
                                         <label for="file-mode-select">Show in Email As</label>
                                         <select id="file-mode-select" class="select-input">
-                                          <option value="card">File card (as is)</option>
-                                          <option value="button">Button</option>
+                                          <option value="card">File link card</option>
+                                          <option value="button">Link button</option>
                                         </select>
-                                        <span class="muted text-xs">MP3 files embed as players in this app and go out as real Gmail attachments for Gmail's audio player. MP4 files embed here and go out as attachments. PDF previews are rendered as inline page images in sent Gmail, with the full PDF attached. Office files add a preview card.</span>
+                                        <span class="muted text-xs">Every file block is a link when you paste a Google Drive share link or any https file link. Pressing the card, button, preview, play triangle or video opens that link in a new tab. With no link, the file stays attached and the app preview downloads it.</span>
                                       </div>
+                                    </div>
+                                    <div class="field">
+                                      <label for="file-link-input">Google Drive or File Link</label>
+                                      <input id="file-link-input" class="input" type="url" placeholder="https://drive.google.com/file/d/FILE_ID/view?usp=sharing" />
+                                      <span class="muted text-xs">Paste a Google Drive share link or any https link. Leave empty to use the attached file as the fallback.</span>
                                     </div>
                                     <div id="file-label-field" class="field hidden">
                                       <label for="file-label-input">Button Text</label>
@@ -1767,28 +1778,6 @@
       <div class="modal-footer">
         <button type="button" id="draft-save-cancel-btn" class="btn btn-outline">CANCEL</button>
         <button type="button" id="draft-save-confirm-btn" class="btn btn-primary">SAVE NEW DRAFT →</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ============================================================
-       EMBEDDED MEDIA PREVIEW MODAL (VIDEO / PDF PLAYER)
-       ============================================================ -->
-  <div id="media-preview-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="media-preview-title">
-    <div class="modal-card modal-lg media-preview-card">
-      <div class="modal-header">
-        <div>
-          <span class="modal-kicker mono">EMBEDDED FILE</span>
-          <h3 id="media-preview-title">File preview</h3>
-        </div>
-        <button type="button" id="close-media-preview-modal" class="icon-btn" aria-label="Close file preview">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div id="media-preview-body" class="media-preview-body"></div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" id="media-preview-download-btn" class="btn btn-outline">DOWNLOAD FILE</button>
-        <button type="button" id="media-preview-done-btn" class="btn btn-primary">DONE</button>
       </div>
     </div>
   </div>
