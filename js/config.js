@@ -55,6 +55,8 @@
     SUPPRESSED: 'gmailman_suppressed_v1',
     DELIVERY_LOG: 'gmailman_delivery_log_v1',
     PENDING_RETRY: 'gmailman_pending_retry_v1',
+    SESSION_DRAFT: 'gmailman_session_draft_v1',
+    DEV_MODE: 'gmailman_dev_mode_v1',
   };
 
   /* Default signature - intentionally blank & generic */
@@ -159,5 +161,5 @@
   ];
 
   /* Default live-check hint text */
-  GM.DEFAULT_LIVE_HINT = 'ACCEPTS @GMAIL.COM & OTHER VALID DOMAINS / CHECKS DUPLICATES & TYPOS';
+  GM.DEFAULT_LIVE_HINT = 'CHECKS DUPLICATES AND COMMON EMAIL TYPOS';
 })();

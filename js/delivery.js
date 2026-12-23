@@ -620,16 +620,30 @@
       );
       return;
     }
-    let address = (el.testSendAddress?.value || '').trim();
-    if (!address && hasGoogleSender() && state.senderEmail && GM.isValidSyntax(state.senderEmail)) {
-      address = state.senderEmail;
-    }
-    address = normalizeEmail(address);
-    if (!GM.isValidSyntax(address)) {
-      if (GM.showWorkspaceView) GM.showWorkspaceView('preflight');
-      GM.showToast('Enter a valid test recipient address in Pre-Send Check (for example your own email) first.', 'error');
-      setTimeout(() => el.testSendAddress?.focus({ preventScroll: true }), 180);
-      return;
+    let address = '';
+    if (!state.devMode) {
+      /* Simple mode has no Pre-Send Check panel, so ask for the test destination directly */
+      const suggested = state.testAddress
+        || (hasGoogleSender() && state.senderEmail && GM.isValidSyntax(state.senderEmail) ? normalizeEmail(state.senderEmail) : '');
+      const entered = window.prompt('Send a test copy to which email address?', suggested);
+      if (entered === null) return;
+      address = normalizeEmail(entered);
+      if (!GM.isValidSyntax(address)) {
+        GM.showToast('Enter a valid email address for the test send.', 'error');
+        return;
+      }
+    } else {
+      address = (el.testSendAddress?.value || '').trim();
+      if (!address && hasGoogleSender() && state.senderEmail && GM.isValidSyntax(state.senderEmail)) {
+        address = state.senderEmail;
+      }
+      address = normalizeEmail(address);
+      if (!GM.isValidSyntax(address)) {
+        if (GM.showWorkspaceView) GM.showWorkspaceView('preflight');
+        GM.showToast('Enter a valid test recipient address in Pre-Send Check (for example your own email) first.', 'error');
+        setTimeout(() => el.testSendAddress?.focus({ preventScroll: true }), 180);
+        return;
+      }
     }
     state.testAddress = address;
     GM.savePrefs();

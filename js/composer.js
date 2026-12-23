@@ -206,7 +206,7 @@
   }
 
   function computeSmartSuggestion() {
-    if (!state.smartCompose) return '';
+    if (!state.devMode || !state.smartCompose) return '';
     const context = getSmartComposeContext();
     if (!context) return '';
     const lastSentence = context.before.split(/[.!?]\s+/).pop() || '';
@@ -228,7 +228,7 @@
 
   function updateSmartHint() {
     if (!el.smartHint) return;
-    if (!state.smartCompose) {
+    if (!state.devMode || !state.smartCompose) {
       hideSmartHint();
       return;
     }
@@ -599,6 +599,51 @@
   }
 
   /* ---------- Discard draft ---------- */
+  /* Keep the current draft across a same-tab broker sign-in redirect */
+  function saveSessionDraft() {
+    try {
+      sessionStorage.setItem(GM.STORAGE_KEYS.SESSION_DRAFT, JSON.stringify({
+        html: el.richEditor.innerHTML,
+        subject: el.emailSubject.value,
+        cc: el.ccInput ? el.ccInput.value : '',
+        bcc: el.bccInput ? el.bccInput.value : '',
+        emailBg: state.emailBg || '#ffffff',
+        savedAt: Date.now(),
+      }));
+    } catch { /* storage unavailable */ }
+  }
+
+  function restoreSessionDraft() {
+    let raw = '';
+    try {
+      raw = sessionStorage.getItem(GM.STORAGE_KEYS.SESSION_DRAFT) || '';
+      if (raw) sessionStorage.removeItem(GM.STORAGE_KEYS.SESSION_DRAFT);
+    } catch { return false; }
+    if (!raw) return false;
+    try {
+      const draft = JSON.parse(raw);
+      if (!draft || typeof draft.html !== 'string') return false;
+      el.emailSubject.value = typeof draft.subject === 'string' ? draft.subject : '';
+      el.richEditor.innerHTML = draft.html;
+      if (typeof draft.cc === 'string') {
+        if (el.ccInput) el.ccInput.value = draft.cc;
+        state.cc = draft.cc;
+      }
+      if (typeof draft.bcc === 'string') {
+        if (el.bccInput) el.bccInput.value = draft.bcc;
+        state.bcc = draft.bcc;
+      }
+      applyEmailBackground(draft.emailBg || '#ffffff');
+      state.activeTemplate = '';
+      state.activeTheme = null;
+      GM.renderTemplateChoices();
+      resetEditorHistory();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function discardDraft() {
     if (!confirm('Permanently discard this draft? The message, subject, Cc/Bcc, and send options will be cleared. This cannot be undone.')) return;
     hideOverlay();
@@ -1086,6 +1131,8 @@
     applyEmailBackground,
     hideSmartHint,
     updateSmartHint,
+    saveSessionDraft,
+    restoreSessionDraft,
     discardDraft,
   });
 })();

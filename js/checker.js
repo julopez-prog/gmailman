@@ -173,6 +173,18 @@
     el.gmailsTbody.innerHTML = '';
 
     if (filtered.length === 0) {
+      const mark = el.emptyGmails.querySelector('.empty-mark');
+      const copy = el.emptyGmails.querySelector('p');
+      if (state.list.length === 0) {
+        if (mark) mark.textContent = 'GET STARTED';
+        if (copy) copy.textContent = 'No recipients yet. Add someone above or import a list.';
+      } else if (state.searchQuery.trim()) {
+        if (mark) mark.textContent = 'NO MATCHES';
+        if (copy) copy.textContent = 'No recipients match your search.';
+      } else {
+        if (mark) mark.textContent = 'NO MATCHES';
+        if (copy) copy.textContent = 'No recipients match this view.';
+      }
       el.emptyGmails.classList.remove('hidden');
     } else {
       el.emptyGmails.classList.add('hidden');
@@ -186,6 +198,10 @@
         const fixBtnHtml = info.typoSuggestion
           ? `<button type="button" class="btn btn-warning btn-sm row-fix-btn" data-email="${escapeHtml(normEmail)}" data-fix="${escapeHtml(info.typoSuggestion)}">FIX TYPO</button>`
           : '';
+        const rowBlocked = !info.eligible || Boolean(GM.isSuppressed && GM.isSuppressed(normEmail));
+        const rowSendTitle = !info.eligible
+          ? 'Fix or remove this email before sending'
+          : rowBlocked ? 'This address is on the suppression list' : 'Send this email now';
 
         const tr = document.createElement('tr');
         tr.innerHTML =
@@ -199,7 +215,7 @@
           `<td class="col-actions">` +
             `<div class="row-actions">` +
               fixBtnHtml +
-              `<button type="button" class="btn btn-primary btn-sm row-send-btn" data-email="${escapeHtml(normEmail)}">SEND →</button>` +
+              `<button type="button" class="btn btn-primary btn-sm row-send-btn" data-email="${escapeHtml(normEmail)}" title="${rowSendTitle}"${rowBlocked ? ' disabled' : ''}>SEND →</button>` +
               `<button type="button" class="btn btn-outline btn-sm row-remove-btn" data-email="${escapeHtml(normEmail)}">REMOVE</button>` +
             `</div>` +
           `</td>`;
@@ -330,6 +346,16 @@
     return parsed;
   }
 
+  /* Friendly fallback when a simple-mode recipient is added with only an email */
+  function nameFromEmail(email) {
+    const local = String(email || '').split('@')[0] || '';
+    const pretty = local
+      .replace(/[._\-+]+/g, ' ')
+      .trim()
+      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    return pretty || GM.FALLBACK_NAME;
+  }
+
   /* ---------- Event wiring ---------- */
   function initChecker() {
     el.specificRecipientSelect.addEventListener('change', updateStepperSummary);
@@ -359,14 +385,15 @@
     /* Add single email */
     el.addGmailForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const name = el.newName.value.trim();
+      const typedName = el.newName.value.trim();
       const email = el.newEmail.value.trim();
       const info = checkEmail(email);
 
-      if (!name || !info.valid) {
-        GM.showToast('Please enter a valid name and email address.', 'error');
+      if (!info.valid || (state.devMode && !typedName)) {
+        GM.showToast(state.devMode ? 'Please enter a valid name and email address.' : 'Please enter a valid email address.', 'error');
         return;
       }
+      const name = typedName || nameFromEmail(email);
 
       if (info.typoSuggestion) {
         if (confirm(`Possible typo detected in "${email}". Use "${info.typoSuggestion}" instead?`)) {
@@ -462,6 +489,21 @@
       if (sendBtn) {
         const target = state.list.find((r) => normalizeEmail(r.email) === sendBtn.dataset.email);
         if (target) {
+          const emailNow = normalizeEmail(target.email);
+          if (!checkEmail(emailNow).eligible) {
+            GM.showToast('Fix or remove this email before sending.', 'error');
+            return;
+          }
+          if (GM.isSuppressed && GM.isSuppressed(emailNow)) {
+            GM.showToast(`${emailNow} is on the suppression list. Remove it there before sending.`, 'error');
+            return;
+          }
+          /* In the simple workspace a row send is a real send, so confirm before leaving the list */
+          if (!state.devMode) {
+            const subject = (el.emailSubject?.value || '').trim() || 'this email';
+            const recipient = target.name ? `${target.name} (${normalizeEmail(target.email)})` : normalizeEmail(target.email);
+            if (!confirm(`Send "${subject}" to ${recipient} now?`)) return;
+          }
           el.specificRecipientSelect.value = normalizeEmail(target.email);
           el.previewRecipientSelect.value = normalizeEmail(target.email);
           GM.switchTab('compose');

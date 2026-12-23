@@ -166,7 +166,8 @@
 
   function startBrokerSignIn() {
     if (!brokerEnabled()) return false;
-    /* A redirect reloads the app, so keep a failed batch for Retry Failed Only afterwards */
+    /* The redirect reloads the app, so keep the current draft and any failed batch for afterwards */
+    if (GM.saveSessionDraft) GM.saveSessionDraft();
     try {
       const run = state.lastRun;
       if (run && run.failed > 0 && run.payload && Array.isArray(run.targets) && !run.testMode) {
@@ -414,13 +415,19 @@
       el.topbarSenderBtn.classList.add('connected');
       el.topbarSenderText.textContent = `Sender: ${label}`;
       el.senderBanner.classList.add('connected');
-      el.senderBannerTitle.textContent = `Sending as Current User: ${label}`;
+      el.senderBannerTitle.textContent = state.devMode
+        ? `Sending as Current User: ${label}`
+        : `Connected as ${label}`;
       if (state.brokerConnected) {
-        el.senderBannerDesc.textContent = `Signed in through this site's secure OAuth broker. Emails send from ${label}; the session renews server-side for up to 30 days and the browser never holds a Google token.`;
+        el.senderBannerDesc.textContent = state.devMode
+          ? `Signed in through this site's secure OAuth broker. Emails send from ${label}; the session renews server-side for up to 30 days and the browser never holds a Google token.`
+          : `Emails send from ${label}. You stay signed in on this browser for up to 30 days.`;
       } else {
-        el.senderBannerDesc.textContent = msLeft <= GM.OAUTH_REFRESH_WINDOW_MS
-          ? `Google Sign-In is connected. The session expires in about ${Math.max(1, mins)} minute${mins === 1 ? '' : 's'} and refreshes automatically when needed.`
-          : `Google Sign-In is connected. The session is valid for about ${mins} more minute${mins === 1 ? '' : 's'} and refreshes automatically when Google allows.`;
+        el.senderBannerDesc.textContent = state.devMode
+          ? (msLeft <= GM.OAUTH_REFRESH_WINDOW_MS
+            ? `Google Sign-In is connected. The session expires in about ${Math.max(1, mins)} minute${mins === 1 ? '' : 's'} and refreshes automatically when needed.`
+            : `Google Sign-In is connected. The session is valid for about ${mins} more minute${mins === 1 ? '' : 's'} and refreshes automatically when Google allows.`)
+          : `Emails send from ${label}. Your session refreshes automatically when Google allows it.`;
       }
       el.bannerConnectBtn.textContent = 'SWITCH GMAIL ACCOUNT';
     } else if (hasScript) {
@@ -429,14 +436,22 @@
       el.topbarSenderBtn.classList.add('connected');
       el.topbarSenderText.textContent = shared ? 'Sender: Shared Gmail Script' : 'Sender: Standalone Script';
       el.senderBanner.classList.add('connected');
-      el.senderBannerTitle.textContent = shared
-        ? 'Connected: Shared Gmail Script (Works for Every Visitor)'
-        : 'Connected: Standalone Gmail Script Auto-Sender';
-      el.senderBannerDesc.textContent = oauthExpired
-        ? `Your Google Sign-In session expired. Emails now send through ${shared ? 'the shared' : 'your'} Gmail script until you reconnect Google Sign-In.`
-        : shared
-          ? 'Every visitor is connected through the shared script in js/deploy-config.js. Emails go out from the script owner\'s Gmail with no sign-in needed.'
-          : 'Clicking Send dispatches personalized emails through your deployed Gmail Apps Script.';
+      el.senderBannerTitle.textContent = state.devMode
+        ? (shared ? 'Connected: Shared Gmail Script (Works for Every Visitor)' : 'Connected: Standalone Gmail Script Auto-Sender')
+        : (shared ? 'Ready to send through the shared Gmail sender' : 'Ready to send through your Gmail script');
+      if (state.devMode) {
+        el.senderBannerDesc.textContent = oauthExpired
+          ? `Your Google Sign-In session expired. Emails now send through ${shared ? 'the shared' : 'your'} Gmail script until you reconnect Google Sign-In.`
+          : shared
+            ? 'Every visitor is connected through the shared script in js/deploy-config.js. Emails go out from the script owner\'s Gmail with no sign-in needed.'
+            : 'Clicking Send dispatches personalized emails through your deployed Gmail Apps Script.';
+      } else {
+        el.senderBannerDesc.textContent = oauthExpired
+          ? 'Your Google sign-in expired. Emails now use the connected Gmail script until you sign in again.'
+          : shared
+            ? 'No sign-in is needed on this device. Emails are sent through the Gmail account configured for this site.'
+            : 'Emails are sent through your connected Gmail script.';
+      }
       el.bannerConnectBtn.textContent = oauthExpired && (effectiveClientId() || brokerEnabled()) ? 'RECONNECT GMAIL' : 'CHANGE SENDER';
     } else if (state.oauthState === 'expired') {
       el.topbarSenderText.textContent = 'Sender: Session Expired';
@@ -446,8 +461,10 @@
       el.bannerConnectBtn.textContent = 'RECONNECT GMAIL';
     } else {
       el.topbarSenderText.textContent = 'Sender: Not Connected';
-      el.senderBannerTitle.textContent = 'Connect Your Gmail to Auto-Send';
-      el.senderBannerDesc.textContent = 'Use Google Sign-In for your own Gmail, or a shared Gmail Script URL that lets every visitor send with no Google Cloud setup. Open Setup Guide for the exact steps.';
+      el.senderBannerTitle.textContent = state.devMode ? 'Connect Your Gmail to Auto-Send' : 'Connect your Gmail to start sending';
+      el.senderBannerDesc.textContent = state.devMode
+        ? 'Use Google Sign-In for your own Gmail, or a shared Gmail Script URL that lets every visitor send with no Google Cloud setup. Open Setup Guide for the exact steps.'
+        : 'Sign in with your Google account to send from your own Gmail. If this site already has a shared sender, you can start sending right away.';
       el.bannerConnectBtn.textContent = 'CONNECT MY GMAIL';
     }
 
@@ -478,19 +495,35 @@
       const mins = minutesLeft();
       const viaBroker = Boolean(state.brokerConnected);
       status.classList.add('is-on');
-      el.connectStatusTitle.textContent = `Google Sign-In connected: ${state.senderEmail || 'Gmail'}`;
-      el.connectStatusDetail.textContent = viaBroker
-        ? 'Signed in through this site\'s secure OAuth broker. Google tokens stay on the server, sessions renew automatically and the browser only holds an HttpOnly cookie for up to 30 days.'
-        : `Session valid for about ${mins} min. Sends use the Gmail API as this account. The token stays in memory only and is never saved to localStorage.`;
+      el.connectStatusTitle.textContent = state.devMode
+        ? `Google Sign-In connected: ${state.senderEmail || 'Gmail'}`
+        : `Signed in as ${state.senderEmail || 'your Gmail'}`;
+      if (state.devMode) {
+        el.connectStatusDetail.textContent = viaBroker
+          ? 'Signed in through this site\'s secure OAuth broker. Google tokens stay on the server, sessions renew automatically and the browser only holds an HttpOnly cookie for up to 30 days.'
+          : `Session valid for about ${mins} min. Sends use the Gmail API as this account. The token stays in memory only and is never saved to localStorage.`;
+      } else {
+        el.connectStatusDetail.textContent = viaBroker
+          ? 'You are signed in. Emails send from this Gmail and the session renews automatically.'
+          : `Session active for about ${mins} more minute${mins === 1 ? '' : 's'}. It refreshes automatically when needed.`;
+      }
       show(false, true);
     } else if (hasScript) {
       const shared = state.autoSenderSource === 'deploy';
       const oauthExpired = state.oauthState === 'expired';
       status.classList.add('is-on');
-      el.connectStatusTitle.textContent = shared ? 'Shared Gmail Script connected for every visitor' : 'Standalone Gmail Script connected';
-      el.connectStatusDetail.textContent = oauthExpired
-        ? 'Google Sign-In expired, so sends use the script sender. Reconnect Google Sign-In or keep using the script.'
-        : `Script URL: ${state.autoSenderUrl.replace(/^https:\/\//, '').slice(0, 64)}${state.autoSenderUrl.length > 72 ? '...' : ''}. Emails go out from the script owner's Gmail.`;
+      el.connectStatusTitle.textContent = state.devMode
+        ? (shared ? 'Shared Gmail Script connected for every visitor' : 'Standalone Gmail Script connected')
+        : (shared ? 'Shared Gmail sender connected' : 'Gmail script connected');
+      if (state.devMode) {
+        el.connectStatusDetail.textContent = oauthExpired
+          ? 'Google Sign-In expired, so sends use the script sender. Reconnect Google Sign-In or keep using the script.'
+          : `Script URL: ${state.autoSenderUrl.replace(/^https:\/\//, '').slice(0, 64)}${state.autoSenderUrl.length > 72 ? '...' : ''}. Emails go out from the script owner's Gmail.`;
+      } else {
+        el.connectStatusDetail.textContent = oauthExpired
+          ? 'Your Google sign-in expired, so emails now use the connected Gmail script.'
+          : (shared ? 'Ready to send. No Google sign-in is needed on this device.' : 'Ready to send through your connected Gmail script.');
+      }
       show(oauthExpired && (Boolean(effectiveClientId()) || brokerEnabled()), true);
     } else if (state.oauthState === 'expired') {
       status.classList.add('is-warn');
@@ -498,8 +531,10 @@
       el.connectStatusDetail.textContent = 'Sign in with Google again to resume sending. Recipients that already succeeded are never emailed again; use Retry Failed Only afterwards for the rest.';
       show(Boolean(effectiveClientId()) || brokerEnabled(), true);
     } else {
-      el.connectStatusTitle.textContent = 'No Gmail sender connected';
-      el.connectStatusDetail.textContent = 'Pick a tab below: Google Sign-In (your own Gmail) or Shared Gmail Script (works for every visitor with no Google Cloud setup).';
+      el.connectStatusTitle.textContent = state.devMode ? 'No Gmail sender connected' : 'Connect your Gmail to send';
+      el.connectStatusDetail.textContent = state.devMode
+        ? 'Pick a tab below: Google Sign-In (your own Gmail) or Shared Gmail Script (works for every visitor with no Google Cloud setup).'
+        : 'Click Sign in with Google to send from your own Gmail account.';
       show(false, false);
     }
   }
@@ -508,7 +543,8 @@
      CONNECT DIALOG UI
      ============================================================ */
   function setTab(tab) {
-    const key = tab === 'script' ? 'script' : 'oauth';
+    let key = tab === 'script' ? 'script' : 'oauth';
+    if (key === 'script' && !state.devMode) key = 'oauth';
     state.connectTab = key;
     el.connectTabs.forEach((btn) => {
       const on = btn.dataset.connectTab === key;
@@ -664,11 +700,21 @@
       }
     }
     if (el.brokerEndpoint) el.brokerEndpoint.textContent = `BROKER: ${brokerEndpointLabel()}`;
-    if (el.brokerTitle) el.brokerTitle.textContent = active ? `Signed in as ${email || 'your Gmail'}` : 'Sign in once. Stay connected on this browser.';
+    if (el.brokerTitle) {
+      el.brokerTitle.textContent = active
+        ? `Signed in as ${email || 'your Gmail'}`
+        : (state.devMode ? 'Sign in once. Stay connected on this browser.' : 'Sign in with Google to send');
+    }
     if (el.brokerDesc) {
-      el.brokerDesc.textContent = active
-        ? 'Your browser holds only an HttpOnly session cookie. Google tokens stay on the broker and refresh there, so you stay signed in for up to 30 days.'
-        : 'Google sign-in runs through this site\'s OAuth broker. Refresh tokens stay encrypted on the server, sessions renew automatically and the browser never receives a Google token.';
+      if (state.devMode) {
+        el.brokerDesc.textContent = active
+          ? 'Your browser holds only an HttpOnly session cookie. Google tokens stay on the broker and refresh there, so you stay signed in for up to 30 days.'
+          : 'Google sign-in runs through this site\'s OAuth broker. Refresh tokens stay encrypted on the server, sessions renew automatically and the browser never receives a Google token.';
+      } else {
+        el.brokerDesc.textContent = active
+          ? 'You stay signed in on this browser for up to 30 days. Sign out at any time to disconnect your Gmail.'
+          : 'Use your own Gmail to send. Your login is handled securely and stays active for up to 30 days.';
+      }
     }
     if (el.brokerSigninBtn) el.brokerSigninBtn.textContent = active ? 'SWITCH GOOGLE ACCOUNT' : 'SIGN IN WITH GOOGLE';
     el.brokerSignoutBtn?.classList.toggle('hidden', !active);
@@ -764,7 +810,8 @@
   function openSenderModal(tab) {
     el.senderSetupModal.classList.remove('hidden');
     refreshSenderModalUI();
-    setTab(tab || state.connectTab || 'oauth');
+    const requested = tab || state.connectTab || 'oauth';
+    setTab(state.devMode ? requested : 'oauth');
   }
 
   function closeSenderModal() {
@@ -1529,6 +1576,8 @@
       btn.addEventListener('click', () => setTab(btn.dataset.connectTab));
       btn.addEventListener('keydown', (e) => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        /* The shared script tab is hidden in simple mode, so there is nothing to toggle to */
+        if (!state.devMode) return;
         e.preventDefault();
         const next = btn.dataset.connectTab === 'oauth' ? 'script' : 'oauth';
         setTab(next);

@@ -13,6 +13,8 @@
   const DELIVERY_VIEWS = ['preflight', 'recipient', 'scheduled', 'progress'];
   const COMPOSE_VIEWS = ['compose', 'layout', 'templates', 'signatures', 'blocks', 'brand', 'tokens'];
   const WORKSPACE_VIEWS = ['compose', 'layout', 'templates', 'signatures', 'blocks', 'brand', 'tokens', 'preflight', 'recipient', 'scheduled', 'progress'];
+  const SIMPLE_DELIVERY_VIEW = 'progress';
+  const SIMPLE_COMPOSE_VIEW = 'compose';
   const SECTION_TO_VIEW = {
     '#composer-card': 'compose',
     '#preview-card': 'compose',
@@ -62,15 +64,19 @@
   /* Gmail-style "To" summary based on the selected send audience */
   function updateRecipientToLabel() {
     if (!el.recipientToLabel) return;
-    const mode = el.sendTargetMode ? el.sendTargetMode.value : 'valid';
+    const mode = state.devMode && el.sendTargetMode ? el.sendTargetMode.value : 'valid';
     const targets = GM.getTargetRecipientsByMode(mode);
-    const labels = {
-      valid: 'Valid emails',
-      all: 'All emails',
-      selected: 'Selected emails',
-      pending: 'Pending emails',
-    };
-    el.recipientToLabel.textContent = `${labels[mode] || 'Recipients'} (${targets.length})`;
+    if (!state.devMode) {
+      el.recipientToLabel.textContent = `Recipients (${targets.length})`;
+    } else {
+      const labels = {
+        valid: 'Valid emails',
+        all: 'All emails',
+        selected: 'Selected emails',
+        pending: 'Pending emails',
+      };
+      el.recipientToLabel.textContent = `${labels[mode] || 'Recipients'} (${targets.length})`;
+    }
     if (GM.updatePreflight) GM.updatePreflight();
   }
 
@@ -91,6 +97,9 @@
   }
 
   function switchTab(tabName) {
+    /* User Manual is part of Dev Mode; never leave the app on a hidden tab */
+    if (tabName === 'manual' && !state.devMode) tabName = 'compose';
+
     el.navTabs.forEach((tab) => {
       const active = tab.dataset.tab === tabName;
       tab.classList.toggle('active', active);
@@ -102,13 +111,21 @@
 
     if (tabName === 'delivery') {
       movePreviewTo('delivery');
-      if (!DELIVERY_VIEWS.includes(state.workspaceView)) {
+      if (!state.devMode) {
+        if (state.workspaceView !== SIMPLE_DELIVERY_VIEW) {
+          showWorkspaceView(SIMPLE_DELIVERY_VIEW, { ensureTab: false, scroll: false });
+        }
+      } else if (!DELIVERY_VIEWS.includes(state.workspaceView)) {
         const target = DELIVERY_VIEWS.includes(state.lastDeliveryView) ? state.lastDeliveryView : 'preflight';
         showWorkspaceView(target, { ensureTab: false, scroll: false });
       }
     } else if (tabName === 'compose') {
       movePreviewTo('compose');
-      if (DELIVERY_VIEWS.includes(state.workspaceView)) {
+      if (!state.devMode) {
+        if (state.workspaceView !== SIMPLE_COMPOSE_VIEW) {
+          showWorkspaceView(SIMPLE_COMPOSE_VIEW, { ensureTab: false, scroll: false });
+        }
+      } else if (DELIVERY_VIEWS.includes(state.workspaceView)) {
         const target = COMPOSE_VIEWS.includes(state.lastComposeView) ? state.lastComposeView : 'compose';
         showWorkspaceView(target, { ensureTab: false, scroll: false });
       }
@@ -123,7 +140,9 @@
 
   /* ---------- Word-style ribbon tabs and tool panels ---------- */
   function showWorkspaceView(view, options = {}) {
-    const key = WORKSPACE_VIEWS.includes(view) ? view : 'compose';
+    let key = WORKSPACE_VIEWS.includes(view) ? view : 'compose';
+    const deliveryRequest = DELIVERY_VIEWS.includes(key);
+    if (!state.devMode) key = deliveryRequest ? SIMPLE_DELIVERY_VIEW : SIMPLE_COMPOSE_VIEW;
     const isDelivery = DELIVERY_VIEWS.includes(key);
     state.workspaceView = key;
     if (isDelivery) state.lastDeliveryView = key;
@@ -225,11 +244,112 @@
     showWorkspaceView('compose', { scroll: true, focusEditor: true });
   }
 
+  /* ---------- DEV MODE: restores every advanced feature ---------- */
+  function syncDevModeButton() {
+    const btn = el.devModeBtn || document.getElementById('dev-mode-btn');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', state.devMode ? 'true' : 'false');
+    btn.title = state.devMode
+      ? 'Dev Mode is on. Click to return to the simplified workspace.'
+      : 'Show every advanced feature';
+  }
+
+  function persistDevMode() {
+    try {
+      localStorage.setItem(GM.STORAGE_KEYS.DEV_MODE, state.devMode ? '1' : '0');
+    } catch {
+      /* storage can be unavailable in private or locked-down browsers */
+    }
+  }
+
+  function leaveDevOnlyView() {
+    const activeTab = document.querySelector('.nav-tab.active')?.dataset.tab;
+    const view = state.workspaceView;
+    const inDelivery = DELIVERY_VIEWS.includes(view);
+
+    if (activeTab === 'manual') {
+      switchTab('compose');
+      showWorkspaceView(SIMPLE_COMPOSE_VIEW, { ensureTab: false, scroll: false });
+      return;
+    }
+    if (inDelivery) {
+      if (view !== SIMPLE_DELIVERY_VIEW) {
+        showWorkspaceView(SIMPLE_DELIVERY_VIEW, { ensureTab: false, scroll: false });
+      }
+      return;
+    }
+    if (view !== SIMPLE_COMPOSE_VIEW) {
+      showWorkspaceView(SIMPLE_COMPOSE_VIEW, { ensureTab: false, scroll: false });
+    }
+  }
+
+  function setDevMode(active, options = {}) {
+    const next = Boolean(active);
+    const changed = state.devMode !== next;
+    state.devMode = next;
+    document.documentElement.classList.toggle('dev-mode', next);
+    if (document.body) document.body.classList.toggle('dev-mode', next);
+    persistDevMode();
+    syncDevModeButton();
+
+    if (!next) {
+      /* Simple mode always sends to all valid, non-suppressed recipients with no hidden extras */
+      if (state.tutorActive && GM.finishTutorial) {
+        GM.finishTutorial('Tutorial closed because Dev Mode was turned off.', 'info');
+      }
+      if (state.activeFilter !== 'all') {
+        state.activeFilter = 'all';
+        el.filterPills.forEach((pill) => pill.classList.toggle('active', pill.dataset.filter === 'all'));
+      }
+      if (el.sendTargetMode) el.sendTargetMode.value = 'valid';
+      if (el.ccInput) el.ccInput.value = '';
+      if (el.bccInput) el.bccInput.value = '';
+      state.cc = '';
+      state.bcc = '';
+      state.confidential.enabled = false;
+      if (el.confidentialToggle) el.confidentialToggle.checked = false;
+      if (el.confidentialOptions) el.confidentialOptions.classList.add('hidden');
+      state.previewRaw = false;
+      state.previewDark = false;
+      if (el.ccBccFields) el.ccBccFields.classList.add('hidden');
+      if (el.ccBccToggle) el.ccBccToggle.setAttribute('aria-expanded', 'false');
+      if (GM.hideSmartHint) GM.hideSmartHint();
+      if (GM.savePrefs) GM.savePrefs();
+      leaveDevOnlyView();
+    }
+
+    if (GM.updateSenderStatusUI) GM.updateSenderStatusUI();
+    if (GM.renderAll) {
+      GM.renderAll();
+    } else {
+      updateRecipientToLabel();
+      if (GM.updatePreflight) GM.updatePreflight();
+      if (GM.renderPreview) GM.renderPreview();
+    }
+
+    if (changed && !options.silent) {
+      GM.showToast(
+        next
+          ? 'Dev Mode on. Every advanced tool is now visible.'
+          : 'Dev Mode off. Simplified workspace restored.',
+        next ? 'info' : 'success'
+      );
+    }
+    return state.devMode;
+  }
+
   /* Load workspace data and render the dashboard */
   function activateApp() {
+    document.documentElement.classList.toggle('dev-mode', state.devMode);
+    if (document.body) document.body.classList.toggle('dev-mode', state.devMode);
+    syncDevModeButton();
     GM.loadDatabase();
     initializeDesignStudio();
-    GM.loadSampleIntoEditor(state.activeTemplate);
+    const restoredDraft = GM.restoreSessionDraft ? GM.restoreSessionDraft() : false;
+    if (!restoredDraft) {
+      if (state.devMode) GM.loadSampleIntoEditor(state.activeTemplate);
+      else if (GM.loadSimpleStarter) GM.loadSimpleStarter();
+    }
     if (GM.syncEffectiveSenderState) GM.syncEffectiveSenderState();
     if (GM.updateSenderStatusUI) GM.updateSenderStatusUI();
     GM.renderAll();
@@ -239,6 +359,11 @@
   }
 
   function initShell() {
+    if (el.devModeBtn) {
+      el.devModeBtn.addEventListener('click', () => setDevMode(!state.devMode));
+    }
+    syncDevModeButton();
+
     el.navTabs.forEach((tab) => {
       tab.addEventListener('click', () => switchTab(tab.dataset.tab));
     });
@@ -288,5 +413,7 @@
     showWorkspaceView,
     openSection,
     jumpToComposer,
+    setDevMode,
+    syncDevModeButton,
   });
 })();

@@ -33,6 +33,13 @@
   }
 
   const PREFS = loadPrefsState();
+  const devModeSaved = (() => {
+    try {
+      return localStorage.getItem(K.DEV_MODE) === '1';
+    } catch {
+      return false;
+    }
+  })();
 
   /* Effective sender configuration: a visitor override wins unless the deploy locks it */
   const deploy = GM.DEPLOY_CONFIG || { oauthClientId: '', appsScriptUrl: '', allowUserOverride: true, label: 'G-Mailman Shared Sender' };
@@ -44,6 +51,7 @@
   const effectiveClientId = savedClientId || deploy.oauthClientId || '';
 
   const state = {
+    devMode: devModeSaved || document.documentElement.classList.contains('dev-mode'),
     list: [],
     selectedEmails: new Set(),
     searchQuery: '',
@@ -107,6 +115,7 @@
     smartHintText: byId('smart-compose-hint-text'),
 
     /* Shell */
+    devModeBtn: byId('dev-mode-btn'),
     topbarSenderBtn: byId('topbar-sender-btn'),
     topbarSenderText: byId('topbar-sender-text'),
     replayTutorialBtn: byId('replay-tutorial-btn'),
@@ -492,18 +501,23 @@
   }
 
   /* ---------- Database (localStorage) ---------- */
+  function starterList() {
+    /* Demo recipients are only loaded on a fresh Dev Mode boot; the simple workspace starts clean. */
+    return state.devMode ? GM.SEED_LIST.map((item) => ({ ...item })) : [];
+  }
+
   function loadDatabase() {
     const raw = localStorage.getItem(K.DB);
     if (!raw) {
-      state.list = GM.SEED_LIST.map((item) => ({ ...item }));
-      saveDatabase();
+      state.list = starterList();
+      if (state.devMode) saveDatabase();
       return;
     }
     try {
       const parsed = JSON.parse(raw);
-      state.list = Array.isArray(parsed) ? parsed : GM.SEED_LIST.map((item) => ({ ...item }));
+      state.list = Array.isArray(parsed) ? parsed : starterList();
     } catch {
-      state.list = GM.SEED_LIST.map((item) => ({ ...item }));
+      state.list = starterList();
     }
   }
 

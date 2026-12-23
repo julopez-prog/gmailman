@@ -147,6 +147,10 @@
   }
 
   function startTutorial() {
+    if (!state.devMode) {
+      GM.showToast('Turn on Dev Mode to open the interactive tutorial.', 'info');
+      return;
+    }
     state.tutorActive = true;
     state.tutorStep = 0;
     el.tutorOverlay.classList.remove('hidden');

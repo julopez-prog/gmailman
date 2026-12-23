@@ -174,6 +174,27 @@
     if (GM.pushEditorHistory) GM.pushEditorHistory(true);
   }
 
+  /* Clean starter used by the default simple workspace instead of a themed demo template */
+  function loadSimpleStarter() {
+    state.activeTemplate = '';
+    state.activeTheme = null;
+    el.emailSubject.value = 'Quick update';
+    el.richEditor.innerHTML =
+      '<div style="margin:0; padding:18px 8px; background-color:#ffffff; font-family:Arial,Helvetica,sans-serif; color:#171717;">' +
+        '<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px; margin:0 auto; border-collapse:collapse;">' +
+          '<tr><td style="padding:8px 16px 12px 16px; font-size:15px; line-height:1.65; color:#171717;">' +
+            '<p style="margin:0 0 14px 0;">Hi there,</p>' +
+            '<p style="margin:0 0 14px 0;">Write your message here. You can make text bold, add a link or button, and insert an image.</p>' +
+            '<p style="margin:0;">Best regards,<br /><strong>Your Name</strong></p>' +
+          '</td></tr>' +
+        '</table>' +
+      '</div>';
+    setEmailBackground('#ffffff');
+    renderTemplateChoices();
+    GM.renderPreview();
+    if (GM.pushEditorHistory) GM.pushEditorHistory(true);
+  }
+
   function applyLayout(layoutKey) {
     const layout = GM.LAYOUT_PRESETS[layoutKey];
     if (!layout) return;
@@ -622,6 +643,7 @@
     initStudio,
     renderTemplateChoices,
     loadSampleIntoEditor,
+    loadSimpleStarter,
     applyLayout,
     populateSignatureForm,
     getSignatureHtml,
