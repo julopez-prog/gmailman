@@ -99,10 +99,13 @@
     return { name: GM.FALLBACK_NAME, email: '' };
   }
 
-  function buildPreviewSrcdoc() {
-    const recipient = getPreviewRecipient();
-    const payload = getComposerPayload();
-    const ctx = GM.tokens.buildContext(recipient);
+  let previewRaf = 0;
+  let lastPreviewSrcdoc = '';
+
+  function buildPreviewSrcdoc(payloadArg, recipientArg, ctxArg) {
+    const recipient = recipientArg || getPreviewRecipient();
+    const payload = payloadArg || getComposerPayload();
+    const ctx = ctxArg || GM.tokens.buildContext(recipient);
     const bodyBg = /^#[0-9a-f]{6}$/i.test(payload.emailBg) ? payload.emailBg : '#ffffff';
     const wrapperBg = state.previewDark ? '#0b0b10' : bodyBg;
     const rawPadding = state.previewDark ? '12px 10px' : '0';
@@ -124,6 +127,10 @@
 
   function renderPreview() {
     if (!el.emailPreviewFrame) return;
+    if (previewRaf) {
+      cancelAnimationFrame(previewRaf);
+      previewRaf = 0;
+    }
     const recipient = getPreviewRecipient();
     const payload = getComposerPayload();
     const ctx = GM.tokens.buildContext(recipient);
@@ -155,10 +162,13 @@
       el.previewBadges.innerHTML = badges.map((text) => `<span class="preview-badge">${escapeHtml(text)}</span>`).join('');
     }
 
-    const srcdoc = buildPreviewSrcdoc();
-    el.emailPreviewFrame.srcdoc = srcdoc;
-    if (el.previewExpandModal && !el.previewExpandModal.classList.contains('hidden') && el.previewExpandFrame) {
-      el.previewExpandFrame.srcdoc = srcdoc;
+    const srcdoc = buildPreviewSrcdoc(payload, recipient, ctx);
+    if (srcdoc !== lastPreviewSrcdoc) {
+      lastPreviewSrcdoc = srcdoc;
+      el.emailPreviewFrame.srcdoc = srcdoc;
+      if (el.previewExpandModal && !el.previewExpandModal.classList.contains('hidden') && el.previewExpandFrame) {
+        el.previewExpandFrame.srcdoc = srcdoc;
+      }
     }
 
     applyPreviewModeUI();
@@ -166,6 +176,15 @@
     if (GM.updateSmartHint) GM.updateSmartHint();
     if (GM.updatePreflight) GM.updatePreflight();
     if (GM.tokens) GM.tokens.updateLintUI();
+  }
+
+  /* Coalesce rapid typing into one preview update per animation frame */
+  function schedulePreviewRender() {
+    if (previewRaf) return;
+    previewRaf = requestAnimationFrame(() => {
+      previewRaf = 0;
+      renderPreview();
+    });
   }
 
   /* ---------- Viewport / preview simulation UI ---------- */
@@ -268,7 +287,7 @@
     });
 
     el.previewRecipientSelect.addEventListener('change', renderPreview);
-    el.emailSubject.addEventListener('input', renderPreview);
+    el.emailSubject.addEventListener('input', schedulePreviewRender);
     el.sendTargetMode.addEventListener('change', () => GM.updateRecipientToLabel());
   }
 
@@ -281,6 +300,7 @@
     getPreviewRecipient,
     buildPreviewSrcdoc,
     renderPreview,
+    schedulePreviewRender,
     applyPreviewModeUI,
     setViewport,
     initMessage,

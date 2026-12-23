@@ -633,7 +633,7 @@
       if (!GM.isValidSyntax(address)) {
         if (GM.showWorkspaceView) GM.showWorkspaceView('preflight');
         GM.showToast('Enter a valid test recipient address in Pre-Send Check (for example your own email) first.', 'error');
-        setTimeout(() => el.testSendAddress?.focus({ preventScroll: true }), 180);
+        el.testSendAddress?.focus({ preventScroll: true });
         return;
       }
     }
@@ -906,8 +906,8 @@
 
   function openDeliverySend() {
     if (GM.switchTab) GM.switchTab('delivery');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => el.simpleTargetMode?.focus({ preventScroll: true }), 180);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    el.simpleTargetMode?.focus({ preventScroll: true });
   }
 
   /* ---------- Event wiring ---------- */

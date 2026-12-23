@@ -134,8 +134,10 @@
   function updateDraftSizeLabel() {
     if (!el.draftSizeLabel) return;
     const info = draftSizeInfo();
-    el.draftSizeLabel.textContent = `DRAFT SIZE: ${info.totalMb} MB`;
-    el.draftSizeLabel.title = `Estimated draft size: message ${info.textMb} MB, embedded images ${info.embeddedMb} MB, attachments ${info.attachmentMb} MB.`;
+    const label = `DRAFT SIZE: ${info.totalMb} MB`;
+    const title = `Estimated draft size: message ${info.textMb} MB, embedded images ${info.embeddedMb} MB, attachments ${info.attachmentMb} MB.`;
+    if (el.draftSizeLabel.textContent !== label) el.draftSizeLabel.textContent = label;
+    if (el.draftSizeLabel.title !== title) el.draftSizeLabel.title = title;
   }
 
   function limitErrorFor(list) {
@@ -273,10 +275,8 @@
     syncModeUI();
     updateFormState();
     el.popoverFile.classList.remove('hidden');
-    setTimeout(() => {
-      el.popoverFile.scrollIntoView({ block: 'nearest' });
-      el.fileInput.focus({ preventScroll: true });
-    }, 30);
+    el.popoverFile.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    el.fileInput.focus({ preventScroll: true });
   }
 
   function openEditor(id) {
@@ -295,11 +295,9 @@
     syncModeUI();
     updateFormState();
     el.popoverFile.classList.remove('hidden');
-    setTimeout(() => {
-      el.popoverFile.scrollIntoView({ block: 'nearest' });
-      if (el.fileModeSelect.value === 'button') el.fileLabelInput.focus();
-      else el.fileModeSelect.focus();
-    }, 30);
+    el.popoverFile.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (el.fileModeSelect.value === 'button') el.fileLabelInput.focus();
+    else el.fileModeSelect.focus();
   }
 
   function setPopoverHeading(title, confirmText) {

@@ -145,10 +145,12 @@
     requestAnimationFrame(() => {
       const targetEl = document.querySelector(step.target);
       if (!targetEl) return;
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      targetEl.scrollIntoView({ behavior: 'instant', block: 'center' });
       positionSpotlight(targetEl);
-      /* Layout can shift once the ribbon tab is painted; settle the spotlight shortly after */
-      setTimeout(repositionActiveSpotlight, 360);
+      /* Re-measure after the browser paints the tab and ribbon for this step */
+      requestAnimationFrame(() => {
+        if (state.tutorActive) positionSpotlight(targetEl);
+      });
     });
   }
 

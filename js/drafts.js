@@ -52,6 +52,14 @@
   }
 
   function sizeForDraft(draft) {
+    const savedBytes = Number(draft && draft.sizeBytes);
+    if (Number.isFinite(savedBytes) && savedBytes > 0) {
+      return {
+        totalBytes: savedBytes,
+        totalMb: formatMbFromBytes(savedBytes),
+        attachmentCount: Array.isArray(draft.attachments) ? draft.attachments.length : 0,
+      };
+    }
     if (GM.getDraftSizeInfo) {
       return GM.getDraftSizeInfo({
         html: draft.html || '',
@@ -159,19 +167,21 @@
     state.bcc = draft.bcc || '';
     state.activeTemplate = draft.activeTemplate || '';
     state.activeTheme = cloneTheme(draft.activeTheme);
+    state.emailBg = /^#[0-9a-f]{6}$/i.test(draft.emailBg || '') ? draft.emailBg : '#ffffff';
+    if (el.richEditor) el.richEditor.style.backgroundColor = state.emailBg;
+    if (el.tbBgColor) el.tbBgColor.value = state.emailBg;
 
     if (GM.restoreAttachments) GM.restoreAttachments(Array.isArray(draft.attachments) ? draft.attachments : []);
     if (GM.pruneOrphanAttachments) GM.pruneOrphanAttachments();
     state.activeDraftId = draft.id;
 
-    if (GM.applyEmailBackground) GM.applyEmailBackground(draft.emailBg || '#ffffff');
     if (GM.renderTemplateChoices) GM.renderTemplateChoices();
     if (GM.resetEditorHistory) GM.resetEditorHistory();
     else if (GM.pushEditorHistory) GM.pushEditorHistory(true);
 
     renderDraftsList();
-    if (GM.switchTab) GM.switchTab('compose');
-    if (GM.showWorkspaceView) GM.showWorkspaceView('compose', { scroll: true });
+    if (GM.switchTab) GM.switchTab('compose', { silentPreview: true });
+    if (GM.showWorkspaceView) GM.showWorkspaceView('compose', { scroll: true, ensureTab: false, silentPreview: true });
     if (GM.renderPreview) GM.renderPreview();
     GM.showToast(`Opened draft “${draft.name}”.`, 'success');
   }
@@ -271,21 +281,18 @@
     hideDraftSaveError();
     syncDraftSaveMode();
     el.draftSaveModal.classList.remove('hidden');
-
-    setTimeout(() => {
-      if (getSaveMode() === 'update' && el.draftExistingSelect) el.draftExistingSelect.focus();
-      else if (el.draftNameInput) {
-        el.draftNameInput.focus();
-        el.draftNameInput.select();
-      }
-    }, 30);
+    if (getSaveMode() === 'update' && el.draftExistingSelect) el.draftExistingSelect.focus();
+    else if (el.draftNameInput) {
+      el.draftNameInput.focus();
+      el.draftNameInput.select();
+    }
   }
 
-  function closeSaveDraftModal() {
+  function closeSaveDraftModal(restoreFocus = true) {
     if (!el.draftSaveModal) return;
     el.draftSaveModal.classList.add('hidden');
     hideDraftSaveError();
-    if (lastFocused && typeof lastFocused.focus === 'function') {
+    if (restoreFocus && lastFocused && typeof lastFocused.focus === 'function') {
       try { lastFocused.focus({ preventScroll: true }); } catch { /* ignore */ }
     }
     lastFocused = null;
@@ -355,17 +362,15 @@
 
     state.drafts = nextList;
     state.activeDraftId = saved.id;
-    closeSaveDraftModal();
-    renderDraftsList();
+    closeSaveDraftModal(false);
     if (GM.switchTab) GM.switchTab('drafts');
+    else renderDraftsList();
+    const card = document.querySelector(`.draft-card[data-draft-id="${saved.id}"]`);
+    if (card) card.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     GM.showToast(
       mode === 'update' ? `Updated saved draft “${saved.name}”.` : `Saved new draft “${saved.name}”.`,
       'success'
     );
-    setTimeout(() => {
-      const card = document.querySelector(`.draft-card[data-draft-id="${saved.id}"]`);
-      if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }, 80);
   }
 
   function initDrafts() {

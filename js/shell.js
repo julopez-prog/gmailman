@@ -97,7 +97,7 @@
     }
   }
 
-  function switchTab(tabName) {
+  function switchTab(tabName, options = {}) {
     /* User Manual is part of Dev Mode; never leave the app on a hidden tab */
     if (tabName === 'manual' && !state.devMode) tabName = 'compose';
 
@@ -133,7 +133,7 @@
         const target = COMPOSE_VIEWS.includes(state.lastComposeView) ? state.lastComposeView : 'compose';
         showWorkspaceView(target, { ensureTab: false, scroll: false });
       }
-      if (GM.renderPreview) GM.renderPreview();
+      if (!options.silentPreview && GM.renderPreview) GM.renderPreview();
     }
   }
 
@@ -193,7 +193,7 @@
       const navRect = nav.getBoundingClientRect();
       const btnRect = activeBtn.getBoundingClientRect();
       const delta = (btnRect.left + btnRect.width / 2) - (navRect.left + navRect.width / 2);
-      nav.scrollTo({ left: Math.max(0, nav.scrollLeft + delta), behavior: options.instant ? 'auto' : 'smooth' });
+      nav.scrollTo({ left: Math.max(0, nav.scrollLeft + delta), behavior: 'auto' });
     }
 
     if (options.scroll !== false) {
@@ -202,21 +202,21 @@
       if (ws) {
         /* Instant jump: switching ribbon tabs should feel like changing pages, not a long scroll */
         const top = Math.max(0, ws.getBoundingClientRect().top + window.scrollY - stickyOffset());
-        window.scrollTo(0, top);
+        window.scrollTo({ top, behavior: 'instant' });
         requestAnimationFrame(() => {
           if (state.workspaceView !== key) return;
           const wsNow = document.querySelector(rootSelector);
           if (!wsNow) return;
           const topNow = Math.max(0, wsNow.getBoundingClientRect().top + window.scrollY - stickyOffset());
-          if (Math.abs(window.scrollY - topNow) > 2) window.scrollTo(0, topNow);
+          if (Math.abs(window.scrollY - topNow) > 2) window.scrollTo({ top: topNow, behavior: 'instant' });
         });
       }
     }
 
-    if (key === 'compose' && GM.renderPreview) GM.renderPreview();
+    if (!options.silentPreview && key === 'compose' && GM.renderPreview) GM.renderPreview();
 
     if (options.focusEditor && el.richEditor) {
-      setTimeout(() => el.richEditor.focus({ preventScroll: true }), options.scroll === false ? 40 : 80);
+      requestAnimationFrame(() => el.richEditor.focus({ preventScroll: true }));
     }
     return key;
   }
@@ -240,9 +240,9 @@
     }
     if (!target) return;
     if (target.tagName === 'DETAILS') target.open = true;
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target.scrollIntoView({ behavior: 'instant', block: 'start' });
     if (options.focusEditor && el.richEditor) {
-      setTimeout(() => el.richEditor.focus({ preventScroll: true }), 280);
+      requestAnimationFrame(() => el.richEditor.focus({ preventScroll: true }));
     }
   }
 

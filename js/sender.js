@@ -137,7 +137,7 @@
     const returnTo = `${window.location.pathname || '/'}${stripAuthParams(window.location.search)}`;
     const target = `${brokerPath('/auth/google/start')}?return=${encodeURIComponent(returnTo)}`;
     if (el.brokerSigninBtn) GM.setButtonLoading(el.brokerSigninBtn, true, 'REDIRECTING TO GOOGLE...');
-    setTimeout(() => { window.location.assign(target); }, 60);
+    window.location.assign(target);
     return true;
   }
 
@@ -1399,7 +1399,7 @@
       return;
     }
     openSenderModal();
-    setTimeout(() => el.oauthClientId?.focus(), 60);
+    el.oauthClientId?.focus();
   }
 
   function initSender() {

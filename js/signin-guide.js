@@ -85,7 +85,7 @@
     stepIndex = 0;
     renderGuideStep();
     n.modal.classList.remove('hidden');
-    setTimeout(() => n.next?.focus({ preventScroll: true }), 50);
+    n.next?.focus({ preventScroll: true });
   }
 
   function closeSignInGuide(restoreFocus = true) {

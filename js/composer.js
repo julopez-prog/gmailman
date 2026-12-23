@@ -319,11 +319,9 @@
     el.linkTextInput.value = anchor.textContent.trim() || href;
     el.linkUrlInput.value = href;
     el.popoverLink.classList.remove('hidden');
-    setTimeout(() => {
-      el.popoverLink.scrollIntoView({ block: 'nearest' });
-      el.linkUrlInput.focus();
-      el.linkUrlInput.select();
-    }, 30);
+    el.popoverLink.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    el.linkUrlInput.focus();
+    el.linkUrlInput.select();
   }
 
   function openCtaEditor(anchor) {
@@ -336,11 +334,9 @@
     setCtaColorSelect(editCtaOriginalColor);
     el.ctaAlignSelect.value = inferAnchorAlign(anchor);
     el.popoverButton.classList.remove('hidden');
-    setTimeout(() => {
-      el.popoverButton.scrollIntoView({ block: 'nearest' });
-      el.ctaUrlInput.focus();
-      el.ctaUrlInput.select();
-    }, 30);
+    el.popoverButton.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    el.ctaUrlInput.focus();
+    el.ctaUrlInput.select();
   }
 
   function openImageEditor(img) {
@@ -362,10 +358,8 @@
       el.imgEditHint.classList.remove('hidden');
     }
     el.popoverImage.classList.remove('hidden');
-    setTimeout(() => {
-      el.popoverImage.scrollIntoView({ block: 'nearest' });
-      el.imgUrlInput.focus();
-    }, 30);
+    el.popoverImage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    el.imgUrlInput.focus();
   }
 
   function openEditablePopover(hit) {
@@ -544,19 +538,16 @@
   }
 
   /* ---------- Smart Compose ---------- */
-  /* Extract visible text before the caret, preserving line/block breaks (innerText semantics) */
+  /* Extract visible text before the caret without cloning the DOM or forcing layout */
   function getTextBeforeCaret(range) {
-    const pre = document.createRange();
-    pre.setStart(el.richEditor, 0);
-    pre.setEnd(range.startContainer, range.startOffset);
-    const holder = document.createElement('div');
-    holder.setAttribute('aria-hidden', 'true');
-    holder.style.cssText = 'position:fixed; left:-10000px; top:0; width:560px; visibility:visible; opacity:0; pointer-events:none; white-space:pre-wrap;';
-    holder.appendChild(pre.cloneContents());
-    document.body.appendChild(holder);
-    const text = holder.innerText || holder.textContent || '';
-    holder.remove();
-    return text;
+    try {
+      const pre = document.createRange();
+      pre.setStart(el.richEditor, 0);
+      pre.setEnd(range.startContainer, range.startOffset);
+      return pre.toString();
+    } catch {
+      return '';
+    }
   }
 
   function getSmartComposeContext() {
@@ -578,7 +569,7 @@
     if (!state.smartCompose) return '';
     const context = getSmartComposeContext();
     if (!context) return '';
-    const lastSentence = context.before.split(/[.!?]\s+/).pop() || '';
+    const lastSentence = context.before.split(/[.!?](?:\s+|(?=[A-Z]))/).pop() || '';
     const tailMatch = lastSentence.match(/[A-Za-z][A-Za-z0-9,'’\- ]{2,}$/);
     const tail = tailMatch ? tailMatch[0] : '';
     const typed = tail.trimStart().toLowerCase();
@@ -1398,7 +1389,7 @@
       input.addEventListener('input', () => {
         state.cc = el.ccInput.value;
         state.bcc = el.bccInput.value;
-        GM.renderPreview();
+        GM.schedulePreviewRender();
       });
     });
 
@@ -1423,7 +1414,7 @@
     });
     el.confidentialPasscode.addEventListener('input', () => {
       state.confidential.passcode = el.confidentialPasscode.value;
-      GM.renderPreview();
+      GM.schedulePreviewRender();
     });
 
     /* Undo / redo buttons + discard + inspect */
@@ -1479,8 +1470,7 @@
     });
 
     el.richEditor.addEventListener('input', () => {
-      GM.renderPreview();
-      updateSmartHint();
+      GM.schedulePreviewRender();
       pushEditorHistory(false);
     });
 

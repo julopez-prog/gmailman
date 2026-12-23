@@ -7,7 +7,7 @@
 
   const GM = (window.GM = window.GM || {});
 
-  /* 10-step tour for the simplified workspace */
+  /* 11-step tour for the simplified workspace */
   GM.SIMPLE_TUTOR_STEPS = [
     {
       tab: 'compose',
@@ -65,6 +65,12 @@
       body: 'The Live Email Preview below the editor updates as you type. Switch Desktop or Phone and open Expand for a larger reading pane. Links and buttons in the preview are clickable. Test Send to Self asks for a destination address and does not mark recipients as Sent.',
     },
     {
+      tab: 'drafts',
+      target: '#drafts-overview',
+      title: 'Save and Open Drafts',
+      body: 'The Drafts tab sits between Compose and Delivery. The composer footer shows the estimated draft size in MB beside SAVE DRAFT. SAVE DRAFT asks whether to create a new draft or update a saved draft before saving the current message, then switches to this tab. Each card shows the draft size, subject, update time and attachment count. Click OPEN DRAFT to resume editing, or use RENAME and DELETE to manage the list. Saved drafts stay in this browser until you delete them.',
+    },
+    {
       tab: 'delivery',
       view: 'progress',
       target: '#simple-send-card',
@@ -76,11 +82,11 @@
       view: 'progress',
       target: '#dev-mode-btn',
       title: 'Dev Mode Has the Extra Tools',
-      body: 'Dev Mode is in the top bar. It adds Editor draft export and import, Signature, Blocks, Brand, custom tokens, saved templates, template theme controls, Cc and Bcc, Confidential Mode, Schedule Send, preflight checks, throttle settings, the schedule queue, the User Manual, and the full 15-step tour.',
+      body: 'Dev Mode is in the top bar. It adds Editor draft export and import, Signature, Blocks, Brand, custom tokens, saved templates, template theme controls, Cc and Bcc, Confidential Mode, Schedule Send, preflight checks, throttle settings, the schedule queue, the User Manual, and the full 16-step tour.',
     },
   ];
 
-  /* 15-step tour for Dev Mode */
+  /* 16-step tour for Dev Mode */
   GM.TUTOR_STEPS = [
     {
       tab: 'compose',
@@ -122,6 +128,12 @@
       target: '#preview-card',
       title: 'Live Preview Options',
       body: 'The Live Email Preview sits below the editor on Compose and Delivery and updates as you type. Switch Desktop or Phone, compare Resolved and Raw tokens, test a Light or Dark wrapper, and open Expand for a large reading pane. Buttons and links in the preview open in a new tab. The Actions row jumps to Edit Message, Test Send to Self, Templates, Signature, Tokens, or Preflight.',
+    },
+    {
+      tab: 'drafts',
+      target: '#drafts-overview',
+      title: 'Saved Drafts and Backups',
+      body: 'The Drafts tab sits between Compose and Delivery and keeps messages you save for later. The composer footer shows the estimated draft size in MB. SAVE DRAFT opens a dialog that asks whether to create a new draft or update one already saved before the current message is written. After saving, the app switches here and highlights the active card. Open, rename or delete drafts from this list, or use SAVE CURRENT MESSAGE to update a draft from this tab. Saved drafts use browser storage, so export a draft JSON in Dev Mode for a backup.',
     },
     {
       tab: 'compose',
@@ -182,7 +194,7 @@
       tab: 'manual',
       target: '#nav-tab-manual',
       title: 'User Manual',
-      body: 'Open the User Manual tab for these 15 steps plus reference cards on OAuth, publishing, templates, tokens, blocks, brand tools, drafts, and delivery limits.',
+      body: 'Open the User Manual tab for these 16 steps plus reference cards on OAuth, publishing, templates, tokens, blocks, brand tools, drafts, and delivery limits.',
     },
   ];
 
@@ -203,6 +215,10 @@
     {
       title: 'Edit the Email',
       html: 'The <strong>Desktop / Phone</strong> toggle switches the editor and preview between a 600px Gmail width and a 375px phone width. In simple mode the toolbar handles bold, italic, underline, strikethrough, headings, font family, text color, alignment, lists, links, CTA buttons, images, and file attachments. Dev Mode adds font sizes, letter styles, highlight and background colors, text-over-image banners, Google Drive files, content blocks, dividers, spacers, the name token, and signatures. Use <strong>+ FILE</strong> to attach any file type below 25 MB. Choose <strong>File card (as is)</strong> or <strong>Button</strong> with editable text. The editor shows the estimated size in MB and warns that Gmail requires each file to stay below 25 MB. The composer footer shows the estimated draft size, counting the message, inline images and attachments. <strong>SAVE DRAFT</strong> opens a dialog that asks whether to create a new draft or update an existing saved draft before saving. Saved drafts appear on the <strong>Drafts</strong> tab, where you can open, rename or delete them. Select an image to copy it, duplicate it, resize it with eight handles, edit its alt text, or delete it. Use <strong>INSPECT</strong> in Dev Mode to check HTML and clean pasted Word or Docs markup. <strong>DISCARD DRAFT</strong> clears the message, subject, Cc/Bcc, attachments, and send options.',
+    },
+    {
+      title: 'Save and Open Drafts',
+      html: 'Open the <strong>Drafts</strong> tab between Compose and Delivery to see saved messages. The composer footer shows the estimated draft size in MB. In the Message Creator or on the Drafts tab, click <strong>SAVE DRAFT</strong> or <strong>SAVE CURRENT MESSAGE</strong>. A dialog asks whether to create a <strong>new draft</strong> or <strong>update an existing saved draft</strong> before the current message is stored. After saving, the app switches to <strong>Drafts</strong> and highlights the active card. Each card shows size, subject, text preview, update time and attachments, with buttons to open, rename or delete the draft. Saved drafts use this browser\'s storage and are listed in the reference cards below.',
     },
     {
       title: 'Edit a Link, Button, or Image in Place',
@@ -247,11 +263,11 @@
     },
     {
       title: 'Replay the Tutorial and Open the Manual',
-      html: 'Click <strong>Tutorial</strong> in the top bar to open the tour for the current mode: 10 steps in simple mode, 15 steps in Dev Mode. Each step switches to the tab it describes and opens Send Options when needed. The <strong>User Manual</strong> tab is visible in Dev Mode and lists these steps plus the reference cards below.',
+      html: 'Click <strong>Tutorial</strong> in the top bar to open the tour for the current mode: 11 steps in simple mode, 16 steps in Dev Mode. Each step switches to the tab it describes and opens Send Options when needed. The <strong>User Manual</strong> tab is visible in Dev Mode and lists these steps plus the reference cards below.',
     },
   ];
 
-  /* Reference cards shown in the User Manual after the 15 steps */
+  /* Reference cards shown in the User Manual after the 16 steps */
   GM.MANUAL_EXTRAS = [
     {
       tag: 'REFERENCE: SECURE SIGN-IN',
