@@ -207,7 +207,7 @@
     spaced(ctx, sub, x + 2, y + 40, 4);
   }
 
-  function footerBase(ctx, w, h, bg, label, tagline, main, sub) {
+  function footerBase(ctx, w, h, bg, label, main, sub) {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
     ctx.textAlign = 'center';
@@ -217,9 +217,9 @@
     ctx.fillStyle = sub;
     ctx.font = `700 15px ${FONT_SANS}`;
     spaced(ctx, label, w / 2, 140, 4, 'center');
-    ctx.fillStyle = tagline;
+    ctx.fillStyle = sub;
     ctx.font = `600 11px ${FONT_SANS}`;
-    spaced(ctx, 'CHECK. COMPOSE. PERSONALIZE. SEND.', w / 2, 198, 3.6, 'center');
+    spaced(ctx, 'You are receiving this email because you subscribed.', w / 2, 198, 2.4, 'center');
   }
 
   /* ---------- Theme drawers ---------- */
@@ -407,14 +407,14 @@
   const FOOTERS = {
     christmas: ['#0f3125', 'MERRY & BRIGHT / SEASON\'S GREETINGS', '#fff5dd', '#f2c14e', (ctx) => { const r = rng(3); ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 46; i++) { ctx.beginPath(); ctx.arc(r() * 1200, r() * 230, 1 + r() * 2, 0, Math.PI * 2); ctx.fill(); } }],
     halloween: ['#1c0c30', 'SPOOKY NIGHTS / TRICK OR TREAT', '#ffb057', '#d9c2ff', (ctx) => { bat(ctx, 140, 130, 28, '#0a0514'); bat(ctx, 1070, 100, 24, '#0a0514'); pumpkin(ctx, 1080, 170, 22, '#ff7a1a'); }],
-    newyear: ['#0c1438', 'COUNTDOWN NIGHT / CHEERS TO A NEW YEAR', '#f5d06f', '#cfe0ff', (ctx) => { firework(ctx, 130, 120, 44, '#f5d06f', 10); firework(ctx, 1070, 110, 40, '#ff6ba9', 10); }],
-    valentine: ['#8c1f3c', 'BE MY VALENTINE / WITH LOVE', '#fff0f3', '#ffd0da', (ctx) => { heart(ctx, 130, 128, 40, '#ffd0da', 0.85); heart(ctx, 1070, 112, 34, '#ffd0da', 0.8); heart(ctx, 210, 170, 20, '#ffffff', 0.6); }],
-    lunar: ['#7a1010', 'LUNAR NEW YEAR / PROSPERITY & JOY', '#f7c948', '#ffd9df', (ctx) => { lantern(ctx, 130, 110, 44, 58, '#f7c948', '#7a1010'); lantern(ctx, 1070, 104, 44, 58, '#ff9db5', '#7a1010'); }],
-    easter: ['#ffe9f2', 'SPRING BLOOM / HELLO SUNSHINE', '#4a2454', '#7a4a86', (ctx) => { egg(ctx, 130, 130, 26, 34, '#ffb5c8', '#ffffff', '#ff7aa2'); egg(ctx, 190, 146, 20, 26, '#a8e6cf', '#fff6d6', '#2fa58a'); egg(ctx, 1054, 132, 24, 32, '#cdb4ff', '#ffffff', '#7c4dff'); }],
-    summer: ['#0b5f6b', 'SUMMER LAUNCH / STAY SUNNY', '#fff7e6', '#ffe7c2', (ctx) => { palm(ctx, 110, 250, 150, 34, '#06383d'); palm(ctx, 1090, 250, 150, -34, '#06383d'); }],
-    autumn: ['#4a220e', 'AUTUMN HARVEST / GRATEFUL HEART', '#fff3dc', '#ffcf8f', (ctx) => { leaf(ctx, 130, 130, 40, 0.5, '#f59e0b'); leaf(ctx, 1070, 120, 36, -0.6, '#ef4444'); leaf(ctx, 200, 180, 22, 1.2, '#fbbf24'); }],
-    school: ['#1e3a33', 'BACK TO SCHOOL / LEARN & GROW', '#f6f3e8', '#f5b942', (ctx) => { ctx.strokeStyle = 'rgba(244,241,230,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(130, 130, 26, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(112, 130); ctx.lineTo(148, 130); ctx.moveTo(130, 112); ctx.lineTo(130, 148); ctx.stroke(); ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(1070, 140, 24, 0, Math.PI * 2); ctx.fill(); }],
-    eid: ['#05342a', 'EID MUBARAK / PEACE & BLESSINGS', '#f2c94c', '#d9f2e6', (ctx) => { crescent(ctx, 140, 120, 40, '#f2c94c', '#05342a'); star(ctx, 186, 90, 11, '#f2c94c'); crescent(ctx, 1060, 120, 40, '#f2c94c', '#05342a'); star(ctx, 1106, 90, 11, '#f2c94c'); }],
+    newyear: ['#0c1438', 'COUNTDOWN NIGHT / DECEMBER 31', '#f5d06f', '#cfe0ff', (ctx) => { firework(ctx, 130, 120, 44, '#f5d06f', 10); firework(ctx, 1070, 110, 40, '#ff6ba9', 10); }],
+    valentine: ['#8c1f3c', 'BE MY VALENTINE / FEBRUARY 14', '#fff0f3', '#ffd0da', (ctx) => { heart(ctx, 130, 128, 40, '#ffd0da', 0.85); heart(ctx, 1070, 112, 34, '#ffd0da', 0.8); heart(ctx, 210, 170, 20, '#ffffff', 0.6); }],
+    lunar: ['#7a1010', 'LUNAR NEW YEAR / SPRING FESTIVAL', '#f7c948', '#ffd9df', (ctx) => { lantern(ctx, 130, 110, 44, 58, '#f7c948', '#7a1010'); lantern(ctx, 1070, 104, 44, 58, '#ff9db5', '#7a1010'); }],
+    easter: ['#ffe9f2', 'SPRING BLOOM / EASTER EVENT', '#4a2454', '#7a4a86', (ctx) => { egg(ctx, 130, 130, 26, 34, '#ffb5c8', '#ffffff', '#ff7aa2'); egg(ctx, 190, 146, 20, 26, '#a8e6cf', '#fff6d6', '#2fa58a'); egg(ctx, 1054, 132, 24, 32, '#cdb4ff', '#ffffff', '#7c4dff'); }],
+    summer: ['#0b5f6b', 'SUMMER LAUNCH / EVENT DETAILS', '#fff7e6', '#ffe7c2', (ctx) => { palm(ctx, 110, 250, 150, 34, '#06383d'); palm(ctx, 1090, 250, 150, -34, '#06383d'); }],
+    autumn: ['#4a220e', 'AUTUMN HARVEST / DINNER DETAILS', '#fff3dc', '#ffcf8f', (ctx) => { leaf(ctx, 130, 130, 40, 0.5, '#f59e0b'); leaf(ctx, 1070, 120, 36, -0.6, '#ef4444'); leaf(ctx, 200, 180, 22, 1.2, '#fbbf24'); }],
+    school: ['#1e3a33', 'BACK TO SCHOOL / ORIENTATION', '#f6f3e8', '#f5b942', (ctx) => { ctx.strokeStyle = 'rgba(244,241,230,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(130, 130, 26, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(112, 130); ctx.lineTo(148, 130); ctx.moveTo(130, 112); ctx.lineTo(130, 148); ctx.stroke(); ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(1070, 140, 24, 0, Math.PI * 2); ctx.fill(); }],
+    eid: ['#05342a', 'EID MUBARAK / RAMADAN & EID', '#f2c94c', '#d9f2e6', (ctx) => { crescent(ctx, 140, 120, 40, '#f2c94c', '#05342a'); star(ctx, 186, 90, 11, '#f2c94c'); crescent(ctx, 1060, 120, 40, '#f2c94c', '#05342a'); star(ctx, 1106, 90, 11, '#f2c94c'); }],
   };
 
   const cache = {};
@@ -426,7 +426,7 @@
     const banner = paint(1200, 380, (ctx, w, h) => draw(ctx, w, h), 'image/jpeg', 0.88);
     const [bg, label, main, sub, motif] = f;
     const footer = paint(1200, 230, (ctx, w, h) => {
-      footerBase(ctx, w, h, bg, label, label, main, sub);
+      footerBase(ctx, w, h, bg, label, main, sub);
       try { motif(ctx, w, h); } catch { /* motif failure should never break artwork */ }
     }, 'image/jpeg', 0.88);
     return { banner, footer };
