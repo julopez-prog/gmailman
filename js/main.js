@@ -13,6 +13,7 @@
     GM.initStudio();
     GM.initComposer();
     GM.initMessage();
+    GM.initSignInGuide();
     GM.initSender();
     GM.initDelivery();
     GM.tokens.initTokens();

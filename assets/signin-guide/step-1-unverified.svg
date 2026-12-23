@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+  <title id="title">Google unverified app warning</title>
+  <desc id="desc">Google warning screen with a red outline around the link Go to g-mail-man.pages.dev unsafe.</desc>
+  <rect width="960" height="520" rx="18" fill="#202124"/>
+  <rect x="44" y="42" width="872" height="396" rx="28" fill="#1b1b1b" stroke="#303134" stroke-width="2"/>
+
+  <path d="M150 100 L130 140 H170 Z" fill="#f6aea9"/>
+  <rect x="148" y="113" width="4" height="14" rx="2" fill="#4a1815"/>
+  <circle cx="150" cy="133" r="2.4" fill="#4a1815"/>
+
+  <text x="110" y="204" fill="#f1f3f4" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="600">Google hasn't verified</text>
+  <text x="110" y="250" fill="#f1f3f4" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="600">this app</text>
+
+  <text x="486" y="132" fill="#e8eaed" font-family="Arial, Helvetica, sans-serif" font-size="14.5">The app requests sensitive information from your Google</text>
+  <text x="486" y="154" fill="#e8eaed" font-family="Arial, Helvetica, sans-serif" font-size="14.5">Account. Until developer redja9210@gmail.com verifies</text>
+  <text x="486" y="176" fill="#e8eaed" font-family="Arial, Helvetica, sans-serif" font-size="14.5">this app with Google, you should not use it.</text>
+
+  <rect x="474" y="204" width="400" height="116" rx="10" fill="#8c1d18"/>
+  <circle cx="500" cy="234" r="11" fill="#f6aea9"/>
+  <text x="500" y="240" text-anchor="middle" fill="#4a1815" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700">!</text>
+  <text x="522" y="230" fill="#ffd9d6" font-family="Arial, Helvetica, sans-serif" font-size="13">Continue only if you understand the risks and</text>
+  <text x="522" y="250" fill="#ffd9d6" font-family="Arial, Helvetica, sans-serif" font-size="13">trust the developer (redja9210@gmail.com).</text>
+  <text x="522" y="280" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-decoration="underline">Go to g-mail-man.pages.dev (unsafe)</text>
+
+  <ellipse cx="670" cy="278" rx="206" ry="45" fill="none" stroke="#ff3b30" stroke-width="5"/>
+  <text x="500" y="380" fill="#ff6b61" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700">CLICK HERE</text>
+  <path d="M594 374 C 622 362, 646 344, 664 320" fill="none" stroke="#ff3b30" stroke-width="4" stroke-linecap="round"/>
+  <path d="M654 322 L666 318 L664 331" fill="none" stroke="#ff3b30" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="704" y="362" width="150" height="44" rx="22" fill="#a8c7fa"/>
+  <text x="779" y="390" text-anchor="middle" fill="#062e6f" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700">Back to safety</text>
+
+  <text x="54" y="482" fill="#bdc1c6" font-family="Arial, Helvetica, sans-serif" font-size="13">English (United States)</text>
+  <text x="780" y="482" fill="#bdc1c6" font-family="Arial, Helvetica, sans-serif" font-size="13">Help</text>
+  <text x="836" y="482" fill="#bdc1c6" font-family="Arial, Helvetica, sans-serif" font-size="13">Privacy</text>
+  <text x="896" y="482" fill="#bdc1c6" font-family="Arial, Helvetica, sans-serif" font-size="13">Terms</text>
+</svg>

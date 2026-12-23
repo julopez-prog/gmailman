@@ -14,6 +14,11 @@
   const DETAILS_TARGETS = new Set(['#send-options-panel']);
   let tutorOpenedDetails = [];
 
+  function getTutorSteps() {
+    if (state.devMode) return GM.TUTOR_STEPS || [];
+    return GM.SIMPLE_TUTOR_STEPS || GM.TUTOR_STEPS || [];
+  }
+
   function closeTutorDetails(keepSelector) {
     tutorOpenedDetails.forEach((sel) => {
       if (sel === keepSelector) return;
@@ -93,17 +98,18 @@
 
   function repositionActiveSpotlight() {
     if (!state.tutorActive) return;
-    const step = GM.TUTOR_STEPS[state.tutorStep];
+    const step = getTutorSteps()[state.tutorStep];
     if (!step) return;
     const targetEl = document.querySelector(step.target);
     if (targetEl) positionSpotlight(targetEl);
   }
 
   function renderTutorStep() {
-    const step = GM.TUTOR_STEPS[state.tutorStep];
+    const steps = getTutorSteps();
+    const step = steps[state.tutorStep];
     if (!step) return;
 
-    GM.switchTab(step.tab);
+    if (step.tab) GM.switchTab(step.tab);
 
     /* Compose steps live in ribbon tabs: switch to the tab that owns the target */
     if (GM.showWorkspaceView) {
@@ -122,19 +128,19 @@
       }
     }
 
-    el.tutorStepPill.textContent = `STEP ${state.tutorStep + 1} OF ${GM.TUTOR_STEPS.length}`;
+    el.tutorStepPill.textContent = `STEP ${state.tutorStep + 1} OF ${steps.length}`;
     el.tutorStepTitle.textContent = step.title;
     el.tutorStepBody.textContent = step.body;
 
     el.tutorDots.innerHTML = '';
-    GM.TUTOR_STEPS.forEach((_, i) => {
+    steps.forEach((_, i) => {
       const dot = document.createElement('span');
       dot.className = `tutor-dot${i === state.tutorStep ? ' active' : ''}`;
       el.tutorDots.appendChild(dot);
     });
 
     el.tutorPrevBtn.disabled = state.tutorStep === 0;
-    el.tutorNextBtn.textContent = state.tutorStep === GM.TUTOR_STEPS.length - 1 ? 'FINISH ✓' : 'NEXT →';
+    el.tutorNextBtn.textContent = state.tutorStep === steps.length - 1 ? 'FINISH ✓' : 'NEXT →';
 
     requestAnimationFrame(() => {
       const targetEl = document.querySelector(step.target);
@@ -147,10 +153,6 @@
   }
 
   function startTutorial() {
-    if (!state.devMode) {
-      GM.showToast('Turn on Dev Mode to open the interactive tutorial.', 'info');
-      return;
-    }
     state.tutorActive = true;
     state.tutorStep = 0;
     el.tutorOverlay.classList.remove('hidden');
@@ -169,8 +171,9 @@
   }
 
   function nextTutorStep() {
-    if (state.tutorStep >= GM.TUTOR_STEPS.length - 1) {
-      finishTutorial('Tutorial complete! You’re all set.', 'success');
+    const steps = getTutorSteps();
+    if (state.tutorStep >= steps.length - 1) {
+      finishTutorial('Tutorial complete. Open Tutorial in the top bar to replay it.', 'success');
       return;
     }
     state.tutorStep += 1;
@@ -190,7 +193,7 @@
     el.tutorNextBtn.addEventListener('click', nextTutorStep);
     el.tutorPrevBtn.addEventListener('click', prevTutorStep);
     el.tutorSkipBtn.addEventListener('click', () => {
-      finishTutorial('Tutorial skipped. You can reopen it anytime from the Tutorial button.');
+      finishTutorial('Tutorial closed. Open Tutorial in the top bar to start it again.');
     });
 
     window.addEventListener('resize', repositionActiveSpotlight);
@@ -208,7 +211,7 @@
     window.addEventListener('keydown', (e) => {
       if (!state.tutorActive) return;
       if (e.key === 'Escape') {
-        finishTutorial('Tutorial closed. You can reopen it anytime from the Tutorial button.');
+        finishTutorial('Tutorial closed. Open Tutorial in the top bar to start it again.');
       } else if (e.key === 'ArrowRight') {
         nextTutorStep();
       } else if (e.key === 'ArrowLeft') {

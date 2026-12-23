@@ -1,8 +1,8 @@
 /* ============================================================
    G-MAILMAN - GMAIL TRANSPORTS AND CONNECTION DIALOG
-   Google OAuth (Gmail REST API) / Shared Apps Script URL
-   Delivery orchestration (throttle, retry, queue, reports) lives
-   in js/delivery.js.
+   Google OAuth through the server-side broker or the browser
+   Client ID fallback. Delivery orchestration (throttle, retry,
+   queue, reports) lives in js/delivery.js.
    ============================================================ */
 (function () {
   'use strict';
@@ -12,7 +12,7 @@
   const K = GM.STORAGE_KEYS;
   const { escapeHtml, normalizeEmail } = GM;
 
-  const DEPLOY = GM.DEPLOY_CONFIG || { oauthClientId: '', appsScriptUrl: '', allowUserOverride: true, label: 'G-Mailman Shared Sender' };
+  const DEPLOY = GM.DEPLOY_CONFIG || { oauthClientId: '', allowUserOverride: true, label: 'G-Mailman Shared Sender' };
   const CLIENT_ID_RE = /^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/;
   const CLIENT_PREFIX_RE = /^[0-9]+-[A-Za-z0-9_-]{8,}$/;
 
@@ -27,63 +27,23 @@
     return String(localStorage.getItem(K.OAUTH_CLIENT_ID) || '').trim();
   }
 
-  function getUserScriptUrl() {
-    if (!DEPLOY.allowUserOverride) return '';
-    return String(localStorage.getItem(K.AUTO_SENDER_URL) || '').trim().replace(/\/+$/, '');
-  }
-
-  function isSharedScriptOff() {
-    return localStorage.getItem(K.SHARED_SCRIPT_OFF) === '1';
-  }
-
   function effectiveClientId() {
     return getUserClientId() || DEPLOY.oauthClientId || '';
   }
 
-  function effectiveScriptUrl() {
-    const user = getUserScriptUrl();
-    if (user) return user;
-    if (!isSharedScriptOff() && DEPLOY.appsScriptUrl) return DEPLOY.appsScriptUrl;
-    return '';
-  }
-
   function syncEffectiveSenderState() {
     const userClient = getUserClientId();
-    const userScript = getUserScriptUrl();
     state.oauthClientId = effectiveClientId();
     state.oauthClientIdSource = userClient ? 'user' : (DEPLOY.oauthClientId ? 'deploy' : 'none');
-    state.autoSenderUrl = effectiveScriptUrl();
-    state.autoSenderSource = userScript ? 'user' : (state.autoSenderUrl && state.autoSenderUrl === DEPLOY.appsScriptUrl ? 'deploy' : '');
   }
 
   function validateClientId(value) {
     const raw = String(value || '').trim();
     if (!raw) {
-      return { ok: false, message: 'Paste your Google OAuth Client ID first, or switch to the Shared Gmail Script tab which needs no Google Cloud setup.' };
+      return { ok: false, message: 'Paste your Google OAuth Client ID first.' };
     }
     if (!CLIENT_ID_RE.test(raw) || !CLIENT_PREFIX_RE.test(raw.replace(/\.apps\.googleusercontent\.com$/, ''))) {
       return { ok: false, message: 'That is not a Web application Client ID. It should look like 1234567890-xxxxxxxx.apps.googleusercontent.com and come from Credentials > OAuth client ID > Web application.' };
-    }
-    return { ok: true, value: raw };
-  }
-
-  function validateScriptUrl(value) {
-    const raw = String(value || '').trim().replace(/\/+$/, '');
-    if (!raw) return { ok: false, message: 'Paste the deployed Web App URL that ends in /exec.' };
-    let url;
-    try {
-      url = new URL(raw);
-    } catch {
-      return { ok: false, message: 'That does not look like a valid URL. Copy the Web App URL from Deploy > Manage deployments.' };
-    }
-    if (url.protocol !== 'https:' || url.hostname !== 'script.google.com') {
-      return { ok: false, message: 'Use the https://script.google.com/macros/s/.../exec URL from the Apps Script Web App deployment.' };
-    }
-    if (/\/dev$/i.test(url.pathname)) {
-      return { ok: false, message: 'That is the /dev test URL. Deploy the script and use the /exec URL instead.' };
-    }
-    if (!/\/exec$/i.test(url.pathname)) {
-      return { ok: false, message: 'The Web App URL must end in /exec. Copy it from Deploy > Manage deployments.' };
     }
     return { ok: true, value: raw };
   }
@@ -403,8 +363,6 @@
 
   function updateSenderStatusUI() {
     const active = oauthIsActive();
-    const hasScript = Boolean(state.autoSenderUrl);
-
     el.topbarSenderBtn.classList.remove('connected');
     el.senderBanner.classList.remove('connected', 'expired');
 
@@ -415,66 +373,41 @@
       el.topbarSenderBtn.classList.add('connected');
       el.topbarSenderText.textContent = `Sender: ${label}`;
       el.senderBanner.classList.add('connected');
-      el.senderBannerTitle.textContent = state.devMode
-        ? `Sending as Current User: ${label}`
-        : `Connected as ${label}`;
+      el.senderBannerTitle.textContent = state.devMode ? `Sending as ${label}` : `Connected as ${label}`;
       if (state.brokerConnected) {
         el.senderBannerDesc.textContent = state.devMode
-          ? `Signed in through this site's secure OAuth broker. Emails send from ${label}; the session renews server-side for up to 30 days and the browser never holds a Google token.`
-          : `Emails send from ${label}. You stay signed in on this browser for up to 30 days.`;
+          ? `Signed in through the site's OAuth broker. Messages send from ${label}. The session renews on the server for up to 30 days, and the browser never receives a Google token.`
+          : `Messages send from ${label}. You stay signed in on this browser for up to 30 days.`;
       } else {
         el.senderBannerDesc.textContent = state.devMode
           ? (msLeft <= GM.OAUTH_REFRESH_WINDOW_MS
-            ? `Google Sign-In is connected. The session expires in about ${Math.max(1, mins)} minute${mins === 1 ? '' : 's'} and refreshes automatically when needed.`
-            : `Google Sign-In is connected. The session is valid for about ${mins} more minute${mins === 1 ? '' : 's'} and refreshes automatically when Google allows.`)
-          : `Emails send from ${label}. Your session refreshes automatically when Google allows it.`;
+            ? `Google sign-in is connected. The session expires in about ${Math.max(1, mins)} minute${mins === 1 ? '' : 's'} and refreshes automatically when needed.`
+            : `Google sign-in is connected. The session is valid for about ${mins} more minute${mins === 1 ? '' : 's'} and refreshes automatically when Google allows.`)
+          : `Messages send from ${label}. The session refreshes automatically when Google allows it.`;
       }
       el.bannerConnectBtn.textContent = 'SWITCH GMAIL ACCOUNT';
-    } else if (hasScript) {
-      const shared = state.autoSenderSource === 'deploy';
-      const oauthExpired = state.oauthState === 'expired';
-      el.topbarSenderBtn.classList.add('connected');
-      el.topbarSenderText.textContent = shared ? 'Sender: Shared Gmail Script' : 'Sender: Standalone Script';
-      el.senderBanner.classList.add('connected');
-      el.senderBannerTitle.textContent = state.devMode
-        ? (shared ? 'Connected: Shared Gmail Script (Works for Every Visitor)' : 'Connected: Standalone Gmail Script Auto-Sender')
-        : (shared ? 'Ready to send through the shared Gmail sender' : 'Ready to send through your Gmail script');
-      if (state.devMode) {
-        el.senderBannerDesc.textContent = oauthExpired
-          ? `Your Google Sign-In session expired. Emails now send through ${shared ? 'the shared' : 'your'} Gmail script until you reconnect Google Sign-In.`
-          : shared
-            ? 'Every visitor is connected through the shared script in js/deploy-config.js. Emails go out from the script owner\'s Gmail with no sign-in needed.'
-            : 'Clicking Send dispatches personalized emails through your deployed Gmail Apps Script.';
-      } else {
-        el.senderBannerDesc.textContent = oauthExpired
-          ? 'Your Google sign-in expired. Emails now use the connected Gmail script until you sign in again.'
-          : shared
-            ? 'No sign-in is needed on this device. Emails are sent through the Gmail account configured for this site.'
-            : 'Emails are sent through your connected Gmail script.';
-      }
-      el.bannerConnectBtn.textContent = oauthExpired && (effectiveClientId() || brokerEnabled()) ? 'RECONNECT GMAIL' : 'CHANGE SENDER';
     } else if (state.oauthState === 'expired') {
       el.topbarSenderText.textContent = 'Sender: Session Expired';
       el.senderBanner.classList.add('expired');
       el.senderBannerTitle.textContent = 'Gmail Session Expired';
-      el.senderBannerDesc.textContent = 'Reconnect your Gmail to keep sending. Successful recipients are already saved; reconnect, then use Retry Failed Only in Delivery Progress for the rest.';
+      el.senderBannerDesc.textContent = 'Reconnect your Gmail to keep sending. Recipients who already received the email are saved. Reconnect, then use Retry Failed Only for the rest.';
       el.bannerConnectBtn.textContent = 'RECONNECT GMAIL';
     } else {
       el.topbarSenderText.textContent = 'Sender: Not Connected';
-      el.senderBannerTitle.textContent = state.devMode ? 'Connect Your Gmail to Auto-Send' : 'Connect your Gmail to start sending';
+      el.senderBannerTitle.textContent = state.devMode ? 'Connect Your Gmail to Send' : 'Connect your Gmail to start sending';
       el.senderBannerDesc.textContent = state.devMode
-        ? 'Use Google Sign-In for your own Gmail, or a shared Gmail Script URL that lets every visitor send with no Google Cloud setup. Open Setup Guide for the exact steps.'
-        : 'Sign in with your Google account to send from your own Gmail. If this site already has a shared sender, you can start sending right away.';
+        ? 'Sign in with Google to send from your own Gmail. The site can use the included Cloudflare Pages OAuth broker, or a browser Client ID without a server.'
+        : 'Sign in with Google to send from your own Gmail account.';
       el.bannerConnectBtn.textContent = 'CONNECT MY GMAIL';
     }
 
     updateConnectStatusUI();
+    if (GM.updatePreflight) GM.updatePreflight();
   }
 
   function updateConnectStatusUI() {
     if (!el.connectStatus) return;
     const active = oauthIsActive();
-    const hasScript = Boolean(state.autoSenderUrl);
     const status = el.connectStatus;
     status.classList.remove('is-on', 'is-warn');
 
@@ -485,7 +418,7 @@
 
     if (state.oauthPending) {
       status.classList.add('is-warn');
-      el.connectStatusTitle.textContent = 'Waiting for Google sign-in...';
+      el.connectStatusTitle.textContent = 'Waiting for Google sign-in';
       el.connectStatusDetail.textContent = 'Finish choosing your Google account in the popup. Keep it open until Google returns to this page.';
       show(false, false);
       return;
@@ -496,45 +429,28 @@
       const viaBroker = Boolean(state.brokerConnected);
       status.classList.add('is-on');
       el.connectStatusTitle.textContent = state.devMode
-        ? `Google Sign-In connected: ${state.senderEmail || 'Gmail'}`
+        ? `Google account connected: ${state.senderEmail || 'Gmail'}`
         : `Signed in as ${state.senderEmail || 'your Gmail'}`;
       if (state.devMode) {
         el.connectStatusDetail.textContent = viaBroker
-          ? 'Signed in through this site\'s secure OAuth broker. Google tokens stay on the server, sessions renew automatically and the browser only holds an HttpOnly cookie for up to 30 days.'
+          ? 'Signed in through the OAuth broker. Google tokens stay on the server, sessions renew automatically, and the browser holds only an HttpOnly cookie for up to 30 days.'
           : `Session valid for about ${mins} min. Sends use the Gmail API as this account. The token stays in memory only and is never saved to localStorage.`;
       } else {
         el.connectStatusDetail.textContent = viaBroker
-          ? 'You are signed in. Emails send from this Gmail and the session renews automatically.'
+          ? 'You are signed in. Emails send from this Gmail, and the session renews automatically.'
           : `Session active for about ${mins} more minute${mins === 1 ? '' : 's'}. It refreshes automatically when needed.`;
       }
       show(false, true);
-    } else if (hasScript) {
-      const shared = state.autoSenderSource === 'deploy';
-      const oauthExpired = state.oauthState === 'expired';
-      status.classList.add('is-on');
-      el.connectStatusTitle.textContent = state.devMode
-        ? (shared ? 'Shared Gmail Script connected for every visitor' : 'Standalone Gmail Script connected')
-        : (shared ? 'Shared Gmail sender connected' : 'Gmail script connected');
-      if (state.devMode) {
-        el.connectStatusDetail.textContent = oauthExpired
-          ? 'Google Sign-In expired, so sends use the script sender. Reconnect Google Sign-In or keep using the script.'
-          : `Script URL: ${state.autoSenderUrl.replace(/^https:\/\//, '').slice(0, 64)}${state.autoSenderUrl.length > 72 ? '...' : ''}. Emails go out from the script owner's Gmail.`;
-      } else {
-        el.connectStatusDetail.textContent = oauthExpired
-          ? 'Your Google sign-in expired, so emails now use the connected Gmail script.'
-          : (shared ? 'Ready to send. No Google sign-in is needed on this device.' : 'Ready to send through your connected Gmail script.');
-      }
-      show(oauthExpired && (Boolean(effectiveClientId()) || brokerEnabled()), true);
     } else if (state.oauthState === 'expired') {
       status.classList.add('is-warn');
       el.connectStatusTitle.textContent = 'Gmail session expired';
-      el.connectStatusDetail.textContent = 'Sign in with Google again to resume sending. Recipients that already succeeded are never emailed again; use Retry Failed Only afterwards for the rest.';
+      el.connectStatusDetail.textContent = 'Sign in with Google again to resume sending. Recipients that already succeeded are never emailed again. Use Retry Failed Only afterwards for the rest.';
       show(Boolean(effectiveClientId()) || brokerEnabled(), true);
     } else {
-      el.connectStatusTitle.textContent = state.devMode ? 'No Gmail sender connected' : 'Connect your Gmail to send';
+      el.connectStatusTitle.textContent = state.devMode ? 'No Gmail account connected' : 'Connect your Gmail to send';
       el.connectStatusDetail.textContent = state.devMode
-        ? 'Pick a tab below: Google Sign-In (your own Gmail) or Shared Gmail Script (works for every visitor with no Google Cloud setup).'
-        : 'Click Sign in with Google to send from your own Gmail account.';
+        ? 'Click Sign in with Google to connect your Gmail. The broker keeps the session on the server, or the browser Client ID path opens a Google popup.'
+        : 'Click Sign in with Google to connect your Gmail account.';
       show(false, false);
     }
   }
@@ -542,19 +458,6 @@
   /* ============================================================
      CONNECT DIALOG UI
      ============================================================ */
-  function setTab(tab) {
-    let key = tab === 'script' ? 'script' : 'oauth';
-    if (key === 'script' && !state.devMode) key = 'oauth';
-    state.connectTab = key;
-    el.connectTabs.forEach((btn) => {
-      const on = btn.dataset.connectTab === key;
-      btn.classList.toggle('active', on);
-      btn.setAttribute('aria-selected', on ? 'true' : 'false');
-      btn.tabIndex = on ? 0 : -1;
-    });
-    el.connectPanelOauth?.classList.toggle('hidden', key !== 'oauth');
-    el.connectPanelScript?.classList.toggle('hidden', key !== 'script');
-  }
 
   function refreshOriginUI() {
     const info = originInfo();
@@ -573,19 +476,12 @@
 
   function refreshDeployBox() {
     if (!el.deploySenderBox) return;
-    const parts = [];
-    if (DEPLOY.oauthClientId) {
-      parts.push('Shared OAuth Client ID is configured: visitors can click Sign in with Google and send from their own Gmail.');
-    }
-    if (DEPLOY.appsScriptUrl) {
-      parts.push('Shared Apps Script URL is configured: every visitor is connected automatically and sends through the script owner\'s Gmail with no sign-in.');
-    }
-    const visible = parts.length > 0;
+    const visible = Boolean(DEPLOY.oauthClientId);
     el.deploySenderBox.classList.toggle('hidden', !visible);
     if (!visible) return;
     if (el.deploySenderName) el.deploySenderName.textContent = DEPLOY.label;
     if (el.deploySenderDesc) {
-      el.deploySenderDesc.textContent = parts.join(' ') + (DEPLOY.allowUserOverride ? '' : ' Visitor overrides are locked by the site owner.');
+      el.deploySenderDesc.textContent = 'A shared OAuth Client ID is configured in js/deploy-config.js. Visitors can sign in with Google and send from their own Gmail.' + (DEPLOY.allowUserOverride ? '' : ' Visitor overrides are locked by the site owner.');
     }
   }
 
@@ -629,29 +525,7 @@
     if (el.oauthErrorRetryBtn) el.oauthErrorRetryBtn.disabled = pending;
   }
 
-  function refreshScriptUI() {
-    const userSaved = getUserScriptUrl();
-    const deployUrl = DEPLOY.appsScriptUrl;
-    const sharedOff = isSharedScriptOff();
-    const effective = effectiveScriptUrl();
-
-    if (el.autoSenderUrl && document.activeElement !== el.autoSenderUrl) {
-      el.autoSenderUrl.value = effective || (sharedOff && deployUrl ? deployUrl : '');
-      el.autoSenderUrl.readOnly = !DEPLOY.allowUserOverride && Boolean(deployUrl);
-    }
-    const sharedActive = !userSaved && !sharedOff && Boolean(deployUrl);
-    if (sharedActive) {
-      setHint(el.autoSenderHint, 'Connected automatically through the shared URL in js/deploy-config.js. Every visitor can send without signing in.', 'ok');
-    } else if (userSaved) {
-      setHint(el.autoSenderHint, 'Saved in this browser and active as the script sender.', 'ok');
-    } else if (deployUrl && sharedOff) {
-      setHint(el.autoSenderHint, 'The shared script sender is disconnected for this browser. Click Save and use script sender to reconnect it for everyone.', 'warn');
-    } else {
-      setHint(el.autoSenderHint, 'No script sender yet. Deploy the Apps Script below, paste its /exec URL here and save.', '');
-    }
-  }
-
-  /* ---------- Broker UI (recommended sign-in) ---------- */
+  /* ---------- Broker UI ---------- */
   function setBrokerTestResult(kind, message) {
     if (!el.brokerTestResult) return;
     el.brokerTestResult.classList.remove('hidden', 'is-ok', 'is-err', 'is-wait');
@@ -701,19 +575,17 @@
     }
     if (el.brokerEndpoint) el.brokerEndpoint.textContent = `BROKER: ${brokerEndpointLabel()}`;
     if (el.brokerTitle) {
-      el.brokerTitle.textContent = active
-        ? `Signed in as ${email || 'your Gmail'}`
-        : (state.devMode ? 'Sign in once. Stay connected on this browser.' : 'Sign in with Google to send');
+      el.brokerTitle.textContent = active ? `Signed in as ${email || 'your Gmail'}` : 'Sign in with Google to send';
     }
     if (el.brokerDesc) {
       if (state.devMode) {
         el.brokerDesc.textContent = active
-          ? 'Your browser holds only an HttpOnly session cookie. Google tokens stay on the broker and refresh there, so you stay signed in for up to 30 days.'
-          : 'Google sign-in runs through this site\'s OAuth broker. Refresh tokens stay encrypted on the server, sessions renew automatically and the browser never receives a Google token.';
+          ? 'Signed in through the OAuth broker. Google tokens stay on the server, and the browser holds an HttpOnly session cookie for up to 30 days.'
+          : 'Sign-in runs through this site\'s OAuth broker. Refresh tokens stay encrypted on the server, and the browser never receives a Google token.';
       } else {
         el.brokerDesc.textContent = active
           ? 'You stay signed in on this browser for up to 30 days. Sign out at any time to disconnect your Gmail.'
-          : 'Use your own Gmail to send. Your login is handled securely and stays active for up to 30 days.';
+          : 'Sign in with Google to send from your own Gmail. The session lasts up to 30 days.';
       }
     }
     if (el.brokerSigninBtn) el.brokerSigninBtn.textContent = active ? 'SWITCH GOOGLE ACCOUNT' : 'SIGN IN WITH GOOGLE';
@@ -801,17 +673,13 @@
     refreshOriginUI();
     refreshDeployBox();
     refreshOAuthClientUI();
-    refreshScriptUI();
     refreshBrokerUI();
-    if (el.connectScriptCode && GM.APPS_SCRIPT_SNIPPET) el.connectScriptCode.textContent = GM.APPS_SCRIPT_SNIPPET;
     updateConnectStatusUI();
   }
 
-  function openSenderModal(tab) {
+  function openSenderModal() {
     el.senderSetupModal.classList.remove('hidden');
     refreshSenderModalUI();
-    const requested = tab || state.connectTab || 'oauth';
-    setTab(state.devMode ? requested : 'oauth');
   }
 
   function closeSenderModal() {
@@ -825,7 +693,6 @@
     el.oauthErrorConsoleLink?.classList.toggle('hidden', options.console === false);
     if (el.oauthErrorRetryBtn) el.oauthErrorRetryBtn.textContent = options.retryLabel || 'RETRY SIGN-IN';
     el.oauthErrorBox?.classList.remove('hidden');
-    setTab('oauth');
     try { el.oauthErrorBox?.scrollIntoView({ block: 'nearest' }); } catch { /* ignore */ }
   }
 
@@ -905,7 +772,7 @@
     }
     return {
       title: `Google sign-in failed${code ? ` (${code})` : ''}`,
-      message: `Google did not return an access token for ${origin}. Check that the origin is listed on the Web application OAuth client, the Client ID is correct, and the OAuth app is published to In production. You can also switch to the Shared Gmail Script tab, which needs no Google Cloud setup.`,
+      message: `Google did not return an access token for ${origin}. Check that the origin is listed on the Web application OAuth client, the Client ID is correct, and the OAuth app is published to In production.`,
     };
   }
 
@@ -974,8 +841,7 @@
   function connectGoogleOAuth() {
     /* Capture what the visitor typed before the modal refresh re-syncs the field */
     const typed = String(el.oauthClientId?.value || '').trim();
-    openSenderModal('oauth');
-    setTab('oauth');
+    openSenderModal();
     const info = originInfo();
 
     if (!info.allowed) {
@@ -1000,7 +866,7 @@
     if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
       showOAuthError(
         'Google Sign-In library did not load',
-        'The Google Identity Services script (accounts.google.com/gsi/client) is still loading or was blocked. Check your internet connection or content blocker, then click Retry sign-in. The Shared Gmail Script tab does not need this library.'
+        'The Google Identity Services script (accounts.google.com/gsi/client) is still loading or was blocked. Check your internet connection or content blocker, then click Retry sign-in.'
       );
       GM.showToast('Google Sign-In library is still loading or blocked.', 'error');
       return;
@@ -1017,7 +883,6 @@
     clearOAuthError();
     state.oauthPending = true;
     pendingStartedAt = Date.now();
-    setTab('oauth');
     setBusyUI();
     updateConnectStatusUI();
 
@@ -1372,61 +1237,8 @@
     };
   }
 
-  /* ---------- Standalone Apps Script Web App: batch ---------- */
-  async function sendBatchViaScript(batch, payload, batchId) {
-    const htmlTemplate = GM.decorateTemplate(payload.htmlTemplate, payload);
-    const subjectTokens = GM.tokens.isSubjectTokensEnabled();
-    /* Each recipient gets client-rendered HTML + subject so every token (not just {{name}}) resolves */
-    const recipients = batch.map((t) => {
-      const ctx = GM.tokens.buildContext(t);
-      return {
-        name: t.name,
-        email: normalizeEmail(t.email),
-        subject: subjectTokens ? GM.tokens.renderSubject(payload.subject, ctx) : payload.subject,
-        html: GM.tokens.render(htmlTemplate, ctx),
-        idempotencyKey: `${batchId}:${normalizeEmail(t.email)}`,
-      };
-    });
-
-    let response;
-    try {
-      response = await fetch(state.autoSenderUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          batchId,
-          subject: payload.subject,
-          htmlTemplate,
-          cc: payload.cc || '',
-          bcc: payload.bcc || '',
-          confidential: payload.confidential || null,
-          recipients,
-        }),
-      });
-    } catch (err) {
-      const error = new Error(err.message || 'Network error while contacting the Gmail script.');
-      error.retryable = true;
-      throw error;
-    }
-
-    let data;
-    try {
-      data = await response.json();
-    } catch {
-      const error = new Error('The standalone script returned an unreadable response. Check that it is deployed with Who has access: Anyone.');
-      error.retryable = response.status >= 500 || response.status === 429;
-      throw error;
-    }
-    if (!data.ok) {
-      const error = new Error(data.error || 'Standalone script send failed.');
-      error.retryable = true;
-      throw error;
-    }
-    return { results: Array.isArray(data.results) ? data.results : [] };
-  }
-
   /* ============================================================
-     COPY HELPERS + SCRIPT CONNECTION TEST
+     COPY HELPER
      ============================================================ */
   async function copyText(text) {
     const value = String(text || '');
@@ -1453,110 +1265,67 @@
     }
   }
 
-  let scriptTestSeq = 0;
-  function setScriptTestResult(kind, message) {
-    if (!el.scriptTestResult) return;
-    el.scriptTestResult.classList.remove('hidden', 'is-ok', 'is-err', 'is-wait');
-    el.scriptTestResult.classList.add(kind === 'ok' ? 'is-ok' : kind === 'err' ? 'is-err' : 'is-wait');
-    el.scriptTestResult.textContent = message;
-  }
-
-  async function testScriptConnection() {
-    const validation = validateScriptUrl(el.autoSenderUrl?.value);
-    if (!validation.ok) {
-      setScriptTestResult('err', validation.message);
-      return;
-    }
-    const seq = ++scriptTestSeq;
-    GM.setButtonLoading(el.testAutoSenderBtn, true, 'TESTING...');
-    setScriptTestResult('wait', 'Contacting the Apps Script Web App...');
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
-    try {
-      const res = await fetch(validation.value, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ ping: true }),
-        signal: controller.signal,
-      });
-      const text = await res.text();
-      if (seq !== scriptTestSeq) return;
-      let data = null;
-      try { data = JSON.parse(text); } catch { /* HTML login page or error page */ }
-      if (data && data.ok === true) {
-        setScriptTestResult('ok', 'Script responded correctly. Click Save and use script sender to start sending.');
-      } else if (data && data.ok === false) {
-        setScriptTestResult('err', `The script responded with an error: ${data.error || 'unknown error'}. Re-copy Code.gs and redeploy.`);
-      } else if (/accounts\.google\.com|sign in|signin/i.test(text.slice(0, 2000))) {
-        setScriptTestResult('err', 'The deployment asked for a Google sign-in. Set Deploy > Web app > Who has access to "Anyone", deploy again and use the new /exec URL.');
-      } else {
-        setScriptTestResult('err', `Unexpected response (HTTP ${res.status}). Check the deployment URL ends in /exec and Who has access is Anyone.`);
-      }
-    } catch (err) {
-      if (seq !== scriptTestSeq) return;
-      setScriptTestResult('err', err && err.name === 'AbortError'
-        ? 'The script took too long to respond (15 seconds). Check your connection and the deployment URL.'
-        : `Could not reach the script: ${err.message || 'network error'}. Check the URL, the access setting and your internet connection.`);
-    } finally {
-      clearTimeout(timer);
-      if (seq === scriptTestSeq) {
-        GM.setButtonLoading(el.testAutoSenderBtn, false);
-      }
-    }
-  }
-
   /* ============================================================
      EVENT WIRING
      ============================================================ */
+  function beginGoogleSignIn(flow) {
+    const browserFlow = flow !== 'broker';
+    if (browserFlow) {
+      /* Show setup errors immediately instead of after the three-screen guide */
+      const typed = String(el.oauthClientId?.value || '').trim();
+      const clientId = typed || effectiveClientId();
+      const ready = originInfo().allowed
+        && validateClientId(clientId).ok
+        && Boolean(window.google && window.google.accounts && window.google.accounts.oauth2);
+      if (!ready) {
+        connectGoogleOAuth();
+        return;
+      }
+    }
+    const action = browserFlow ? connectGoogleOAuth : startBrokerSignIn;
+    if (GM.openSignInGuide) GM.openSignInGuide({ onContinue: action });
+    else action();
+  }
+
   function handleBannerConnect() {
     if (state.oauthPending) {
-      openSenderModal('oauth');
+      openSenderModal();
       return;
     }
     if (oauthIsActive()) {
       if (state.brokerConnected) {
-        startBrokerSignIn();
+        beginGoogleSignIn('broker');
         return;
       }
-      openSenderModal('oauth');
+      openSenderModal();
       return;
     }
     if (state.oauthState === 'expired' && (brokerEnabled() || effectiveClientId())) {
-      if (brokerEnabled()) startBrokerSignIn();
-      else connectGoogleOAuth();
-      return;
-    }
-    if (state.autoSenderUrl) {
-      openSenderModal('script');
-      return;
-    }
-    if (DEPLOY.appsScriptUrl) {
-      openSenderModal('script');
+      beginGoogleSignIn(brokerEnabled() ? 'broker' : 'client');
       return;
     }
     if (brokerEnabled()) {
-      startBrokerSignIn();
+      beginGoogleSignIn('broker');
       return;
     }
     if (effectiveClientId()) {
-      connectGoogleOAuth();
+      beginGoogleSignIn('client');
       return;
     }
-    openSenderModal('oauth');
+    openSenderModal();
     setTimeout(() => el.oauthClientId?.focus(), 60);
   }
 
   function initSender() {
     /* Modal open/close (manual opens start with a clean error area; failure dialogs keep their message) */
-    const openFromButton = (tab) => {
+    const openFromButton = () => {
       if (!state.oauthPending) clearOAuthError();
-      openSenderModal(tab);
+      openSenderModal();
     };
-    el.topbarSenderBtn.addEventListener('click', () => openFromButton(state.oauthState === 'expired' ? 'oauth' : undefined));
-    el.openSenderSetupBtn.addEventListener('click', () => openFromButton(state.oauthState === 'expired' ? 'oauth' : undefined));
+    el.topbarSenderBtn.addEventListener('click', openFromButton);
+    el.openSenderSetupBtn.addEventListener('click', openFromButton);
     el.bannerGuideBtn?.addEventListener('click', () => {
-      openFromButton('oauth');
+      openFromButton();
       if (el.oauthWizard) el.oauthWizard.open = true;
     });
     el.bannerConnectBtn.addEventListener('click', handleBannerConnect);
@@ -1566,30 +1335,15 @@
       if (e.target === el.senderSetupModal) closeSenderModal();
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !state.tutorActive && !el.senderSetupModal.classList.contains('hidden')) {
+      if (e.defaultPrevented) return;
+      const guideOpen = !document.getElementById('signin-guide-modal')?.classList.contains('hidden');
+      if (e.key === 'Escape' && !guideOpen && !state.tutorActive && !el.senderSetupModal.classList.contains('hidden')) {
         closeSenderModal();
       }
     });
 
-    /* Tabs */
-    el.connectTabs.forEach((btn) => {
-      btn.addEventListener('click', () => setTab(btn.dataset.connectTab));
-      btn.addEventListener('keydown', (e) => {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-        /* The shared script tab is hidden in simple mode, so there is nothing to toggle to */
-        if (!state.devMode) return;
-        e.preventDefault();
-        const next = btn.dataset.connectTab === 'oauth' ? 'script' : 'oauth';
-        setTab(next);
-        Array.from(el.connectTabs).find((b) => b.dataset.connectTab === next)?.focus();
-      });
-    });
-    el.connectTabJumpBtns.forEach((btn) => {
-      btn.addEventListener('click', () => setTab(btn.dataset.connectTabJump));
-    });
-
-    /* Option A: Google Sign-In (broker redirect first, then the browser Client ID fallback) */
-    el.brokerSigninBtn?.addEventListener('click', () => { startBrokerSignIn(); });
+    /* Google sign-in through the broker redirect or the browser Client ID fallback */
+    el.brokerSigninBtn?.addEventListener('click', () => { beginGoogleSignIn('broker'); });
     el.brokerCheckBtn?.addEventListener('click', () => { testBrokerHealth(); });
     el.brokerSignoutBtn?.addEventListener('click', async () => {
       if (state.sending) {
@@ -1612,15 +1366,14 @@
       GM.showToast('Signed out of the Google broker session and revoked its access.', 'info');
     });
 
-    el.oauthConnectBtn.addEventListener('click', connectGoogleOAuth);
+    el.oauthConnectBtn.addEventListener('click', () => beginGoogleSignIn('client'));
     el.oauthErrorRetryBtn?.addEventListener('click', () => {
-      if (brokerEnabled()) startBrokerSignIn();
-      else connectGoogleOAuth();
+      beginGoogleSignIn(brokerEnabled() ? 'broker' : 'client');
     });
     el.connectReconnectBtn?.addEventListener('click', () => {
-      if (brokerEnabled()) startBrokerSignIn();
-      else if (effectiveClientId()) connectGoogleOAuth();
-      else openSenderModal('oauth');
+      if (brokerEnabled()) beginGoogleSignIn('broker');
+      else if (effectiveClientId()) beginGoogleSignIn('client');
+      else openSenderModal();
     });
 
     el.oauthClientId?.addEventListener('input', () => {
@@ -1659,44 +1412,6 @@
       GM.showToast(DEPLOY.oauthClientId ? 'Saved Client ID cleared. Using the shared Client ID again.' : 'Saved Client ID cleared.', 'info');
     });
 
-    /* Option B: shared Gmail script */
-    el.saveAutoSenderBtn.addEventListener('click', () => {
-      const validation = validateScriptUrl(el.autoSenderUrl?.value);
-      if (!validation.ok) {
-        setHint(el.autoSenderHint, validation.message, 'err');
-        GM.showToast(validation.message, 'error');
-        el.autoSenderUrl?.focus();
-        return;
-      }
-      if (DEPLOY.allowUserOverride) {
-        if (validation.value === DEPLOY.appsScriptUrl) localStorage.removeItem(K.AUTO_SENDER_URL);
-        else localStorage.setItem(K.AUTO_SENDER_URL, validation.value);
-      }
-      localStorage.removeItem(K.SHARED_SCRIPT_OFF);
-      syncEffectiveSenderState();
-      refreshSenderModalUI();
-      refreshScriptUI();
-      updateSenderStatusUI();
-      closeSenderModal();
-      GM.showToast(
-        state.senderEmail && oauthIsActive()
-          ? 'Script sender saved. It will be used after you disconnect Google Sign-In.'
-          : 'Shared Gmail Script connected. Ready to auto-send.',
-        'success'
-      );
-    });
-
-    el.testAutoSenderBtn?.addEventListener('click', testScriptConnection);
-    el.autoSenderUrl?.addEventListener('input', () => {
-      setHint(el.autoSenderHint, 'Click Test Connection to check this URL before saving.', '');
-      el.scriptTestResult?.classList.add('hidden');
-    });
-
-    el.copyScriptCodeBtn?.addEventListener('click', async () => {
-      const ok = await copyText(GM.APPS_SCRIPT_SNIPPET || '');
-      GM.showToast(ok ? 'Code.gs copied to the clipboard.' : 'Clipboard blocked. Select the code in the snippet below and copy it manually.', ok ? 'success' : 'info');
-    });
-
     el.copyOriginBtn?.addEventListener('click', async () => {
       const info = originInfo();
       if (!info.allowed) {
@@ -1728,8 +1443,6 @@
       state.oauthState = 'disconnected';
       state.oauthTransport = '';
       state.senderEmail = '';
-      if (DEPLOY.allowUserOverride) localStorage.removeItem(K.AUTO_SENDER_URL);
-      if (DEPLOY.appsScriptUrl) localStorage.setItem(K.SHARED_SCRIPT_OFF, '1');
       resetBusyUI();
       clearOAuthError();
       setBrokerTestResult('', '');
@@ -1750,7 +1463,7 @@
         const info = originInfo();
         const details = {
           title: 'Google window closed without finishing',
-          message: `If the Google window showed "Error 400: origin_mismatch", add ${info.origin || 'this origin'} under Authorized JavaScript origins for ${maskClientId(effectiveClientId())}, wait a few minutes and click Retry sign-in. If it showed "Access blocked", add this Gmail as a test user or publish the OAuth app to In production (or use the Shared Gmail Script tab, which needs no Google Cloud setup).`,
+          message: `If the Google window showed "Error 400: origin_mismatch", add ${info.origin || 'this origin'} under Authorized JavaScript origins for ${maskClientId(effectiveClientId())}, wait a few minutes, and click Retry sign-in. If it showed "Access blocked", add this Gmail as a test user or publish the OAuth app to In production.`,
         };
         openSenderModal('oauth');
         showOAuthError(details.title, details.message);
@@ -1798,15 +1511,12 @@
     handleOAuthFailure,
     completeOAuthSignIn,
     validateClientId,
-    validateScriptUrl,
     originInfo,
     effectiveClientId,
-    effectiveScriptUrl,
     syncEffectiveSenderState,
     buildMimeMessage,
     newBatchId,
     sendOneViaOAuth,
-    sendBatchViaScript,
     /* Server-side OAuth broker */
     brokerBase,
     brokerEnabled,

@@ -1081,7 +1081,7 @@
             'text/plain': new Blob([plain], { type: 'text/plain' }),
           }),
         ]);
-        GM.showToast('Copied! Open Gmail Compose and press Ctrl+V.', 'success');
+        GM.showToast('Copied. Open Gmail Compose and press Ctrl+V.', 'success');
       } catch {
         GM.showToast('Clipboard was blocked. Use Export HTML instead.', 'warning');
       }
@@ -1103,7 +1103,7 @@
             if (data.emailBg) applyEmailBackground(data.emailBg);
             pushEditorHistory(true);
             GM.renderPreview();
-            GM.showToast('Draft imported successfully.', 'success');
+            GM.showToast('Draft imported.', 'success');
           } catch {
             GM.showToast('Invalid JSON draft file.', 'error');
           }

@@ -12,7 +12,6 @@
   /* Deployment-level sender configuration (js/deploy-config.js may override these) */
   const rawDeploy = (window.GM_DEPLOY_CONFIG && typeof window.GM_DEPLOY_CONFIG === 'object') ? window.GM_DEPLOY_CONFIG : {};
   const cleanClientId = (value) => String(value || '').trim();
-  const cleanScriptUrl = (value) => String(value || '').trim().replace(/\/+$/, '');
   const cleanBrokerUrl = (value) => {
     const raw = String(value || '').trim();
     if (raw === '/' || raw === 'same-origin' || raw === 'same-origin/') return raw.startsWith('/') ? '/' : 'same-origin';
@@ -21,7 +20,6 @@
   GM.DEPLOY_CONFIG = {
     oauthBrokerUrl: cleanBrokerUrl(rawDeploy.oauthBrokerUrl),
     oauthClientId: cleanClientId(rawDeploy.oauthClientId),
-    appsScriptUrl: cleanScriptUrl(rawDeploy.appsScriptUrl),
     allowUserOverride: rawDeploy.allowUserOverride !== false,
     label: String(rawDeploy.label || 'G-Mailman Shared Sender').trim() || 'G-Mailman Shared Sender',
   };
@@ -44,8 +42,6 @@
   GM.STORAGE_KEYS = {
     DB: 'gmailman_db_v1',
     OAUTH_CLIENT_ID: 'gmailman_oauth_client_id_v1',
-    AUTO_SENDER_URL: 'gmailman_auto_sender_url_v1',
-    SHARED_SCRIPT_OFF: 'gmailman_shared_script_off_v1',
     SIGNATURE: 'gmailman_signature_v1',
     SCHEDULED: 'gmailman_scheduled_v1',
     CUSTOM_TEMPLATES: 'gmailman_custom_templates_v1',

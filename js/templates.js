@@ -90,7 +90,7 @@
 
     blank: {
       label: 'Blank / Custom Message',
-      desc: 'Start fresh with a clean card and {{name}} greeting',
+      desc: 'Start fresh with a neutral card and {{name}} greeting',
       subject: 'A quick update for you',
       html: shell(
         `<h1 style="margin:0 0 14px 0; font-size:25px; line-height:1.25; font-weight:800; color:#171717;">Hello, {{name}}!</h1>` +
@@ -238,7 +238,7 @@
         `<div style="margin:0; padding:20px 10px; background-color:#ffffff; font-family:${SANS}; color:#171717;">` +
           `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px; margin:0 auto; background-color:#f6f6f7; border:1px solid #e5e5e5; border-radius:16px; border-collapse:separate;">` +
             `<tr><td style="padding:0;"><img src="${A.bannerWide}" alt="Hero banner" width="600" style="width:100%; max-width:598px; border-radius:15px 15px 0 0; display:block;"${ONERR}></td></tr>` +
-            `<tr><td align="center" style="padding:28px 28px 8px 28px;"><h1 style="margin:0 0 12px 0; font-size:29px; line-height:1.2; font-weight:800; color:#171717;">Hello, {{name}}!</h1><p style="margin:0; font-size:15px; line-height:1.7; color:#525252; max-width:470px;">Add your main message here. The hero layout puts the banner and headline first. It is ideal for invitations and big announcements.</p></td></tr>` +
+            `<tr><td align="center" style="padding:28px 28px 8px 28px;"><h1 style="margin:0 0 12px 0; font-size:29px; line-height:1.2; font-weight:800; color:#171717;">Hello, {{name}}!</h1><p style="margin:0; font-size:15px; line-height:1.7; color:#525252; max-width:470px;">Add your main message here. The hero layout puts the banner and headline first. Use it for invitations and announcements.</p></td></tr>` +
             `<tr><td align="center" style="padding:18px 28px 32px 28px;"><a href="https://example.com" target="_blank" style="display:inline-block; background-color:#CA3535; color:#ffffff; font-size:14px; font-weight:700; text-decoration:none; padding:12px 28px; border-radius:8px;">Learn More →</a></td></tr>` +
           `</table>` +
         `</div>`,
@@ -280,7 +280,7 @@
           `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:580px; margin:0 auto; border-collapse:separate;">` +
             `<tr><td style="padding:22px 16px;">` +
               `<p style="margin:0 0 16px 0; font-size:16px; color:#171717;">Hi {{name}},</p>` +
-              `<p style="margin:0 0 14px 0; font-size:15px; line-height:1.75; color:#404040;">Write your personal note here. The minimal layout is ideal for thank-you messages, quick reminders, and one-on-one follow-ups.</p>` +
+              `<p style="margin:0 0 14px 0; font-size:15px; line-height:1.75; color:#404040;">Write your personal note here. Use the minimal layout for thank-you messages, quick reminders, and one-on-one follow-ups.</p>` +
               `<p style="margin:0 0 14px 0; font-size:15px; line-height:1.75; color:#404040;">You can still add links, images, and buttons using the toolbar above.</p>` +
               `<p style="margin:0; font-size:15px; line-height:1.75; color:#404040;">Best regards,<br /><strong style="color:#171717;">Your Name</strong></p>` +
             `</td></tr>` +

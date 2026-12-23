@@ -1,0 +1,152 @@
+/* ============================================================
+   G-MAILMAN - GOOGLE SIGN-IN GUIDE MODAL
+   Shows the three Google screens before OAuth starts.
+   ============================================================ */
+.signin-guide-backdrop {
+  z-index: 80;
+  padding: 20px;
+}
+
+.signin-guide-card {
+  max-width: 920px;
+}
+
+.signin-guide-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 22px 12px;
+}
+
+.signin-guide-head h3 {
+  margin: 4px 0 6px;
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+
+.signin-guide-head p {
+  max-width: 680px;
+  margin: 0;
+  line-height: 1.55;
+}
+
+.signin-guide-progress {
+  display: flex;
+  gap: 6px;
+  padding: 0 22px 12px;
+}
+
+.signin-guide-dot {
+  flex: 1 1 0;
+  height: 3px;
+  background: var(--line-2);
+}
+
+.signin-guide-dot.active { background: var(--red-500); }
+
+.signin-guide-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+  gap: 18px;
+  align-items: start;
+  padding: 0 22px 16px;
+}
+
+.signin-guide-visual {
+  min-width: 0;
+  padding: 8px;
+  background: var(--bg-deep);
+  border: 1px solid var(--line-1);
+  clip-path: var(--shape-md);
+}
+
+.signin-guide-visual img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.signin-guide-copy {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.signin-guide-step {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--red-300);
+}
+
+.signin-guide-copy h4 {
+  margin: 0 0 8px;
+  font-size: 1.08rem;
+  line-height: 1.3;
+  color: var(--ink-1);
+}
+
+.signin-guide-text,
+.signin-guide-action,
+.signin-guide-note {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.signin-guide-text { color: var(--ink-2); }
+
+.signin-guide-action {
+  padding: 9px 10px;
+  font-weight: 600;
+  color: var(--ink-1);
+  background: var(--surface-2);
+  border-left: 3px solid var(--red-500);
+}
+
+.signin-guide-note {
+  margin-bottom: 0;
+  color: var(--ink-3);
+}
+
+.signin-guide-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--line-1);
+}
+
+.signin-guide-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 760px) {
+  .signin-guide-backdrop { padding: 12px; }
+
+  .signin-guide-head { padding: 16px 16px 10px; }
+
+  .signin-guide-head h3 { font-size: 1.2rem; }
+
+  .signin-guide-progress { padding: 0 16px 10px; }
+
+  .signin-guide-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0 16px 14px;
+  }
+
+  .signin-guide-footer { padding: 12px 16px 16px; }
+
+  .signin-guide-nav { margin-left: 0; flex: 1 1 100%; }
+
+  .signin-guide-nav .btn { flex: 1 1 0; }
+}

@@ -67,7 +67,7 @@
       subject: 'Be Our Valentine: A Special Evening for You',
       eyebrow: "VALENTINE'S DAY", headline: 'Be our Valentine, {{name}}?',
       p1: "Love is in the air! We've planned a lovely evening of sweet treats, soft music, and thoughtful little surprises.",
-      p2: "Whether you come with a friend or someone special, we'd adore having you with us.",
+      p2: "Bring a friend or someone special. We would love to see you there.",
       details: [['Date', 'Sunday, February 14'], ['Time', '6:30 PM onwards'], ['Venue', 'The Garden Room']],
       cta: 'RSVP with Love', closing: 'With love and appreciation.',
     },

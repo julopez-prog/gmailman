@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+  <title id="title">Google account confirmation screen</title>
+  <desc id="desc">Google sign-in screen for g-mail-man.pages.dev with a red outline around the Continue button.</desc>
+  <rect width="960" height="520" rx="18" fill="#202124"/>
+  <rect x="44" y="42" width="872" height="396" rx="28" fill="#1b1b1b" stroke="#303134" stroke-width="2"/>
+
+  <circle cx="94" cy="88" r="15" fill="#4285f4"/>
+  <path d="M84 88 H104 M94 78 V98" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <text x="120" y="94" fill="#e8eaed" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600">Sign in with Google</text>
+  <line x1="44" y1="122" x2="916" y2="122" stroke="#303134" stroke-width="2"/>
+
+  <text x="96" y="204" fill="#f1f3f4" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="600">Sign in to g-mail-</text>
+  <text x="96" y="250" fill="#f1f3f4" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="600">man.pages.dev</text>
+
+  <circle cx="112" cy="302" r="16" fill="#e37400"/>
+  <text x="112" y="308" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700">A</text>
+  <text x="138" y="308" fill="#e8eaed" font-family="Arial, Helvetica, sans-serif" font-size="16">Your Google Account</text>
+  <line x1="96" y1="326" x2="320" y2="326" stroke="#ff3b30" stroke-width="0"/>
+
+  <text x="466" y="178" fill="#f1f3f4" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="600">Google will allow g-mail-man.pages.dev</text>
+  <text x="466" y="204" fill="#f1f3f4" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="600">to access this info about you</text>
+
+  <rect x="464" y="240" width="28" height="20" rx="3" fill="none" stroke="#e8eaed" stroke-width="2"/>
+  <path d="M469 250 L477 258 L489 242" fill="none" stroke="#e8eaed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="512" y="256" fill="#e8eaed" font-family="Arial, Helvetica, sans-serif" font-size="17">Email address</text>
+
+  <text x="466" y="318" fill="#bdc1c6" font-family="Arial, Helvetica, sans-serif" font-size="13">Review g-mail-man.pages.dev's Privacy Policy and</text>
+  <text x="466" y="340" fill="#bdc1c6" font-family="Arial, Helvetica, sans-serif" font-size="13">Terms of Service to understand how your data is handled.</text>
+
+  <rect x="360" y="372" width="190" height="48" rx="24" fill="none" stroke="#5f6368" stroke-width="2"/>
+  <text x="455" y="402" text-anchor="middle" fill="#e8eaed" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="600">Cancel</text>
+
+  <rect x="566" y="372" width="190" height="48" rx="24" fill="none" stroke="#5f6368" stroke-width="2"/>
+  <text x="661" y="402" text-anchor="middle" fill="#e8eaed" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="600">Continue</text>
+
+  <ellipse cx="661" cy="396" rx="116" ry="40" fill="none" stroke="#ff3b30" stroke-width="5"/>
+  <text x="692" y="454" fill="#ff6b61" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700">CLICK CONTINUE</text>
+
+  <text x="54" y="482" fill="#bdc1c6" font-family="Arial, Helvetica, sans-serif" font-size="13">English (United States)</text>
+  <text x="780" y="482" fill="#bdc1c6" font-family="Arial, Helvetica, sans-serif" font-size="13">Help</text>
+  <text x="836" y="482" fill="#bdc1c6" font-family="Arial, Helvetica, sans-serif" font-size="13">Privacy</text>
+  <text x="896" y="482" fill="#bdc1c6" font-family="Arial, Helvetica, sans-serif" font-size="13">Terms</text>
+</svg>

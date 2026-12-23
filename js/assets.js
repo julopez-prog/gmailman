@@ -137,7 +137,7 @@
 
     ctx.fillStyle = '#b9b9c2';
     ctx.font = `500 18px ${FONT_SANS}`;
-    ctx.fillText('Everything you need to know, in one clean email.', 72, 242);
+    ctx.fillText('Announcements, dates, and reminders in one email.', 72, 242);
 
     ctx.fillStyle = '#73737d';
     ctx.font = `600 12px ${FONT_SANS}`;

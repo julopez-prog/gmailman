@@ -14,7 +14,7 @@
   const COMPOSE_VIEWS = ['compose', 'layout', 'templates', 'signatures', 'blocks', 'brand', 'tokens'];
   const WORKSPACE_VIEWS = ['compose', 'layout', 'templates', 'signatures', 'blocks', 'brand', 'tokens', 'preflight', 'recipient', 'scheduled', 'progress'];
   const SIMPLE_DELIVERY_VIEW = 'progress';
-  const SIMPLE_COMPOSE_VIEW = 'compose';
+  const SIMPLE_COMPOSE_VIEWS = ['compose', 'layout', 'templates', 'tokens'];
   const SECTION_TO_VIEW = {
     '#composer-card': 'compose',
     '#preview-card': 'compose',
@@ -64,10 +64,11 @@
   /* Gmail-style "To" summary based on the selected send audience */
   function updateRecipientToLabel() {
     if (!el.recipientToLabel) return;
-    const mode = state.devMode && el.sendTargetMode ? el.sendTargetMode.value : 'valid';
+    const mode = GM.getActiveTargetMode ? GM.getActiveTargetMode() : (el.sendTargetMode ? el.sendTargetMode.value : 'valid');
     const targets = GM.getTargetRecipientsByMode(mode);
     if (!state.devMode) {
-      el.recipientToLabel.textContent = `Recipients (${targets.length})`;
+      const simpleLabels = { valid: 'Recipients', pending: 'Pending recipients', selected: 'Selected recipients' };
+      el.recipientToLabel.textContent = `${simpleLabels[mode] || 'Recipients'} (${targets.length})`;
     } else {
       const labels = {
         valid: 'Valid emails',
@@ -122,8 +123,9 @@
     } else if (tabName === 'compose') {
       movePreviewTo('compose');
       if (!state.devMode) {
-        if (state.workspaceView !== SIMPLE_COMPOSE_VIEW) {
-          showWorkspaceView(SIMPLE_COMPOSE_VIEW, { ensureTab: false, scroll: false });
+        if (!SIMPLE_COMPOSE_VIEWS.includes(state.workspaceView)) {
+          const target = SIMPLE_COMPOSE_VIEWS.includes(state.lastComposeView) ? state.lastComposeView : 'compose';
+          showWorkspaceView(target, { ensureTab: false, scroll: false });
         }
       } else if (DELIVERY_VIEWS.includes(state.workspaceView)) {
         const target = COMPOSE_VIEWS.includes(state.lastComposeView) ? state.lastComposeView : 'compose';
@@ -142,7 +144,10 @@
   function showWorkspaceView(view, options = {}) {
     let key = WORKSPACE_VIEWS.includes(view) ? view : 'compose';
     const deliveryRequest = DELIVERY_VIEWS.includes(key);
-    if (!state.devMode) key = deliveryRequest ? SIMPLE_DELIVERY_VIEW : SIMPLE_COMPOSE_VIEW;
+    if (!state.devMode) {
+      if (deliveryRequest) key = SIMPLE_DELIVERY_VIEW;
+      else if (!SIMPLE_COMPOSE_VIEWS.includes(key)) key = 'compose';
+    }
     const isDelivery = DELIVERY_VIEWS.includes(key);
     state.workspaceView = key;
     if (isDelivery) state.lastDeliveryView = key;
@@ -269,7 +274,7 @@
 
     if (activeTab === 'manual') {
       switchTab('compose');
-      showWorkspaceView(SIMPLE_COMPOSE_VIEW, { ensureTab: false, scroll: false });
+      showWorkspaceView('compose', { ensureTab: false, scroll: false });
       return;
     }
     if (inDelivery) {
@@ -278,8 +283,8 @@
       }
       return;
     }
-    if (view !== SIMPLE_COMPOSE_VIEW) {
-      showWorkspaceView(SIMPLE_COMPOSE_VIEW, { ensureTab: false, scroll: false });
+    if (!SIMPLE_COMPOSE_VIEWS.includes(view)) {
+      showWorkspaceView('compose', { ensureTab: false, scroll: false });
     }
   }
 
@@ -302,6 +307,7 @@
         el.filterPills.forEach((pill) => pill.classList.toggle('active', pill.dataset.filter === 'all'));
       }
       if (el.sendTargetMode) el.sendTargetMode.value = 'valid';
+      if (el.simpleTargetMode) el.simpleTargetMode.value = 'valid';
       if (el.ccInput) el.ccInput.value = '';
       if (el.bccInput) el.bccInput.value = '';
       state.cc = '';
@@ -314,6 +320,9 @@
       if (el.ccBccFields) el.ccBccFields.classList.add('hidden');
       if (el.ccBccToggle) el.ccBccToggle.setAttribute('aria-expanded', 'false');
       if (GM.hideSmartHint) GM.hideSmartHint();
+      if (state.templateFilter === 'saved') state.templateFilter = 'all';
+      state.templateThemeMode = 'full';
+      if (GM.renderTemplateChoices) GM.renderTemplateChoices();
       if (GM.savePrefs) GM.savePrefs();
       leaveDevOnlyView();
     }
@@ -343,6 +352,10 @@
     document.documentElement.classList.toggle('dev-mode', state.devMode);
     if (document.body) document.body.classList.toggle('dev-mode', state.devMode);
     syncDevModeButton();
+    if (!state.devMode) {
+      state.templateThemeMode = 'full';
+      state.templateFilter = 'all';
+    }
     GM.loadDatabase();
     initializeDesignStudio();
     const restoredDraft = GM.restoreSessionDraft ? GM.restoreSessionDraft() : false;

@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="css/tutorial.css" />
   <link rel="stylesheet" href="css/responsive.css" />
   <link rel="stylesheet" href="css/simple-mode.css" />
+  <link rel="stylesheet" href="css/signin-guide.css" />
 
   <!-- Google Identity Services (current-user Gmail OAuth sending) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -69,7 +70,7 @@
             <span class="dot"></span>
             <span id="topbar-sender-text">Sender: Not Connected</span>
           </button>
-          <button type="button" id="replay-tutorial-btn" class="btn btn-ghost btn-sm dev-only">TUTORIAL</button>
+          <button type="button" id="replay-tutorial-btn" class="btn btn-ghost btn-sm">TUTORIAL</button>
           <button type="button" id="dev-mode-btn" class="dev-mode-btn" aria-pressed="false" title="Show every advanced feature">
             <span class="dev-mode-dot" aria-hidden="true"></span>
             <span>DEV MODE</span>
@@ -97,10 +98,10 @@
       <section id="tab-checker" class="tab-panel active" role="tabpanel">
         <div class="page-header">
           <div class="page-title">
-            <span class="eyebrow mono dev-only">MODULE 01 // CHECKER</span>
+            <span class="eyebrow mono dev-only">RECIPIENT CHECKER</span>
             <h2><span class="simple-only">Recipients</span><span class="dev-only">Gmail &amp; Email Checker</span></h2>
             <p class="muted simple-only">Add people or import a list, then write one email for everyone.</p>
-            <p class="muted dev-only">Validate <code>@gmail.com</code> and other valid domains stored in <code>localStorage</code> &amp; <code>.txt</code>. Typos are flagged automatically with a one-click fix.</p>
+            <p class="muted dev-only">Add Gmail and other valid addresses stored in localStorage or imported from .txt and .csv files. Likely typos get a Fix Typo button.</p>
           </div>
           <div class="header-actions">
             <button type="button" id="open-import-modal-btn" class="btn btn-primary"><span class="simple-only">IMPORT LIST</span><span class="dev-only">+ IMPORT .TXT</span></button>
@@ -176,12 +177,12 @@
                 <button type="button" class="filter-pill" data-filter="sent">SENT</button>
               </div>
             </div>
-            <div class="toolbar-actions dev-only">
-              <span id="selection-summary" class="selection-summary mono">0 SELECTED</span>
-              <button type="button" id="send-selected-btn" class="btn btn-primary btn-sm" disabled>SEND TO SELECTED →</button>
-              <button type="button" id="remove-selected-btn" class="btn btn-danger-ghost btn-sm" disabled>REMOVE SELECTED</button>
-              <button type="button" id="reset-status-btn" class="btn btn-ghost btn-sm">RESET SENT STATUS</button>
-              <button type="button" id="clear-all-btn" class="btn btn-ghost btn-sm">CLEAR LIST</button>
+            <div class="toolbar-actions">
+              <span id="selection-summary" class="selection-summary mono" title="Tick recipients to use Selected recipients only in Delivery.">0 SELECTED</span>
+              <button type="button" id="send-selected-btn" class="btn btn-primary btn-sm dev-only" disabled>SEND TO SELECTED →</button>
+              <button type="button" id="remove-selected-btn" class="btn btn-danger-ghost btn-sm dev-only" disabled>REMOVE SELECTED</button>
+              <button type="button" id="reset-status-btn" class="btn btn-ghost btn-sm dev-only">RESET SENT STATUS</button>
+              <button type="button" id="clear-all-btn" class="btn btn-ghost btn-sm dev-only">CLEAR LIST</button>
             </div>
           </div>
 
@@ -208,26 +209,27 @@
         </div>
       </section>
 
-      <!-- ===================== TAB 2: COMPOSE & AUTO-SEND ===================== -->
+      <!-- ===================== TAB 2: COMPOSE & SEND ===================== -->
       <section id="tab-compose" class="tab-panel" role="tabpanel">
-        <!-- Compact compose command bar: sender status + audience + connect + send -->
+        <!-- Compose command bar: sender status, connect and send entry -->
         <div id="sender-banner" class="sender-banner">
           <div class="sender-banner-row">
             <div class="sender-banner-copy">
               <span class="card-kicker mono">SENDER STATUS</span>
-              <strong id="sender-banner-title">Connect Your Gmail to Auto-Send</strong>
-              <p id="sender-banner-desc" class="muted text-sm">Sign in with Google or use a shared Gmail script. Open the setup guide for the exact steps.</p>
+              <strong id="sender-banner-title">Connect your Gmail to send</strong>
+              <p id="sender-banner-desc" class="muted text-sm">Sign in with Google to send from your own Gmail account.</p>
             </div>
             <div class="sender-banner-actions">
               <div id="compose-header-actions" class="header-actions compose-actions">
-                <select id="send-target-mode" class="select-input select-auto" aria-label="Send target">
-                  <option value="valid">Send to Valid (@gmail &amp; other domains)</option>
-                  <option value="all">Send to All Emails</option>
-                  <option value="selected">Send to Selected Only</option>
-                  <option value="pending">Send to Pending Only</option>
+                <select id="send-target-mode" class="select-input select-auto dev-only" aria-label="Send target">
+                  <option value="valid">Valid emails (@gmail.com and other domains)</option>
+                  <option value="all">All rows (includes flagged emails)</option>
+                  <option value="selected">Selected recipients only</option>
+                  <option value="pending">Pending recipients only</option>
                 </select>
                 <button type="button" id="open-sender-setup-btn" class="btn btn-outline">CONNECT / SWITCH GMAIL</button>
-                <button type="button" id="send-bulk-gmail-btn" class="btn btn-primary"><span class="simple-only">SEND NOW</span><span class="dev-only">SEND ALL NOW →</span></button>
+                <button type="button" id="send-bulk-gmail-btn" class="btn btn-primary dev-only">SEND ALL NOW →</button>
+                <button type="button" id="simple-review-send-btn" class="btn btn-primary simple-only">REVIEW &amp; SEND →</button>
               </div>
               <button type="button" id="banner-guide-btn" class="btn btn-ghost btn-sm">SETUP GUIDE</button>
               <button type="button" id="banner-connect-btn" class="btn btn-outline btn-sm">CONNECT MY GMAIL</button>
@@ -237,7 +239,7 @@
 
         <!-- ===================== WORD-STYLE RIBBON WORKSPACE ===================== -->
         <div class="compose-workspace">
-          <div class="pagination-frame dev-only" aria-label="Word-style pagination">
+          <div class="pagination-frame" aria-label="Message editor tools">
             <nav class="workspace-nav" aria-label="Compose workspace">
               <div class="ws-group">
                 <button type="button" class="ws-item active" data-view="compose" aria-current="page">
@@ -251,13 +253,13 @@
                 <button type="button" class="ws-item" data-view="templates">
                   <span class="ws-copy"><span class="ws-label">Templates</span><span id="ws-sub-studio" class="ws-sub">Launch Invitation</span></span>
                 </button>
-                <button type="button" class="ws-item" data-view="signatures">
+                <button type="button" class="ws-item dev-only" data-view="signatures">
                   <span class="ws-copy"><span class="ws-label">Signature</span><span id="ws-meta-signatures" class="ws-meta mono is-ok">ENABLED</span></span>
                 </button>
-                <button type="button" class="ws-item" data-view="blocks">
+                <button type="button" class="ws-item dev-only" data-view="blocks">
                   <span class="ws-copy"><span class="ws-label">Blocks</span></span>
                 </button>
-                <button type="button" class="ws-item" data-view="brand">
+                <button type="button" class="ws-item dev-only" data-view="brand">
                   <span class="ws-copy"><span class="ws-label">Brand</span></span>
                 </button>
                 <button type="button" class="ws-item" data-view="tokens">
@@ -265,7 +267,7 @@
                 </button>
               </div>
             </nav>
-            <div id="ribbon-home" class="ribbon-home" role="region" aria-label="Compose ribbon quick actions">
+            <div id="ribbon-home" class="ribbon-home dev-only" role="region" aria-label="Editor ribbon actions">
                             <div class="composer-header-tools">
                               <button type="button" id="undo-btn" class="tb-btn" title="Undo (Ctrl+Z)">↶ UNDO</button>
                               <button type="button" id="redo-btn" class="tb-btn" title="Redo (Ctrl+Y)">↷ REDO</button>
@@ -327,21 +329,21 @@
                                           <button type="button" class="template-filter" data-filter="holidays" aria-pressed="false">HOLIDAYS <span class="tf-count">0</span></button>
                                           <button type="button" class="template-filter" data-filter="seasons" aria-pressed="false">SEASONS <span class="tf-count">0</span></button>
                                           <button type="button" class="template-filter" data-filter="business" aria-pressed="false">BUSINESS <span class="tf-count">0</span></button>
-                                          <button type="button" class="template-filter" data-filter="saved" aria-pressed="false">SAVED <span class="tf-count">0</span></button>
+                                          <button type="button" class="template-filter dev-only" data-filter="saved" aria-pressed="false">SAVED <span class="tf-count">0</span></button>
                                         </div>
-                    <div class="theme-mode" role="group" aria-label="Template style mode">
+                    <div class="theme-mode dev-only" role="group" aria-label="Template style mode">
                                           <span class="theme-mode-label mono">ON CLICK</span>
                                           <button type="button" class="theme-mode-btn active" data-theme-mode="full" aria-pressed="true" title="Load the full themed email HTML, palette and subject">FULL HOLIDAY EMAIL</button>
                                           <button type="button" class="theme-mode-btn" data-theme-mode="card" aria-pressed="false" title="Keep the themed card visual only and load a neutral email palette">CARD THEME ONLY</button>
                                         </div>
-                    <div class="studio-head-actions">
+                    <div class="studio-head-actions dev-only">
                                           <button type="button" id="save-template-btn" class="btn btn-outline btn-sm">SAVE CURRENT AS TEMPLATE</button>
                                           <button type="button" id="reset-sample-btn" class="btn btn-ghost btn-sm">RESET SAMPLE</button>
                                         </div>
                   </div>
                   <div id="template-cards" class="template-cards" role="radiogroup" aria-label="Themed templates"></div>
                   <p id="template-empty" class="muted text-xs template-empty hidden"></p>
-                  <div id="custom-template-block" class="custom-template-block">
+                  <div id="custom-template-block" class="custom-template-block dev-only">
                                       <div class="sub-head sub-head--violet">
                                         <h4>My Saved Templates</h4>
                                         <span class="muted text-xs">Stored in this browser with their theme metadata</span>
@@ -548,26 +550,26 @@
                                 <div>
                                   <div class="sub-head sub-head--violet">
                                     <h4>Built-in Tokens</h4>
-                                    <span class="muted text-xs">Click a chip to insert it, hover for details</span>
+                                    <span class="muted text-xs">Click a chip to insert it at the cursor. Hover for details.</span>
                                   </div>
                                   <div id="tokens-builtin" class="tokens-builtin"></div>
-                                  <div class="subject-toggle-row">
+                                  <div class="subject-toggle-row dev-only">
                                     <label class="toggle-inline">
                                       <input type="checkbox" id="subject-tokens-toggle" class="toggle" />
                                       <span>Allow tokens in the <strong>Subject line</strong> <span class="muted text-xs">(off by default, subjects are sent exactly as typed)</span></span>
                                     </label>
                                   </div>
                                 </div>
-                                <div>
+                                <div class="tokens-custom-col dev-only">
                                   <div class="sub-head sub-head--violet">
                                     <h4>Custom Tokens</h4>
                                     <button type="button" id="add-token-btn" class="btn btn-outline btn-sm">+ ADD TOKEN</button>
                                   </div>
                                   <div id="token-rows" class="token-rows"></div>
-                                  <p class="muted text-xs token-syntax-hint">Fallback syntax: <code>{{company | default:"your team"}}</code>. Unknown or malformed tokens are flagged by the linter and can be replaced with fallbacks in one click.</p>
+                                  <p class="muted text-xs token-syntax-hint">Fallback syntax: <code>{{company | default:"your team"}}</code>. The linter flags unknown or malformed tokens. <strong>Replace Missing with Fallback</strong> fixes them.</p>
                                 </div>
                               </div>
-                              <div class="tokens-footer">
+                              <div class="tokens-footer dev-only">
                                 <span id="tokens-lint" class="tokens-lint mono">LINTER: No personalization tokens used yet</span>
                                 <button type="button" id="fix-tokens-btn" class="btn btn-outline btn-sm" disabled>REPLACE MISSING WITH FALLBACK</button>
                               </div>
@@ -953,9 +955,9 @@
                                 <div id="preview-card" class="card preview-card" data-device="desktop">
                                   <div class="panel-head panel-head--emerald">
                                     <div class="panel-head-copy">
-                                      <span class="panel-head-kicker mono">LIVE RENDER: CLIENT SIMULATION</span>
+                                      <span class="panel-head-kicker mono">EMAIL HTML PREVIEW</span>
                                       <h3>Live Email Preview</h3>
-                                      <p class="muted text-xs">Previewing for: <strong id="preview-recipient-label">Friend</strong></p>
+                                      <p class="muted text-xs">Preview recipient: <strong id="preview-recipient-label">Friend</strong></p>
                                     </div>
                                     <div class="panel-head-aside">
                                       <button type="button" id="preview-expand-btn" class="btn btn-outline btn-sm" title="Open a large desktop reading pane">EXPAND</button>
@@ -1012,7 +1014,7 @@
 
                                   <!-- Quick actions: simple mode keeps Edit + Test; advanced shortcuts live in Dev Mode -->
                                   <div class="preview-quick">
-                                    <span class="pv-label mono"><span class="simple-only">ACTIONS</span><span class="dev-only">QUICK ACTIONS AND LINKS</span></span>
+                                    <span class="pv-label mono">ACTIONS</span>
                                     <div class="quick-links">
                                       <button type="button" id="preview-edit-btn" class="quick-link">EDIT MESSAGE ↑</button>
                                       <button type="button" id="preview-test-btn" class="quick-link">TEST SEND TO SELF</button>
@@ -1037,14 +1039,31 @@
           <div class="page-title">
             <span class="eyebrow mono dev-only">DELIVERY WORKSPACE</span>
             <h2><span class="simple-only">Delivery</span><span class="dev-only">Pre-Send Check &amp; Delivery</span></h2>
-            <p class="muted simple-only">See what was sent, spot failures, and retry only the emails that did not go through.</p>
-            <p class="muted dev-only">Review the audience, pick a recipient, manage scheduled sends and watch delivery progress while keeping the live email preview visible.</p>
+            <p class="muted simple-only">Choose who receives the email, send it, and check the delivery log.</p>
+            <p class="muted dev-only">Review the audience, send to one recipient, schedule a send, and track each delivery.</p>
           </div>
           <div class="header-actions">
             <button type="button" id="delivery-connect-btn" class="btn btn-outline dev-only">CONNECT / SWITCH GMAIL</button>
             <button type="button" id="delivery-back-compose-btn" class="btn btn-ghost">BACK TO COMPOSE</button>
           </div>
         </div>
+        <section id="simple-send-card" class="card simple-send-card simple-only" aria-labelledby="simple-send-title">
+          <div class="simple-send-copy">
+            <h3 id="simple-send-title">Send this email</h3>
+            <p id="simple-send-summary" class="muted text-xs" aria-live="polite">Choose who receives this email.</p>
+          </div>
+          <div class="simple-send-controls">
+            <div class="field">
+              <label for="simple-target-mode">Send to</label>
+              <select id="simple-target-mode" class="select-input">
+                <option value="valid">All valid recipients</option>
+                <option value="pending">Pending recipients only</option>
+                <option value="selected">Selected recipients only</option>
+              </select>
+            </div>
+            <button type="button" id="simple-send-now-btn" class="btn btn-primary" disabled>SEND NOW →</button>
+          </div>
+        </section>
         <div class="delivery-workspace">
           <div class="delivery-left pagination-frame">
             <nav class="workspace-nav delivery-nav dev-only" aria-label="Delivery workspace">
@@ -1157,7 +1176,7 @@
                     <div id="suppression-list" class="supp-list"></div>
                   </details>
 
-                  <p class="pf-note muted text-xs">Bulk sends run sequentially with per-domain throttling, retry with backoff and a unique batch ID for idempotent Apps Script retries. Test sends never include Cc or Bcc and never mark recipients as Sent.</p>
+                  <p class="pf-note muted text-xs">Bulk sends run one at a time with per-domain throttling and retry backoff. Each batch gets an ID for reports and retries. Test sends omit Cc and Bcc and do not mark recipients as Sent.</p>
                 </div>
               </div>
             </section>
@@ -1214,16 +1233,16 @@
               <div id="progress-empty" class="card progress-empty">
                 <div class="panel-head panel-head--blue">
                   <div class="panel-head-copy">
-                    <span class="panel-head-kicker mono">DISPATCH LOG, RETRIES AND REPORTS</span>
+                    <span class="panel-head-kicker mono">DELIVERY LOG AND REPORTS</span>
                     <h3>Delivery Progress</h3>
-                    <p class="muted text-xs"><span class="simple-only">Sent emails, errors, and downloadable reports appear here after you send.</span><span class="dev-only">Live send progress, per-recipient results, failed-only retry and downloadable reports appear here.</span></p>
+                    <p class="muted text-xs"><span class="simple-only">Sent emails, errors, and downloadable reports appear here after you send.</span><span class="dev-only">Live send progress, per-recipient results, Retry Failed Only, and CSV or JSON reports appear here after a send starts.</span></p>
                   </div>
                   <div class="panel-head-aside">
                     <button type="button" id="progress-test-btn" class="btn btn-outline btn-sm">TEST SEND TO SELF</button>
                   </div>
                 </div>
                 <div class="view-body">
-                  <p class="muted text-sm"><span class="simple-only">Nothing has been sent yet. Write your email in Compose and press Send Now. You can also send a test to yourself first.</span><span class="dev-only">Nothing has been sent in this tab yet. Run a test send, send to one recipient, or use Send All Now at the top of this page.</span></p>
+                  <p class="muted text-sm"><span class="simple-only">Nothing has been sent yet. Write your email in Compose, choose an audience above, and press Send Now. You can also send a test to yourself first.</span><span class="dev-only">No sends in this tab yet. Run a test send, send to one recipient, or use Send All Now on Compose.</span></p>
                 </div>
               </div>
 
@@ -1260,9 +1279,9 @@
       <section id="tab-manual" class="tab-panel dev-only" role="tabpanel">
         <div class="page-header">
           <div class="page-title">
-            <span class="eyebrow mono">MODULE 04 // REFERENCE</span>
-            <h2>Step-by-Step User Manual</h2>
-            <p class="muted">Follow the 14-step workflow, plus reference cards for themes, tokens, blocks, delivery and constraints.</p>
+            <span class="eyebrow mono">REFERENCE</span>
+            <h2>User Manual</h2>
+            <p class="muted">14 steps for the full Dev Mode workflow, plus reference cards for OAuth, templates, tokens, blocks, brand tools, and delivery limits.</p>
           </div>
           <div class="header-actions">
             <button type="button" id="manual-start-tour-btn" class="btn btn-primary">LAUNCH INTERACTIVE TUTORIAL →</button>
@@ -1289,7 +1308,7 @@
     <div id="tutor-spotlight" class="tutor-spotlight" aria-hidden="true"></div>
     <aside id="tutor-card" class="tutor-card">
       <div class="tutor-card-top">
-        <span id="tutor-step-pill" class="tutor-step-pill mono">STEP 1 OF 14</span>
+        <span id="tutor-step-pill" class="tutor-step-pill mono">STEP 1</span>
         <button type="button" id="tutor-skip-btn" class="tutor-skip-btn">Skip Tour</button>
       </div>
       <h3 id="tutor-step-title" class="tutor-card-title">Step Title</h3>
@@ -1305,16 +1324,59 @@
   </div>
 
   <!-- ============================================================
+       GOOGLE SIGN-IN GUIDE (unverified app warning walkthrough)
+       ============================================================ -->
+  <div id="signin-guide-modal" class="modal-backdrop signin-guide-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="signin-guide-title">
+    <div class="modal-card signin-guide-card">
+      <div class="signin-guide-head">
+        <div>
+          <span class="modal-kicker mono">GOOGLE SIGN-IN</span>
+          <h3 id="signin-guide-title">Before you sign in to Google</h3>
+          <p class="muted text-xs">Google has not verified this app yet. Follow the red marks on these three screens to finish sign-in.</p>
+        </div>
+        <button type="button" id="close-signin-guide" class="icon-btn" aria-label="Close sign-in guide">&times;</button>
+      </div>
+
+      <div class="signin-guide-progress" aria-hidden="true">
+        <span class="signin-guide-dot active"></span>
+        <span class="signin-guide-dot"></span>
+        <span class="signin-guide-dot"></span>
+      </div>
+
+      <div class="signin-guide-body">
+        <div class="signin-guide-visual">
+          <img id="signin-guide-image" src="assets/signin-guide/step-1-unverified.svg" alt="Google warning screen for an unverified app" />
+        </div>
+        <div class="signin-guide-copy" aria-live="polite">
+          <span id="signin-guide-step" class="signin-guide-step mono">STEP 1 OF 3</span>
+          <h4 id="signin-guide-step-title"></h4>
+          <p id="signin-guide-step-text" class="signin-guide-text"></p>
+          <p id="signin-guide-step-action" class="signin-guide-action"></p>
+          <p id="signin-guide-step-note" class="signin-guide-note"></p>
+        </div>
+      </div>
+
+      <div class="signin-guide-footer">
+        <button type="button" id="signin-guide-cancel" class="btn btn-ghost">CANCEL</button>
+        <div class="signin-guide-nav">
+          <button type="button" id="signin-guide-back" class="btn btn-outline">BACK</button>
+          <button type="button" id="signin-guide-next" class="btn btn-primary">NEXT →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
        SENDER SETUP MODAL
        ============================================================ -->
   <div id="sender-setup-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sender-modal-title">
     <div class="modal-card modal-connect">
       <div class="modal-header">
         <div>
-          <span class="modal-kicker mono">GMAIL CONNECTION</span>
+          <span class="modal-kicker mono">GMAIL SIGN-IN</span>
           <h3 id="sender-modal-title">Connect a Gmail Sender</h3>
-          <p class="muted text-xs connect-sub simple-only">Sign in with Google to send from your own Gmail. If your site offers a shared sender, sign-in may not be needed.</p>
-          <p class="muted text-xs connect-sub dev-only">Choose how this browser sends email. The included server-side OAuth broker keeps users signed in for up to 30 days; a shared Client ID, browser Client ID or script URL also works.</p>
+          <p class="muted text-xs connect-sub simple-only">Sign in with Google to send from your Gmail account.</p>
+          <p class="muted text-xs connect-sub dev-only">Send from your own Gmail. This site can use its Cloudflare Pages OAuth broker for 30-day sessions, or a browser Client ID without a server.</p>
         </div>
         <button type="button" id="close-sender-modal" class="icon-btn" aria-label="Close modal">&times;</button>
       </div>
@@ -1323,7 +1385,7 @@
         <span class="connect-status-dot" aria-hidden="true"></span>
         <div class="connect-status-copy">
           <strong id="connect-status-title">No Gmail sender connected</strong>
-          <span id="connect-status-detail" class="muted text-xs">Pick a tab below to connect Google Sign-In or a shared Gmail script.</span>
+          <span id="connect-status-detail" class="muted text-xs">Sign in with Google to connect your Gmail.</span>
         </div>
         <div class="connect-status-actions">
           <button type="button" id="connect-reconnect-btn" class="btn btn-primary btn-sm hidden">RECONNECT</button>
@@ -1331,26 +1393,14 @@
         </div>
       </div>
 
-      <div class="connect-tabs" role="tablist" aria-label="Connection method">
-        <button type="button" id="connect-tab-oauth" class="connect-tab active" role="tab" aria-selected="true" aria-controls="connect-panel-oauth" data-connect-tab="oauth">
-          <span class="connect-tab-title">SIGN IN WITH GOOGLE</span>
-          <span class="connect-tab-hint">Each person sends from their own Gmail</span>
-        </button>
-        <button type="button" id="connect-tab-script" class="connect-tab dev-only" role="tab" aria-selected="false" aria-controls="connect-panel-script" data-connect-tab="script">
-          <span class="connect-tab-title">SHARED GMAIL SCRIPT</span>
-          <span class="connect-tab-hint">No Google Cloud setup, works for every visitor</span>
-        </button>
-      </div>
-
       <div class="modal-body connect-body">
-        <!-- ============ TAB A: GOOGLE SIGN-IN ============ -->
-        <section id="connect-panel-oauth" class="connect-panel" role="tabpanel" aria-labelledby="connect-tab-oauth">
+        <section id="connect-panel-oauth" class="connect-panel" role="region" aria-label="Sign in with Google">
           <!-- Recommended: server-side OAuth broker (functions/ folder) -->
           <div id="broker-box" class="connect-broker hidden">
             <div class="connect-broker-copy">
-              <span class="connect-label mono">RECOMMENDED // SECURE SERVER-SIDE SIGN-IN</span>
-              <strong id="broker-title">Sign in once. Stay connected on this browser.</strong>
-              <p id="broker-desc" class="muted text-xs">Google sign-in runs through this site's OAuth broker. Refresh tokens stay encrypted on the server, sessions renew automatically and the browser never receives a Google token.</p>
+              <span class="connect-label mono">SERVER-SIDE SIGN-IN</span>
+              <strong id="broker-title">Sign in with Google to send</strong>
+              <p id="broker-desc" class="muted text-xs">Sign-in runs through this site's OAuth broker. Google tokens stay on the server, and the browser holds only an HttpOnly session cookie for up to 30 days.</p>
               <div class="connect-broker-meta">
                 <span id="broker-status" class="connect-broker-status mono">NOT CONNECTED</span>
                 <span id="broker-endpoint" class="connect-broker-endpoint muted text-xs mono"></span>
@@ -1362,14 +1412,14 @@
               <button type="button" id="broker-signout-btn" class="btn btn-ghost btn-sm hidden">SIGN OUT OF BROKER</button>
             </div>
             <div id="broker-test-result" class="connect-test-result hidden" role="status"></div>
-            <p class="connect-broker-note muted text-xs dev-only">Google still requires OAuth verification for an app that requests Gmail send access at public scale. The broker is the recommended architecture: sessions last up to 30 days, no popups, and tokens never touch the browser.</p>
+            <p class="connect-broker-note muted text-xs dev-only">Google still requires OAuth verification for an app that requests Gmail send access at public scale. Sessions last up to 30 days, there are no popups, and tokens stay in Cloudflare KV.</p>
           </div>
 
           <div id="broker-promo" class="connect-broker connect-broker--promo dev-only">
             <div class="connect-broker-copy">
-              <span class="connect-label mono">RECOMMENDED // ADD THE INCLUDED OAUTH BROKER</span>
-              <strong>Keep every user signed in for up to 30 days</strong>
-              <p class="muted text-xs">The <code>functions/</code> folder in this site is a complete Cloudflare Pages OAuth broker: Authorization Code flow with PKCE, encrypted refresh tokens in KV and HttpOnly cookies. Deploy it with the site, then set <code>oauthBrokerUrl: 'same-origin'</code> in <code>js/deploy-config.js</code>.</p>
+              <span class="connect-label mono">OAUTH BROKER SETUP</span>
+              <strong>Store sessions on the server for up to 30 days</strong>
+              <p class="muted text-xs">The <code>functions/</code> folder adds a Cloudflare Pages OAuth broker: Authorization Code flow with PKCE, encrypted refresh tokens in KV, and HttpOnly cookies. Deploy it with the site, then set <code>oauthBrokerUrl: 'same-origin'</code> in <code>js/deploy-config.js</code>.</p>
               <div class="connect-broker-meta">
                 <span class="muted text-xs">Setup guide: <code>docs/BACKEND_SETUP.md</code></span>
               </div>
@@ -1382,7 +1432,6 @@
             <div class="connect-alert-actions">
               <a id="oauth-error-console-link" class="btn btn-outline btn-sm" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">OPEN GOOGLE CLOUD CREDENTIALS ↗</a>
               <button type="button" id="oauth-error-retry-btn" class="btn btn-ghost btn-sm">RETRY SIGN-IN</button>
-              <button type="button" class="btn btn-ghost btn-sm dev-only" data-connect-tab-jump="script">USE SHARED SCRIPT INSTEAD</button>
             </div>
           </div>
 
@@ -1404,7 +1453,7 @@
 
           <div id="deploy-sender-box" class="connect-deploy hidden">
             <div>
-              <span class="connect-label mono">SHARED SITE SENDER</span>
+              <span class="connect-label mono">SHARED OAUTH CLIENT</span>
               <strong id="deploy-sender-name">G-Mailman Shared Sender</strong>
               <p id="deploy-sender-desc" class="muted text-xs"></p>
             </div>
@@ -1429,9 +1478,9 @@
             <ol class="connect-step-list">
               <li><strong>Create a project and enable the Gmail API.</strong> Open the <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Gmail API library</a> in the same project and click <em>Enable</em>.</li>
               <li><strong>Configure the OAuth consent screen.</strong> In <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">Google Auth Platform &gt; Audience</a> choose User type <em>External</em> (or <em>Internal</em> only if every sender is in your Google Workspace organization).</li>
-              <li class="connect-step-key"><strong>Publish the app so ALL Google accounts can sign in.</strong> Click <em>Publish app</em> so Publishing status becomes <em>In production</em>. Testing status only allows the test users you add (maximum 100), which is why sign-in looks limited. Unverified production apps show a warning screen and are capped at 100 new users; complete Google verification to remove both for public use.</li>
-              <li><strong>Create a Web application OAuth client.</strong> In <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> click <em>Create credentials &gt; OAuth client ID &gt; Web application</em>. Under <em>Authorized JavaScript origins</em> add <code class="connect-inline-origin">this origin</code> (exact match, no path or trailing slash) and save.</li>
-              <li><strong>Paste the Client ID above and click Sign in with Google.</strong> Anyone who opens this site can now sign in with their own Gmail and send from their own account. Site owners can place the Client ID in <code>js/deploy-config.js</code> so visitors never type it.</li>
+              <li class="connect-step-key"><strong>Publish the app for all Google accounts.</strong> Click <em>Publish app</em> so Publishing status becomes <em>In production</em>. Testing status only allows test users you add, up to 100 accounts. Unverified production apps show Google's warning screen and allow 100 new users until Google verifies the app.</li>
+              <li><strong>Create a Web application OAuth client.</strong> In <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>, click <em>Create credentials &gt; OAuth client ID &gt; Web application</em>. Under <em>Authorized JavaScript origins</em>, add <code class="connect-inline-origin">this origin</code> exactly, with no path or trailing slash, and save.</li>
+              <li><strong>Paste the Client ID above and click Sign in with Google.</strong> After that, anyone who opens this site can sign in with their own Gmail and send from their own account. Site owners can place the Client ID in <code>js/deploy-config.js</code> so visitors do not type it.</li>
             </ol>
           </details>
 
@@ -1443,48 +1492,13 @@
               <div><strong>Popup blocked or closed</strong><span>Allow popups for this page, keep the Google window open until it returns, then click Sign in with Google again.</span></div>
               <div><strong>Opened from file:// or plain http://</strong><span>Google Sign-In only runs on https://, http://localhost or http://127.0.0.1. Serve the folder from a local web server or from hosting.</span></div>
               <div><strong>Gmail API is not enabled</strong><span>Sign-in can succeed while sending fails with 403. Enable the Gmail API in the same Google Cloud project as the Client ID.</span></div>
-              <div><strong>Unverified app warning or 100-user cap</strong><span>Apps requesting gmail.send are limited to 100 new users until Google verifies them. For instant use with any audience, switch to the Shared Gmail Script tab.</span></div>
+              <div><strong>Unverified app warning or 100-user cap</strong><span>Google limits apps that request gmail.send to 100 new users until the app passes verification. Publish the app to In production, then submit it for Google verification to remove the warning and the cap.</span></div>
               <div><strong>Broker redirect_uri_mismatch or state_mismatch</strong><span>Add the callback URL reported by CHECK BROKER as an Authorized redirect URI on the Web application OAuth client, and finish sign-in within 10 minutes in the same browser.</span></div>
             </div>
           </details>
             </div>
           </details>
           <p class="connect-privacy-note muted text-xs">Sign-in sessions, Google scopes and data handling are described in the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
-        </section>
-
-        <!-- ============ TAB B: SHARED GMAIL SCRIPT ============ -->
-        <section id="connect-panel-script" class="connect-panel dev-only hidden" role="tabpanel" aria-labelledby="connect-tab-script">
-          <div class="connect-alert connect-alert--ok">
-            <strong>Works for every visitor with zero Google Cloud setup.</strong>
-            <p>Deploy one Apps Script Web App that sends through the script owner's Gmail, then share its URL. Visitors never sign in to Google. Put the URL in <code>js/deploy-config.js</code> (<code>appsScriptUrl</code>) so everyone is connected automatically.</p>
-          </div>
-
-          <div class="connect-box">
-            <div class="field">
-              <label for="auto-sender-url">Gmail Sender Web App URL</label>
-              <input id="auto-sender-url" class="input mono" type="url" placeholder="https://script.google.com/macros/s/AKfy.../exec" autocomplete="off" spellcheck="false" />
-              <span id="auto-sender-hint" class="connect-field-hint muted text-xs"></span>
-            </div>
-            <div class="connect-actions">
-              <button type="button" id="save-auto-sender-btn" class="btn btn-primary">SAVE AND USE SCRIPT SENDER</button>
-              <button type="button" id="test-auto-sender-btn" class="btn btn-outline btn-sm">TEST CONNECTION</button>
-              <button type="button" id="copy-script-code-btn" class="btn btn-outline btn-sm">COPY CODE.GS</button>
-            </div>
-            <div id="script-test-result" class="connect-test-result hidden" role="status"></div>
-          </div>
-
-          <ol class="connect-step-list">
-            <li>Open <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> and create a new project.</li>
-            <li>Replace the contents of <code>Code.gs</code> with the snippet below (click <em>Copy Code.gs</em> above). It personalizes every recipient, inlines images and de-duplicates retries.</li>
-            <li>Click <strong>Deploy &gt; New deployment &gt; Web app</strong>. Set <em>Execute as: Me</em> and <em>Who has access: Anyone</em>, then copy the Web App URL that ends in <code>/exec</code>.</li>
-            <li>Paste the URL above and click <strong>Save and use script sender</strong>. Use <em>Test Connection</em> to confirm the deployment answers.</li>
-            <li><strong>For all visitors:</strong> put the URL in <code>js/deploy-config.js</code> as <code>appsScriptUrl</code>. Emails are sent from the script owner's Gmail, so that account's Apps Script quota applies (about 100 recipients per day for consumer Gmail, about 1,500 for Google Workspace).</li>
-          </ol>
-
-          <details class="connect-steps">
-            <summary><span class="mono">VIEW CODE.GS SNIPPET</span><span class="muted text-xs">Copy into your Apps Script project</span></summary>
-            <pre id="connect-script-code" class="connect-code mono"></pre>
-          </details>
         </section>
       </div>
 
@@ -1509,7 +1523,7 @@
       <div class="modal-body form-stack">
         <p class="muted text-sm">
           Upload a <code>.txt</code> or <code>.csv</code> file, or paste lines below.
-          Each line can be <code>Name, email</code>, <code>Name | email</code>, or just an email address.
+          Each line can be <code>Name, email</code>, <code>Name | email</code>, or a single email address.
           <code>@gmail.com</code> and other valid domains are accepted.
         </p>
         <div class="field">
@@ -1599,6 +1613,7 @@
   <script src="js/state.js"></script>
   <script src="js/message.js"></script>
   <script src="js/tutorial.js"></script>
+  <script src="js/signin-guide.js"></script>
   <script src="js/checker.js"></script>
   <script src="js/studio.js"></script>
   <script src="js/composer.js"></script>

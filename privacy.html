@@ -31,20 +31,19 @@
   <main class="privacy-main">
     <span class="eyebrow mono">LEGAL // DATA HANDLING</span>
     <h1>Privacy Policy</h1>
-    <p class="privacy-updated mono">LAST UPDATED: DECEMBER 22, 2026</p>
+    <p class="privacy-updated mono">LAST UPDATED: DECEMBER 23, 2026</p>
     <p class="privacy-lead">
-      G-Mailman is a browser-based email composer and sender. This policy explains what data the app handles,
-      how Google user data is used when you sign in with Google, and how you can remove your data.
+      G-Mailman writes and sends email through your Google account. This policy lists the data the app handles,
+      how it uses Google user data, and how to remove it.
     </p>
 
     <section class="privacy-card" aria-labelledby="pp-overview">
       <h2 id="pp-overview">1. Overview</h2>
       <p>
-        G-Mailman has no analytics, advertising or tracking scripts. Your recipient list, templates, signatures,
-        brand kit, tokens, scheduled queue and suppression list are saved only in this browser's local storage.
-        If the site owner has enabled the optional OAuth broker (the <code>functions/</code> folder in this site),
-        sign-in sessions are kept on that server as described below. If the site uses a shared Gmail Script URL,
-        emails are sent by the script owner's Gmail account and you do not sign in with Google at all.
+        G-Mailman has no analytics, advertising, or tracking scripts. Your recipient list, templates, signatures,
+        brand kit, tokens, scheduled queue, and suppression list are saved in this browser's local storage.
+        If the site owner has deployed the OAuth broker (the <code>functions/</code> folder in this site),
+        sign-in sessions are stored on that server as described below.
       </p>
     </section>
 
@@ -76,9 +75,8 @@
 
       <h3>Where tokens are stored</h3>
       <ul>
-        <li><strong>Server-side OAuth broker (recommended):</strong> after Google sign-in, the broker stores your email address and an encrypted refresh token in its session store (Cloudflare KV), plus a short-lived access token cache. Your browser receives only an opaque <code>HttpOnly</code> session cookie and never receives Google tokens.</li>
-        <li><strong>Browser Client ID mode (optional fallback):</strong> Google Identity Services returns a short-lived access token that stays in the page's memory only. It is never written to local storage and is discarded when the tab closes.</li>
-        <li><strong>Shared Gmail Script mode:</strong> you do not sign in with Google; the script owner's deployment sends the email. No Google tokens are stored in your browser.</li>
+        <li><strong>Server-side OAuth broker:</strong> after Google sign-in, the broker stores your email address and an encrypted refresh token in its session store (Cloudflare KV), plus a short-lived access token cache. Your browser receives an opaque <code>HttpOnly</code> session cookie and never receives Google tokens.</li>
+        <li><strong>Browser Client ID fallback:</strong> Google Identity Services returns a short-lived access token that stays in the page's memory. It is not written to local storage and is discarded when the tab closes.</li>
       </ul>
     </section>
 
@@ -107,9 +105,8 @@
       <h2 id="pp-thirdparty">5. Third-party services</h2>
       <ul>
         <li><strong>Google APIs:</strong> Gmail API (sending email) and Google Identity Services or Google OAuth (sign-in), governed by Google's Privacy Policy.</li>
-        <li><strong>Cloudflare (only when the OAuth broker is deployed):</strong> hosts the static site, the OAuth broker functions and the KV session store.</li>
-        <li><strong>Google Fonts:</strong> font files are requested from Google Fonts when a page loads; your browser sends standard request information such as your IP address.</li>
-        <li><strong>Google Apps Script (only when the shared script sender is configured):</strong> processes and sends messages from the script owner's Gmail account.</li>
+        <li><strong>Cloudflare (only when the OAuth broker is deployed):</strong> hosts the static site, the OAuth broker functions, and the KV session store.</li>
+        <li><strong>Google Fonts:</strong> font files are requested from Google Fonts when a page loads. Your browser sends standard request information such as your IP address.</li>
       </ul>
       <p>
         Like most hosted sites, the hosting provider may keep standard technical logs (IP address, browser type, requested

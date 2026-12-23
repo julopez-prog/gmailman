@@ -1,244 +1,269 @@
 /* ============================================================
-   G-MAILMAN: TUTORIAL STEPS, MANUAL CONTENT AND SNIPPETS
+   G-MAILMAN: TUTORIAL STEPS AND MANUAL CONTENT
+   Simple mode and Dev Mode use separate spotlight tours.
    ============================================================ */
 (function () {
   'use strict';
 
   const GM = (window.GM = window.GM || {});
 
-  /* 14-step interactive spotlight tutorial. Compose steps name the ribbon tab they live in. */
-  GM.TUTOR_STEPS = [
+  /* 9-step tour for the simplified workspace */
+  GM.SIMPLE_TUTOR_STEPS = [
     {
       tab: 'compose',
       view: 'compose',
       target: '#sender-banner',
-      title: 'Connect Your Gmail Safely',
-      body: 'Tap “Connect My Gmail”. Sign in with Google to send from your own Gmail, or use a shared Gmail Script URL. The Setup Guide explains how the site owner turns on the included server-side OAuth broker so users sign in once and stay connected for up to 30 days, publishes one verified OAuth app so ANY Google account can sign in, or deploys one shared script so every visitor sends with no sign-in. Your Gmail account is never corrupted or tampered with; this only uses Google’s official sign-in so the app can send your publication emails for you.',
+      title: 'Connect Your Gmail',
+      body: 'Click Connect My Gmail to send from your own Google account. Before Google opens, a guide shows the unverified-app warning and the two consent screens. Google shows that warning because G-Mailman has not completed Google verification yet. After you approve the Gmail sending permission, you stay signed in on this browser for up to 30 days.',
     },
     {
       tab: 'checker',
       target: '#add-email-card',
-      title: 'Add @gmail.com & Other Valid Emails',
-      body: 'Type a member’s name and email here. Both @gmail.com and other valid domains are accepted and ready for publication sends. If you type a typo, a one-click “Fix Typo” button appears. Imports can also carry company and role columns for personalization tokens.',
+      title: 'Add Recipients',
+      body: 'Enter an email address. A name is optional; G-Mailman derives one from the address if you leave it blank. Gmail addresses and other valid domains both work. A typo such as @gmial.com is flagged, and Fix Typo corrects it. You can also import a .txt or .csv list.',
+    },
+    {
+      tab: 'compose',
+      view: 'layout',
+      target: '#layout-choices',
+      title: 'Pick a Layout',
+      body: 'The Layout tab has five structural starts: Hero Banner, Two-Column Updates, Story + Sidebar, Minimal Note, and Digest List. Clicking a layout loads it into the Message Creator below and keeps this tab open. The editor and preview update immediately.',
     },
     {
       tab: 'compose',
       view: 'templates',
       target: '#template-cards',
-      title: 'Layout & Templates Ribbon Tabs',
-      body: 'Use the Word-style tabs above the Message Creator to open tools without replacing the editor. Layout holds 5 structural starting points. Templates holds the 20 themed designs (filter by All, Holidays, Seasons, Business or Saved) plus the Full holiday email styling / Card theme only toggle. Clicking a layout or template loads it into the Message Creator below and keeps you on the current tab so you can keep browsing. Signature, Blocks, Brand and Tokens are one tab away, and any overflowing row scrolls horizontally.',
+      title: 'Pick a Template',
+      body: 'The Templates tab holds 20 designs for business updates, holidays, and seasons. Use the filters to narrow the list. Click a card to load its subject, HTML, and colors into the editor. You stay on the Templates tab so you can compare designs.',
+    },
+    {
+      tab: 'compose',
+      view: 'tokens',
+      target: '#tokens-builtin',
+      title: 'Insert Built-in Tokens',
+      body: 'Click a token chip to insert it at the cursor in the Message Creator. Built-in tokens include {{name}}, {{first_name}}, {{last_name}}, {{email}}, {{company}}, {{role}}, {{date}}, {{sender_name}}, and {{unsubscribe_url}}. Each token is replaced with the recipient data when the email is built. Custom tokens and the token linter are in Dev Mode.',
     },
     {
       tab: 'compose',
       view: 'compose',
-      target: '#composer-card',
-      title: 'Edit Like Gmail: Desktop or Phone View',
-      body: 'The Compose & Preview view keeps the Message Creator open beside the live preview. Use the DESKTOP or PHONE toggle to switch the editor paper and preview between a 600px Gmail desktop width and a 375px phone width. Format text, insert links, buttons, images, Drive files and blocks. Select any image to resize, copy, duplicate, edit alt text, or press Backspace to delete it. INSPECT audits pasted HTML, and DISCARD DRAFT clears everything.',
+      target: '#wysiwyg-toolbar',
+      title: 'Write and Format the Email',
+      body: 'Type in the Message Creator. Bold, italic, underline, strikethrough, headings, fonts, text color, alignment, lists, links, buttons, and images are in the toolbar. Use Desktop or Phone to check the layout at 600px or 375px. Images can be resized, duplicated, given alt text, or deleted.',
     },
     {
       tab: 'compose',
       view: 'compose',
       target: '#preview-card',
-      title: 'Live Preview: Resolved, Raw, Light & Dark',
-      body: 'The Live Email Preview sits below the editor on Compose and Delivery and updates as you type. Switch Desktop or Phone, compare Resolved preview with Raw tokens, test a Light or Dark wrapper, and open EXPAND for a large desktop reading pane. Buttons and links inside the preview are clickable and open in a new tab. The Quick Actions row under the preview switches the ribbon tabs to Templates, Signature, Tokens or Preflight, or jumps straight back to the editor and Test Send.',
+      title: 'Check the Live Preview',
+      body: 'The Live Email Preview below the editor updates as you type. Switch Desktop or Phone and open Expand for a larger reading pane. Links and buttons in the preview are clickable. Test Send to Self asks for a destination address and does not mark recipients as Sent.',
+    },
+    {
+      tab: 'delivery',
+      view: 'progress',
+      target: '#simple-send-card',
+      title: 'Choose Who Gets the Email and Send',
+      body: 'Open Delivery to pick the audience: all valid recipients, pending recipients only, or selected recipients only. Tick recipients in the Recipients tab first if you choose selected. Send Now asks for confirmation and opens this progress log, where you can retry failed addresses and download a CSV or JSON report.',
+    },
+    {
+      tab: 'delivery',
+      view: 'progress',
+      target: '#dev-mode-btn',
+      title: 'Dev Mode Has the Extra Tools',
+      body: 'Dev Mode is in the top bar. It adds Signature, Blocks, Brand, custom tokens, saved templates, template theme controls, Cc and Bcc, Confidential Mode, Schedule Send, preflight checks, throttle settings, the schedule queue, the User Manual, and the full 14-step tour.',
+    },
+  ];
+
+  /* 14-step tour for Dev Mode */
+  GM.TUTOR_STEPS = [
+    {
+      tab: 'compose',
+      view: 'compose',
+      target: '#sender-banner',
+      title: 'Connect Your Gmail',
+      body: 'Click Connect My Gmail. A guide first shows the three Google screens: the unverified-app warning, Continue on the account screen, and the checkbox for Send email on your behalf. Google shows the warning because G-Mailman has not completed Google verification. After you approve the gmail.send permission, the OAuth broker keeps your session in an HttpOnly cookie for up to 30 days. Google tokens stay on the server.',
+    },
+    {
+      tab: 'checker',
+      target: '#add-email-card',
+      title: 'Add Recipients',
+      body: 'Enter a name and an email address. A name is optional in the simple workspace; this Dev Mode row lists the full validation fields. Gmail addresses and other valid domains are accepted. Likely typos get a Fix Typo button. Imports can carry optional Company and Role columns for tokens.',
+    },
+    {
+      tab: 'compose',
+      view: 'templates',
+      target: '#template-cards',
+      title: 'Layout and Templates',
+      body: 'The tabs above the Message Creator open tools without replacing the editor. Layout has five structural starts. Templates has 20 designs with filters for All, Holidays, Seasons, Business, and Saved. The style toggle chooses between the full themed email and a neutral palette. The ribbon also holds Signature, Blocks, Brand, and Tokens.',
+    },
+    {
+      tab: 'compose',
+      view: 'compose',
+      target: '#composer-card',
+      title: 'Edit Like Gmail',
+      body: 'The Message Creator stays open beside the live preview. Desktop and Phone switch the editor and preview between 600px and 375px. The toolbar formats text and inserts links, CTA buttons, images, text-over-image banners, Drive files, blocks, dividers, spacers, the {{name}} token, and your signature. Select an image to resize it with eight handles, copy it, duplicate it, edit its alt text, or delete it.',
+    },
+    {
+      tab: 'compose',
+      view: 'compose',
+      target: '#preview-card',
+      title: 'Live Preview Options',
+      body: 'The Live Email Preview sits below the editor on Compose and Delivery and updates as you type. Switch Desktop or Phone, compare Resolved and Raw tokens, test a Light or Dark wrapper, and open Expand for a large reading pane. Buttons and links in the preview open in a new tab. The Actions row jumps to Edit Message, Test Send to Self, Templates, Signature, Tokens, or Preflight.',
     },
     {
       tab: 'compose',
       view: 'compose',
       target: '#smart-compose-toggle-wrap',
-      title: 'Smart Compose Suggestions',
-      body: 'Keep Smart Compose on and start typing in the editor. A gray suggestion appears after your words. Press Tab to accept it or keep typing to ignore it. It is perfect for speeding up greetings, reminders and sign-offs.',
+      title: 'Smart Compose',
+      body: 'With Smart Compose on, start typing in the editor. A gray suggestion appears after your words. Press Tab to accept it, or keep typing to ignore it. The toggle is in the Editor ribbon and is available in Dev Mode only.',
     },
     {
       tab: 'compose',
       view: 'compose',
       target: '#send-options-panel',
       details: '#send-options-panel',
-      title: 'Cc, Bcc & Confidential Mode',
-      body: 'Click “Cc / Bcc” under the subject to copy other recipients on every email. Open Send Options at the bottom of the composer and turn on Confidential Mode to add an expiry notice and an optional passcode reminder, with the expiry also recorded in the email headers.',
+      title: 'Cc, Bcc, and Confidential Mode',
+      body: 'Click Cc / Bcc under the recipient row to copy or blind-copy other addresses. Open Send Options below the editor and turn on Confidential Mode to add an expiry notice and an optional passcode reminder. The expiry also goes into the outgoing email headers. Test sends never include Cc or Bcc.',
     },
     {
       tab: 'compose',
       view: 'compose',
       target: '#schedule-controls',
       details: '#send-options-panel',
-      title: 'Schedule Send & Queue Controls',
-      body: 'In Send Options, pick a future date and time in your local timezone and click “Schedule Send”. The Delivery tab opens on its Schedule ribbon automatically, where each job can be paused, resumed, rescheduled or canceled. Keep this browser tab open and a Gmail sender connected when a job is due.',
+      title: 'Schedule Send and Queue Controls',
+      body: 'In Send Options, pick a future date and local time, then click Schedule Send. The Delivery tab opens on Schedule, where each job can be paused, resumed, rescheduled, or canceled. Keep this browser tab open and a Gmail account connected when the job is due. Failed jobs retry up to three times before they pause.',
     },
     {
       tab: 'delivery',
       view: 'recipient',
       target: '#stepper-card',
-      title: 'Send to a Specific Selected Recipient',
-      body: 'In the Delivery tab, open the Recipient ribbon to message one person. Pick their email from the dropdown, or click Send on their row in the Recipient List, and press “Send to Specific Email”. Every token is resolved with that recipient’s data automatically, and the ribbon tab badge shows who is selected.',
+      title: 'Send to One Recipient',
+      body: 'Open Delivery, then Recipient. Pick an address from the dropdown and click Send to Specific Email. Tokens resolve with that recipient data. You can also click Send on a row in the Recipient List. Suppressed addresses are blocked here as well.',
     },
     {
       tab: 'delivery',
       view: 'preflight',
       target: '#preflight-card',
-      title: 'Pre-Send Check, Test Send, Throttle & Retry',
-      body: 'In the Delivery tab, open the Preflight ribbon to review the audience, suppressed addresses, missing names, token warnings and alt-text gaps; its tab badge shows how many emails are ready. Test Send to Self previews a real delivery without marking anyone as Sent. Tune delay, per-domain cap and retries before using Send All Now. Any send switches the ribbon to Progress with the live log, Retry Failed Only and CSV or JSON report downloads.',
+      title: 'Preflight, Test Send, Throttle, and Retry',
+      body: 'Open Delivery, then Preflight. Review the audience, excluded invalid rows, suppressed addresses, missing names, token warnings, and images without alt text. Test Send to Self sends one copy without marking anyone as Sent. Set delay, per-domain cap, and retry count before Send All Now. Each send switches to Progress with the live log, Retry Failed Only, and CSV or JSON reports.',
     },
     {
       tab: 'checker',
       target: '#export-actions-group',
-      title: 'Export Your List to a .TXT File',
-      body: 'Click “Export .TXT (Name and Email)” or “Export .TXT (Emails Only)” to save a backup of your list on your computer. You can share it or import it again later.',
+      title: 'Export the List',
+      body: 'Click Export .TXT (Name and Email) or Export .TXT (Emails Only) to save the list on your computer. You can import the file again later.',
     },
     {
       tab: 'checker',
       target: '#open-import-modal-btn',
-      title: 'Import a .TXT List (Add or Replace)',
-      body: 'Click “+ Import .TXT” to upload a file or paste lines. Inside the modal you can simply add the new emails (skipping duplicates) or remove all existing emails first, then import only the new list. Optional 3rd and 4th columns fill company and role.',
+      title: 'Import a List',
+      body: 'Click + Import .TXT to upload a .txt or .csv file or paste lines. Choose Add to existing list to skip duplicates, or Replace current list to start from the imported rows. Optional third and fourth columns fill Company and Role.',
     },
     {
       tab: 'checker',
       target: '#stats-grid',
-      title: 'Check the Main Dashboard Counters',
-      body: 'This top row automatically counts Total Emails, @gmail.com, Other Domains, Typos or Flagged, and Marked Sent. Everything updates live as you add, fix or send.',
+      title: 'Dashboard Counters',
+      body: 'These five counters update as you work: Total Emails, @gmail.com, Other Domains, Typos or Flagged, and Marked Sent.',
     },
     {
       tab: 'manual',
       target: '#nav-tab-manual',
-      title: 'User Manual for More Questions',
-      body: 'That’s it. Anytime you need a refresher, open the User Manual tab. It mirrors these steps and adds reference cards for shared sending, themes, tokens, blocks, delivery and constraints.',
+      title: 'User Manual',
+      body: 'Open the User Manual tab for these 14 steps plus reference cards on OAuth, publishing, templates, tokens, blocks, brand tools, and delivery limits.',
     },
   ];
 
-  /* Full user manual copy (mirrors the 14 tutorial steps) */
+  /* Full user manual copy for Dev Mode */
   GM.MANUAL_STEPS = [
     {
-      title: 'Connect Your Gmail Safely',
-      html: 'Head to <strong>Compose &amp; Send</strong> and click <strong>Connect My Gmail</strong> (or the <strong>Connect / Switch Gmail</strong> button). There are two ways to send. Recommended is the included server-side OAuth broker (set <code>oauthBrokerUrl: \'same-origin\'</code> in <code>js/deploy-config.js</code>; setup in <code>docs/BACKEND_SETUP.md</code>): each user signs in once and stays signed in for up to 30 days while Google tokens stay on the server. <strong>A // Sign in with Google</strong> sends from each visitor’s own Gmail; the dialog shows this page’s exact <strong>origin</strong> with a Copy button and a one-time setup checklist for your Google OAuth Client ID. <strong>B // Shared Gmail Script</strong> needs no Google Cloud setup: deploy the included Apps Script once, paste its <code>/exec</code> URL, and every visitor can send with no sign-in. To let <strong>ALL people sign in</strong> with their own Gmail, publish the OAuth app to <em>In production</em> in Google Auth Platform &gt; Audience (Testing status only allows the test users you list, up to 100). Unverified production apps show a warning and are capped at 100 new users until Google verifies them. Site owners can pre-fill any option in <code>js/deploy-config.js</code>. OAuth verification for <code>gmail.send</code> is still required before unlimited public sign-in; <code>privacy.html</code> and <code>docs/BACKEND_SETUP.md</code> cover the checklist.',
+      title: 'Connect Your Gmail',
+      html: 'Open <strong>Compose</strong> and click <strong>Connect My Gmail</strong>. G-Mailman requests two Google permissions: the email address of the account you choose, and <code>gmail.send</code> to send messages from that account. If the included Cloudflare Pages OAuth broker is deployed, the session stays in an <code>HttpOnly</code> cookie for up to 30 days and Google tokens stay on the server. Without the broker, the browser Client ID path keeps an access token in memory for about one hour. Before Google opens, a guide shows the three Google screens: the unverified-app warning, the account Continue button, and the checkbox for <em>Send email on your behalf</em>. Tick that checkbox, press Continue, and G-Mailman connects. The permission does not allow reading, searching, or deleting Gmail messages.',
     },
     {
-      title: 'Add @gmail.com & Other Valid Emails',
-      html: 'In the <strong>Recipient List</strong> tab, type a member’s name and email under <strong>Add Email Address</strong>. Both <code>@gmail.com</code> and other valid domains are accepted and ready to receive emails. Typos get flagged automatically with a one-click <strong>Fix Typo</strong> button. Imports and CSVs can include optional <strong>Company</strong> and <strong>Role</strong> columns (Name, Email, Company, Role) used by personalization tokens.',
+      title: 'Add Recipients',
+      html: 'In the <strong>Recipients</strong> tab, enter a name and email address under <strong>Add a recipient</strong>. The name is optional in the simple workspace. Gmail addresses and other valid domains are accepted. Likely typos get a <strong>Fix Typo</strong> button. Imports can include optional <strong>Company</strong> and <strong>Role</strong> columns in this order: Name, Email, Company, Role.',
     },
     {
-      title: 'Layout & Templates in the Ribbon',
-      html: 'The Compose tab uses a <strong>Word-style ribbon workspace</strong>. One-word tabs across the top replace the old sidebar and open compact tool ribbons attached to the Message Creator: <strong>Editor, Layout, Templates, Signature, Blocks, Brand, Tokens</strong>. The separate <strong>Delivery</strong> top tab has its own one-word ribbon tabs for <strong>Preflight, Recipient, Schedule, Progress</strong> with the Live Preview below instead of the editor. Each ribbon is framed and stays compact so the Message Creator stays the focus. On narrow screens tab strips scroll horizontally. In <strong>Layout</strong>, pick a structural starting point (Hero Banner, Two-Column Updates, Story + Sidebar, Minimal Note, Digest List). In <strong>Templates</strong>, browse 20 themed designs, filter with <strong>All, Holidays, Seasons, Business, Saved</strong>, and use the <strong>Full holiday email styling / Card theme only</strong> toggle to choose whether a seasonal card loads its themed HTML, palette and subject or keeps a neutral email palette. Clicking a layout or template loads it into the <strong>Message Creator</strong> below while keeping the current tab open, and saving a signature keeps you in <strong>Signature</strong>. Save your own designs with <strong>Save Current as Template</strong>; the chosen theme is stored too.',
+      title: 'Layout and Templates',
+      html: 'The Compose view has a row of tabs above the Message Creator. In the simple workspace it shows <strong>Editor, Layout, Templates, Tokens</strong>. Dev Mode adds <strong>Signature, Blocks, Brand</strong> and a wider Editor ribbon. <strong>Layout</strong> has five starting structures: Hero Banner, Two-Column Updates, Story + Sidebar, Minimal Note, and Digest List. <strong>Templates</strong> has 20 designs with filters for All, Holidays, Seasons, Business, and Saved in Dev Mode. The theme toggle in Dev Mode chooses whether a seasonal card loads its full themed HTML and palette or keeps a neutral palette. Clicking a layout or template loads it into the editor and keeps the current tab open.',
     },
     {
-      title: 'Edit Like Gmail: Desktop or Phone View',
-      html: 'The <strong>Compose &amp; Preview</strong> view keeps the <strong>Message Creator</strong> beside the live preview. Use the <strong>DESKTOP / PHONE</strong> toggle to switch the editor paper and preview between a 600px Gmail desktop width and a 375px phone viewport. Format with bold, italics, underline, strikethrough, headings, font family, font size, letter styles, unlimited text and highlight colors, email background color, alignment and lists. Insert links, CTA buttons, images, text-over-image banners, Google Drive files and content blocks. Select an image to <strong>COPY, DUPLICATE, edit ALT text, resize with 8 handles, or press Backspace or Delete to remove it</strong>. Use <strong>INSPECT</strong> to audit alt text and clean Word or Docs bloat, and <strong>DISCARD DRAFT</strong> at the bottom right to permanently discard the current draft.',
+      title: 'Edit the Email',
+      html: 'The <strong>Desktop / Phone</strong> toggle switches the editor and preview between a 600px Gmail width and a 375px phone width. In simple mode the toolbar handles bold, italic, underline, strikethrough, headings, font family, text color, alignment, lists, links, CTA buttons, and images. Dev Mode adds font sizes, letter styles, highlight and background colors, text-over-image banners, Google Drive files, content blocks, dividers, spacers, the name token, and signatures. Select an image to copy it, duplicate it, resize it with eight handles, edit its alt text, or delete it. Use <strong>INSPECT</strong> in Dev Mode to check HTML and clean pasted Word or Docs markup. <strong>DISCARD DRAFT</strong> clears the message, subject, Cc/Bcc, and send options.',
     },
     {
-      title: 'Live Preview: Resolved, Raw, Light & Dark',
-      html: 'The <strong>Live Email Preview</strong> sits below the editor and updates as you type. Switch <strong>Desktop / Phone</strong>, compare <strong>Resolved</strong> preview with <strong>Raw tokens</strong>, test the email on a <strong>Light / Dark</strong> wrapper, and open <strong>EXPAND</strong> for a large desktop reading pane. Feature badges confirm CONFIDENTIAL, SIGNATURE, images, background, raw tokens or dark wrapper. Buttons and links inside the preview are clickable and open in a new tab. The <strong>Quick Actions and Links</strong> row under the preview switches the ribbon tabs straight to Edit Message, Test Send to Self, Templates, Signature, Tokens or Preflight. The sample recipient dropdown tests personalization before sending.',
+      title: 'Live Email Preview',
+      html: 'The <strong>Live Email Preview</strong> sits below the editor and updates as you type. Use <strong>Desktop / Phone</strong> to check both widths. In Dev Mode, compare <strong>Resolved</strong> and <strong>Raw</strong> tokens, switch the wrapper between <strong>Light</strong> and <strong>Dark</strong>, and pick a sample recipient. <strong>EXPAND</strong> opens a larger reading pane. Links and buttons in the preview open in a new tab. In simple mode the preview toolbar has Desktop, Phone, and Expand; its Actions row has Edit Message and Test Send to Self.',
     },
     {
-      title: 'Smart Compose Suggestions',
-      html: 'Keep the <strong>Smart Compose</strong> switch on and start typing in the editor. A gray ghost suggestion appears after your words. Press <strong>Tab</strong> to accept it or keep typing to ignore it. It speeds up greetings, reminders and sign-offs while you stay in control.',
+      title: 'Smart Compose',
+      html: 'Smart Compose is available in Dev Mode. Keep it on and type in the editor. When a phrase matches the suggestion list, a gray ghost suggestion appears. Press <strong>Tab</strong> to accept it or keep typing to ignore it. The switch is in the Editor ribbon.',
     },
     {
-      title: 'Cc, Bcc & Confidential Mode',
-      html: 'Click <strong>Cc / Bcc</strong> under the recipient strip to copy other people on every email or hide recipients from each other. Expand <strong>Send Options</strong> at the bottom of the composer and turn on <strong>Confidential Mode</strong> to add an expiry notice and an optional passcode reminder. The expiry is also written into the outgoing email headers. Test sends never include Cc or Bcc.',
+      title: 'Cc, Bcc, and Confidential Mode',
+      html: 'In Dev Mode, click <strong>Cc / Bcc</strong> under the recipient row to add copied or blind-copied addresses. Expand <strong>Send Options</strong> below the editor and turn on <strong>Confidential Mode</strong> to add an expiry notice and an optional passcode reminder. The expiry is also included in the outgoing email headers. Test sends omit Cc and Bcc.',
     },
     {
-      title: 'Schedule Send & Queue Controls',
-      html: 'In <strong>Editor, Send Options</strong>, use <strong>Schedule Send</strong> to pick a future date and time. The local timezone is shown beside the picker and in the queue. Queuing a job switches to the <strong>Delivery</strong> top tab and opens its <strong>Schedule</strong> ribbon automatically, where each job can be <strong>paused, resumed, rescheduled or canceled</strong>. A background check every 20 seconds sends due jobs while a Gmail sender stays connected. Failed recipients are retried up to 3 attempts before the job pauses with the last error shown.',
+      title: 'Schedule Send and Queue Controls',
+      html: 'In Dev Mode, open <strong>Editor, Send Options</strong> and use <strong>Schedule Send</strong> to pick a future date and local time. Queuing a job switches to <strong>Delivery, Schedule</strong>, where each job can be paused, resumed, rescheduled, or canceled. A check every 20 seconds sends due jobs while this tab stays open and a Gmail account is connected. Failed recipients retry up to three times before the job pauses with the last error shown.',
     },
     {
-      title: 'Send to a Specific Selected Recipient',
-      html: 'Open the <strong>Delivery</strong> top tab, then its <strong>Recipient</strong> ribbon to message one person. Pick their email from the dropdown, or click <strong>Send</strong> on their row in the Recipient List, and click <strong>Send to Specific Email</strong>. Every token is resolved with that recipient’s data. Suppressed addresses are blocked here too, and the tab badge shows the selected address.',
+      title: 'Send to One Recipient',
+      html: 'Open <strong>Delivery</strong>, then the <strong>Recipient</strong> tab. Pick an address from the dropdown and click <strong>Send to Specific Email</strong>. Tokens resolve with that recipient data. Suppressed addresses are blocked here as well. In the Recipient List, the row Send button sends one email after confirmation in simple mode and is disabled for invalid or suppressed rows.',
     },
     {
-      title: 'Preflight, Test Send, Throttle & Reports',
-      html: 'Open the <strong>Delivery</strong> top tab, then its <strong>Preflight</strong> ribbon to review the active audience, how many emails will be sent, excluded typos or invalid rows, suppressed addresses, missing-name fallbacks, unknown-token warnings and images without alt text. Its tab badge shows the live ready count. <strong>Test Send to Self</strong> sends one personalized copy to your test address without marking recipients as Sent. Set <strong>delay between emails, per-domain cap per minute and retry count</strong>. Bulk sends run sequentially with per-domain throttling and exponential backoff. Every send switches the ribbon to <strong>Progress</strong>, with the live log, <strong>Retry Failed Only</strong> and downloadable <strong>CSV or JSON</strong> reports carrying the batch ID. If the Gmail session expires mid-batch, the remaining recipients are marked “Not sent” instead of failing one by one; reconnect and use Retry Failed Only.',
+      title: 'Preflight, Test Send, Throttle, and Reports',
+      html: 'Open <strong>Delivery</strong>, then <strong>Preflight</strong> in Dev Mode. Review the active audience, send count, excluded invalid rows, suppressed addresses, missing-name fallbacks, token warnings, and images without alt text. <strong>Test Send to Self</strong> sends one personalized copy without marking recipients as Sent. Set delay between emails, per-domain cap per minute, and retry count. Sends run one at a time through the Gmail API with your chosen delay and retry backoff. Each send switches to <strong>Progress</strong> with the live log, <strong>Retry Failed Only</strong>, and CSV or JSON reports. If the Gmail session expires mid-batch, the remaining recipients are marked Not sent so you can reconnect and retry only those rows.',
     },
     {
-      title: 'Export Your List to a .TXT File',
-      html: 'Click <strong>Export .TXT (Name &amp; Email)</strong> or <strong>Export .TXT (Emails Only)</strong> on the Recipient List tab to save a backup <code>.txt</code> file of your emails on your computer so you can share it or import it again later.',
+      title: 'Export the List',
+      html: 'On the <strong>Recipient List</strong> tab in Dev Mode, click <strong>Export .TXT (Name &amp; Email)</strong> or <strong>Export .TXT (Emails Only)</strong> to save a text file of the list. You can share it or import it again later.',
     },
     {
-      title: 'Import a .TXT List (Add or Replace All)',
-      html: 'Click <strong>+ Import .TXT</strong> to upload a <code>.txt</code> or <code>.csv</code> file or paste lines. Choose whether to <strong>just add the new emails</strong> to your current list or <strong>remove all existing emails first</strong> before importing. Quoted CSV fields are supported, and optional 3rd and 4th columns map to Company and Role:',
+      title: 'Import a List',
+      html: 'Click <strong>Import List</strong> to upload a <code>.txt</code> or <code>.csv</code> file or paste lines. Choose <strong>Add to existing list</strong> to skip duplicates, or <strong>Remove all existing emails first</strong> to replace the list. Quoted CSV fields are supported. Optional third and fourth columns fill Company and Role:',
       sampleTxt: 'Alex Morgan | alex.morgan@gmail.com | Northstar Studio | Communications Lead\n"Doe, Jamie", jamie@northstudio.co, Northstar Studio, Designer\nsomeone@gmail.com',
     },
     {
-      title: 'Check the Main Dashboard Counters',
-      html: 'The top dashboard row on the <strong>Recipient List</strong> tab automatically counts your <strong>Total Emails</strong>, <code>@gmail.com</code>, <strong>Other Domains</strong>, <strong>Typos or Flagged</strong>, and <strong>Marked Sent</strong> totals in real time.',
+      title: 'Dashboard Counters in Dev Mode',
+      html: 'The counters on the <strong>Recipient List</strong> tab show Total Emails, <code>@gmail.com</code>, Other Domains, Typos or Flagged, and Marked Sent. They update when you add, fix, remove, or send.',
     },
     {
-      title: 'Replay the Tutorial Anytime',
-      html: 'That’s it. Anytime you need a refresher, click <strong>Tutorial</strong> in the top bar or <strong>Launch Interactive Tutorial</strong> here. The spotlight tour mirrors these steps, switches to the ribbon tab each step points at, opens Send Options when a step needs it, and restores the Compose &amp; Preview view when you move on. Reference cards below cover shared sending, themes, tokens, brand kit, delivery and constraints.',
+      title: 'Replay the Tutorial and Open the Manual',
+      html: 'Click <strong>Tutorial</strong> in the top bar to open the tour for the current mode: 9 steps in simple mode, 14 steps in Dev Mode. Each step switches to the tab it describes and opens Send Options when needed. The <strong>User Manual</strong> tab is visible in Dev Mode and lists these steps plus the reference cards below.',
     },
   ];
 
-  /* Additional reference cards rendered after the 14 steps */
+  /* Reference cards shown in the User Manual after the 14 steps */
   GM.MANUAL_EXTRAS = [
     {
       tag: 'REFERENCE: SECURE SIGN-IN',
-      title: 'Server-Side OAuth Broker (Recommended)',
-      html: '<p>The <code>functions/</code> folder ships a small Cloudflare Pages OAuth broker that replaces the hourly popup token with a real server session.</p><ul><li><strong>How it works:</strong> clicking <strong>Sign in with Google</strong> redirects to Google with PKCE and a one-time state; Google returns an authorization code to <code>/auth/google/callback</code>; the broker exchanges it using the client secret, encrypts the refresh token (AES-GCM) and stores it in the <code>SESSIONS</code> KV namespace. The browser only receives an HttpOnly cookie.</li><li><strong>What users notice:</strong> one redirect sign-in, then they stay signed in across reloads and return visits for up to 30 days, without popup blockers. Sends go through <code>/api/send</code>, where the broker refreshes access tokens and retries once on a 401.</li><li><strong>Owner setup:</strong> deploy the site and <code>functions/</code> to Cloudflare Pages, bind a KV namespace as <code>SESSIONS</code>, add the settings <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code> and <code>SESSION_SECRET</code>, then set <code>oauthBrokerUrl: \'same-origin\'</code> in <code>js/deploy-config.js</code>. The Connect dialog\'s <strong>CHECK BROKER</strong> button reports missing settings and the exact redirect URI. Full steps are in <code>docs/BACKEND_SETUP.md</code>.</li><li><strong>Security:</strong> tokens never reach the browser, cookies are HttpOnly, Secure and SameSite protected, refresh tokens are encrypted at rest, state-changing requests check the Origin header, and signing out revokes the Google grant and deletes the session.</li><li><strong>Verification still applies:</strong> publish the OAuth app to In production and complete Google verification for <code>gmail.send</code> so every Google account can sign in without the unverified warning or the 100-new-user cap. <code>privacy.html</code> is ready to link from the OAuth consent screen.</li></ul>',
+      title: 'Server-Side OAuth Broker',
+      html: '<p>The <code>functions/</code> folder contains a Cloudflare Pages OAuth broker. It replaces the one-hour browser popup token with an <code>HttpOnly</code> session cookie.</p><ul><li><strong>How it works:</strong> clicking <strong>Sign in with Google</strong> opens the in-app guide, then redirects to Google with PKCE and a one-time state value. Google returns an authorization code to <code>/auth/google/callback</code>. The broker exchanges the code with the client secret, encrypts the refresh token with AES-GCM, and stores it in the <code>SESSIONS</code> KV namespace. The browser receives only the session cookie.</li><li><strong>What users see:</strong> one redirect sign-in, then the session survives reloads and return visits for up to 30 days. Sends go through <code>/api/send</code>, where the broker refreshes the access token and retries once on a 401.</li><li><strong>Site setup:</strong> deploy the site and <code>functions/</code> to Cloudflare Pages, bind a KV namespace as <code>SESSIONS</code>, set <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, and <code>SESSION_SECRET</code>, then set <code>oauthBrokerUrl: \'same-origin\'</code> in <code>js/deploy-config.js</code>. The <strong>CHECK BROKER</strong> button reports missing settings and the exact redirect URI. Full steps are in <code>docs/BACKEND_SETUP.md</code>.</li><li><strong>Security:</strong> tokens stay on the server. Cookies are <code>HttpOnly</code>, <code>Secure</code>, and <code>SameSite</code> protected. Refresh tokens are encrypted at rest. State-changing requests check the <code>Origin</code> header. Signing out revokes the Google grant and deletes the session.</li></ul>',
     },
     {
-      tag: 'REFERENCE: SHARED SENDING',
-      title: 'Making the Sender Work for Everyone',
-      html: '<p><strong>Why sign-in looked limited:</strong> a Google OAuth app that is still in <em>Testing</em> status only lets the Gmail addresses you add as <strong>test users</strong> sign in (maximum 100). Everyone else sees “Access blocked” or access_denied.</p><ul><li><strong>Option A: Publish the OAuth app so anyone can sign in.</strong> In Google Cloud Console open <em>Google Auth Platform &gt; Audience</em>, keep User type <strong>External</strong> and click <strong>Publish app</strong> so Publishing status becomes <strong>In production</strong>. Any Google account can then sign in and send from its own Gmail. While the app is unverified, Google shows an “unverified app” warning and applies a lifetime cap of 100 new users who grant <code>gmail.send</code>. Submit the app for Google verification to remove the warning and the cap for public use. Add this site’s exact origin under <em>Credentials &gt; OAuth client ID &gt; Web application &gt; Authorized JavaScript origins</em> (scheme, host and port only; <code>http://localhost:8765</code> and <code>http://127.0.0.1:8765</code> are different origins).</li><li><strong>Option B: Share one Gmail Script with every visitor.</strong> Deploy the Code.gs snippet from the Connect dialog as an Apps Script Web App with <em>Execute as: Me</em> and <em>Who has access: Anyone</em>. Anyone who opens the site can then send with no sign-in at all, because the script sends from its owner’s Gmail. This has no test-user list and no Google Cloud Console step. Apps Script quotas apply to the script owner (about 100 recipients per day for consumer Gmail, about 1,500 for Google Workspace).</li><li><strong>For the site owner:</strong> set <code>oauthBrokerUrl: \'same-origin\'</code> to turn on the included server-side OAuth broker in <code>functions/</code> (Authorization Code flow with PKCE, encrypted refresh tokens in KV and an HttpOnly session cookie lasting up to 30 days; the browser never sees Google tokens). You can also put <code>oauthClientId</code> and/or <code>appsScriptUrl</code> in <code>js/deploy-config.js</code> as fallbacks. Set <code>allowUserOverride: false</code> to lock the dialog to those values.</li><li><strong>Token lifecycle:</strong> With the OAuth broker, Google tokens stay on the server, access tokens refresh there and the browser only holds an HttpOnly session cookie. Without the broker, the browser Client ID mode returns an access token that lasts about 1 hour and stays in memory only (never localStorage); it refreshes silently before a batch when Google allows, and if it expires mid-batch the remaining recipients are recorded as “Not sent” so you can reconnect and use Retry Failed Only. Click Disconnect (or Sign out of broker) to clear the session, token and script URL for this browser and revoke broker access at Google.</li></ul>',
+      tag: 'REFERENCE: GOOGLE OAUTH',
+      title: 'Publishing the OAuth App and the Unverified Warning',
+      html: '<p>Google shows <strong>Google hasn\'t verified this app</strong> until the OAuth app passes Google verification. The app is owned by <code>redja9210@gmail.com</code>. The warning is normal while verification is pending.</p><ul><li><strong>Testing status:</strong> only Gmail addresses added as test users can sign in, up to 100 users. Other accounts see <em>Access blocked</em> or <code>access_denied</code>.</li><li><strong>In production:</strong> open <em>Google Auth Platform &gt; Audience</em>, keep User type <strong>External</strong>, and click <strong>Publish app</strong>. Any Google account can then sign in, up to 100 new users while the app is unverified. Google verification removes the warning and the 100-user cap.</li><li><strong>Verification:</strong> submit the app for Google verification for the sensitive <code>gmail.send</code> scope. The review needs a scope justification, a video of the sign-in and send flow, and the privacy policy URL.</li><li><strong>Exact URLs:</strong> add the broker callback <code>https://YOUR-SITE/auth/google/callback</code> as an Authorized redirect URI. For the browser Client ID path, add the exact origin under Authorized JavaScript origins. Scheme, host, and port must match; a trailing slash or a different port is a different origin.</li><li><strong>Required Gmail setting:</strong> enable the Gmail API in the same Google Cloud project as the OAuth client.</li></ul>',
     },
     {
       tag: 'REFERENCE: TEMPLATES',
-      title: 'Themed Templates, Filters & Card Styles',
-      html: 'Every template card carries its own themed background, badge and readability scrim. Use the filter pills in <strong>Templates</strong> to browse <strong>All</strong>, <strong>Holidays</strong> (Christmas, Halloween, New Year’s Eve, Valentine’s, Lunar New Year, Ramadan and Eid), <strong>Seasons</strong> (Easter and Spring Bloom, Summer Tropical, Autumn and Thanksgiving, Back-to-School) and <strong>Business</strong> utility templates, plus <strong>Saved</strong> for your own designs. The style toggle chooses between <strong>Full holiday email styling</strong> (themed HTML, palette, accent and subject loaded into the composer and preview) and <strong>Card theme only</strong> (cards stay themed while loaded emails use the neutral brand palette). Seasonal palettes tint the email canvas background, and Reset Sample restores the active template. The Templates summary badge always shows the active template.',
+      title: 'Templates, Filters, and Card Styles',
+      html: 'Each template card has a themed background, badge, and readability overlay. Use the filter pills in <strong>Templates</strong> to browse <strong>All</strong>, <strong>Holidays</strong> (Christmas, Halloween, New Year\'s Eve, Valentine\'s Day, Lunar New Year, Ramadan and Eid), <strong>Seasons</strong> (Easter and Spring, Summer, Autumn and Thanksgiving, Back-to-School), and <strong>Business</strong>. Dev Mode adds <strong>Saved</strong> for custom templates. The style toggle in Dev Mode chooses between <strong>Full holiday email styling</strong>, which loads the themed HTML, palette, and subject, and <strong>Card theme only</strong>, which keeps the card themed and loads a neutral palette. <strong>Reset Sample</strong> restores the active template. In simple mode the Templates tab shows the built-in designs and filters without custom templates or theme controls.',
     },
     {
       tag: 'REFERENCE: TOKENS',
-      title: 'Personalization Tokens & Subject Opt-in',
-      html: 'Open the <strong>Tokens</strong> ribbon tab and click a chip to insert it at the editor caret, or type tokens manually. Built-ins: <code>{{name}}</code> (falls back to “Friend”), <code>{{first_name}}</code>, <code>{{last_name}}</code>, <code>{{email}}</code>, <code>{{company}}</code>, <code>{{role}}</code>, <code>{{date}}</code>, <code>{{sender_name}}</code> and <code>{{unsubscribe_url}}</code>. Add <strong>custom tokens</strong> mapped to a campaign value or a recipient field or meta key, with a fallback. Every token accepts an inline fallback: <code>{{company | default:"your team"}}</code>. The linter flags unknown or malformed tokens, the ribbon tab badge and header show the result, and <strong>Replace Missing with Fallback</strong> fixes them. <strong>Subject-line tokens are off by default</strong> so subjects are sent verbatim. Enable the toggle to resolve them safely per recipient.',
+      title: 'Personalization Tokens',
+      html: 'Open the <strong>Tokens</strong> tab and click a chip to insert it at the editor cursor, or type a token manually. Built-in tokens: <code>{{name}}</code> (falls back to Friend), <code>{{first_name}}</code>, <code>{{last_name}}</code>, <code>{{email}}</code>, <code>{{company}}</code>, <code>{{role}}</code>, <code>{{date}}</code>, <code>{{sender_name}}</code>, and <code>{{unsubscribe_url}}</code>. Simple mode shows these built-in tokens only. Dev Mode adds custom tokens mapped to a campaign value or recipient field, an inline fallback such as <code>{{company | default:"your team"}}</code>, a token linter, and <strong>Replace Missing with Fallback</strong>. Subject-line tokens are off by default, so subjects are sent as typed unless you turn the setting on in Dev Mode.',
     },
     {
-      tag: 'REFERENCE: BLOCKS & BRAND',
-      title: 'Content Blocks, Brand Kit & Inspect Tools',
-      html: 'Use the <strong>+ BLOCK</strong> toolbar popover or the <strong>Blocks</strong> ribbon tab to insert info or warning callouts, dividers, spacers, disclaimers with an unsubscribe link, social and QR rows and speaker cards. Use the <strong>Brand</strong> ribbon tab to store accent, background and text colors, font, logo, sender name, footer text, unsubscribe email and an optional auto-appended footer. The contrast checker reports AA and AAA ratios. <strong>INSPECT</strong> audits the editor HTML for bloat, risky markup, missing alt text and unknown tokens. <strong>Clean pasted HTML</strong> strips Word and Docs bloat, and broken remote images fall back to a branded placeholder.',
+      tag: 'REFERENCE: BLOCKS AND BRAND',
+      title: 'Content Blocks, Brand Kit, and Inspect Tools',
+      html: 'In Dev Mode, use <strong>+ BLOCK</strong> or the <strong>Blocks</strong> tab to insert info and warning callouts, dividers, spacers, disclaimers with an unsubscribe link, social and QR rows, and speaker cards. The <strong>Brand</strong> tab stores accent, background, and text colors, font, logo, sender name, footer text, unsubscribe email, and an optional auto-appended footer. Its contrast checker reports AA and AAA results. <strong>INSPECT</strong> checks the editor HTML for excess markup, risky tags, missing alt text, and unknown tokens. <strong>Clean pasted HTML</strong> removes Word and Docs formatting, and broken remote images fall back to a placeholder.',
     },
     {
-      tag: 'REFERENCE: CONSTRAINTS',
-      title: 'Delivery Constraints & Limitations',
-      html: '<ul><li><strong>Google sign-in requirements:</strong> The recommended OAuth broker needs the exact redirect URI <code>https://YOUR-SITE/auth/google/callback</code> registered on a Web application OAuth client, plus the Gmail API enabled in the same Google Cloud project. The browser Client ID fallback only runs on <code>https://</code>, <code>http://localhost</code> or <code>http://127.0.0.1</code> (never <code>file://</code>) and needs the page origin listed under Authorized JavaScript origins.</li><li><strong>OAuth publishing limits:</strong> Testing status allows only listed test users (up to 100). Published but unverified apps that request <code>gmail.send</code> show a warning and are capped at 100 new users; Google verification removes both. A Workspace organization can also restrict third-party app access.</li><li><strong>Scheduled sends</strong> run only while this browser tab stays open and a sender is connected. The included broker keeps users signed in server-side for up to 30 days so sessions survive reloads, but the send queue still needs an open tab because no cron trigger is enabled by default.</li><li><strong>Suppression and unsubscribe</strong> are local to this browser. <code>{{unsubscribe_url}}</code> opens a pre-filled mailto link, and suppressed addresses must be added to the suppression list to be excluded.</li><li><strong>Idempotency:</strong> each batch has a batch ID. The standalone Apps Script snippet deduplicates retries with CacheService. The Gmail REST API has no native idempotency header, so successful recipients are never re-sent by Retry Failed Only.</li><li><strong>Gmail limits:</strong> daily sending quotas and per-minute rate limits depend on your account type. Large inline base64 images inflate email size and may be clipped or rate-limited by clients, so prefer 1 or 2 compact images.</li><li><strong>Clipboard</strong> rich copy and paste depends on browser permissions. If Ctrl+C is blocked, use image DUPLICATE or Export HTML.</li><li><strong>Rich-text toolbar</strong> relies on the browser editing engine. Gmail itself may still adjust unsupported CSS when you paste or send.</li></ul>',
+      tag: 'REFERENCE: LIMITS',
+      title: 'Delivery Limits and Behavior',
+      html: '<ul><li><strong>Google sign-in:</strong> the OAuth broker needs the exact callback URL registered on a Web application OAuth client and the Gmail API enabled in the same Google Cloud project. The browser Client ID path runs only on <code>https://</code>, <code>http://localhost</code>, or <code>http://127.0.0.1</code>, never <code>file://</code>, and needs the page origin listed under Authorized JavaScript origins.</li><li><strong>OAuth publishing limits:</strong> Testing status allows only listed test users, up to 100. Published but unverified apps that request <code>gmail.send</code> show the warning and are capped at 100 new users. Google verification removes both limits. A Google Workspace organization can also restrict third-party app access.</li><li><strong>Scheduled sends:</strong> jobs run only while this browser tab stays open and a Gmail account is connected. The broker keeps the session alive for up to 30 days, but the queue still runs in the page.</li><li><strong>Suppression and unsubscribe:</strong> the suppression list is stored in this browser. <code>{{unsubscribe_url}}</code> creates a pre-filled mailto link. Suppressed addresses must be added to the exclusion list to be skipped.</li><li><strong>Retries:</strong> each batch has a batch ID. Successful recipients are recorded and are never sent again by Retry Failed Only. Gmail\'s REST API has no idempotency header, so a network timeout after Gmail accepts a message can still produce a duplicate if you retry that row.</li><li><strong>Gmail limits:</strong> daily send quotas and per-minute limits depend on the account type. Large inline base64 images increase message size and may be clipped or rate-limited, so keep embedded images compact.</li><li><strong>Clipboard:</strong> rich copy and paste depends on browser permissions. If Ctrl+C is blocked, use image Duplicate or Export HTML.</li><li><strong>Editor behavior:</strong> the formatting toolbar uses the browser editing engine. Gmail may adjust some CSS when you paste or send.</li></ul>',
     },
   ];
-
-  /* Standalone Apps Script sender (per-recipient HTML, subject, CacheService idempotency) */
-  GM.APPS_SCRIPT_SNIPPET = [
-    'function doPost(e) {',
-    '  const data = JSON.parse(e.postData.contents);',
-    '  const cache = CacheService.getScriptCache();',
-    '  const results = [];',
-    '  (data.recipients || []).forEach(function (p) {',
-    '    try {',
-    '      const idemKey = p.idempotencyKey ? "sent:" + p.idempotencyKey : "";',
-    '      if (idemKey && cache.get(idemKey)) {',
-    '        results.push({ email: p.email, ok: true, duplicate: true });',
-    '        return;',
-    '      }',
-    '      const inlineImages = {};',
-    '      let idx = 0;',
-    '      const html = String(p.html || data.htmlTemplate || "").replace(',
-    '        /src="data:(image\\/[^;]+);base64,([^"]+)"/g,',
-    '        function (_, mime, b64) {',
-    '          const cid = "inlineImg" + (++idx);',
-    '          inlineImages[cid] = Utilities.newBlob(Utilities.base64Decode(b64), mime, cid);',
-    '          return \'src="cid:\' + cid + \'"\';',
-    '        }',
-    '      );',
-    '      MailApp.sendEmail({',
-    '        to: p.email,',
-    '        cc: data.cc || "",',
-    '        bcc: data.bcc || "",',
-    '        subject: p.subject || data.subject,',
-    '        htmlBody: html,',
-    '        inlineImages: inlineImages',
-    '      });',
-    '      if (idemKey) cache.put(idemKey, "1", 21600);',
-    '      results.push({ email: p.email, ok: true });',
-    '    } catch (err) {',
-    '      results.push({ email: p.email, ok: false, error: err.message });',
-    '    }',
-    '  });',
-    '  return ContentService.createTextOutput(JSON.stringify({ ok: true, results: results }))',
-    '    .setMimeType(ContentService.MimeType.JSON);',
-    '}',
-  ].join('\n');
 })();

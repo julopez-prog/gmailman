@@ -42,12 +42,8 @@
   })();
 
   /* Effective sender configuration: a visitor override wins unless the deploy locks it */
-  const deploy = GM.DEPLOY_CONFIG || { oauthClientId: '', appsScriptUrl: '', allowUserOverride: true, label: 'G-Mailman Shared Sender' };
+  const deploy = GM.DEPLOY_CONFIG || { oauthClientId: '', allowUserOverride: true, label: 'G-Mailman Shared Sender' };
   const savedClientId = deploy.allowUserOverride ? String(localStorage.getItem(K.OAUTH_CLIENT_ID) || '').trim() : '';
-  const savedScriptUrl = deploy.allowUserOverride ? String(localStorage.getItem(K.AUTO_SENDER_URL) || '').trim() : '';
-  const sharedScriptOff = localStorage.getItem(K.SHARED_SCRIPT_OFF) === '1';
-  const deployScriptActive = !savedScriptUrl && !sharedScriptOff && Boolean(deploy.appsScriptUrl);
-  const effectiveScriptUrl = savedScriptUrl || (deployScriptActive ? deploy.appsScriptUrl : '');
   const effectiveClientId = savedClientId || deploy.oauthClientId || '';
 
   const state = {
@@ -69,8 +65,6 @@
     oauthTransport: '',
     oauthPending: false,
     senderEmail: '',
-    autoSenderUrl: effectiveScriptUrl,
-    autoSenderSource: savedScriptUrl ? 'user' : (deployScriptActive ? 'deploy' : ''),
     /* Server-side OAuth broker session (recommended sign-in) */
     brokerConnected: false,
     brokerEmail: '',
@@ -152,6 +146,10 @@
     /* Compose header + sender */
     composeGrid: document.querySelector('.compose-grid'),
     sendTargetMode: byId('send-target-mode'),
+    simpleTargetMode: byId('simple-target-mode'),
+    simpleSendNowBtn: byId('simple-send-now-btn'),
+    simpleSendSummary: byId('simple-send-summary'),
+    simpleReviewSendBtn: byId('simple-review-send-btn'),
     openSenderSetupBtn: byId('open-sender-setup-btn'),
     sendBulkGmailBtn: byId('send-bulk-gmail-btn'),
     senderBanner: byId('sender-banner'),
@@ -266,10 +264,7 @@
     connectStatusTitle: byId('connect-status-title'),
     connectStatusDetail: byId('connect-status-detail'),
     connectReconnectBtn: byId('connect-reconnect-btn'),
-    connectTabs: all('[data-connect-tab]'),
-    connectTabJumpBtns: all('[data-connect-tab-jump]'),
     connectPanelOauth: byId('connect-panel-oauth'),
-    connectPanelScript: byId('connect-panel-script'),
     oauthErrorBox: byId('oauth-error-box'),
     oauthErrorTitle: byId('oauth-error-title'),
     oauthErrorText: byId('oauth-error-text'),
@@ -299,13 +294,6 @@
     oauthSaveClientBtn: byId('oauth-save-client-btn'),
     oauthClearClientBtn: byId('oauth-clear-client-btn'),
     oauthWizard: byId('oauth-wizard'),
-    autoSenderUrl: byId('auto-sender-url'),
-    autoSenderHint: byId('auto-sender-hint'),
-    saveAutoSenderBtn: byId('save-auto-sender-btn'),
-    testAutoSenderBtn: byId('test-auto-sender-btn'),
-    copyScriptCodeBtn: byId('copy-script-code-btn'),
-    scriptTestResult: byId('script-test-result'),
-    connectScriptCode: byId('connect-script-code'),
     disconnectSenderBtn: byId('disconnect-sender-btn'),
     doneSenderModalBtn: byId('done-sender-modal-btn'),
 

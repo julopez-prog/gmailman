@@ -1,6 +1,6 @@
-# G-Mailman OAuth Broker Setup (Recommended Sign-In)
+# G-Mailman OAuth Broker Setup
 
-G-Mailman is still a static site. The `functions/` folder adds a small **server-side OAuth broker** that runs on Cloudflare Pages Functions next to the static files. It replaces the hourly browser popup token with a proper server session:
+The site is static. The `functions/` folder adds a **server-side OAuth broker** on Cloudflare Pages Functions for Google sign-in:
 
 - Google OAuth 2.0 Authorization Code flow with PKCE and a one-time `state` value.
 - Refresh tokens are encrypted (AES-GCM) and stored in Cloudflare KV, never in the browser.
@@ -64,7 +64,7 @@ Browser  --cookie-->  /api/send  -->  broker refreshes token  -->  gmail.googlea
      ```bash
      node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
      ```
-     Changing `SESSION_SECRET` makes existing encrypted refresh tokens unreadable, so users simply sign in again.
+     Changing `SESSION_SECRET` makes existing encrypted refresh tokens unreadable. Users sign in again.
    - `APP_ORIGIN` (optional): `https://YOUR-SITE`. Leave empty for a same-origin Pages deployment; set it when the broker runs on a different domain.
    - `SESSION_TTL_DAYS` (optional): session length in days, default 30, max 90.
 4. **Deploy** one of these ways:
@@ -83,21 +83,20 @@ Edit `js/deploy-config.js`:
 window.GM_DEPLOY_CONFIG = {
   oauthBrokerUrl: 'same-origin', // functions/ deployed with the site
   oauthClientId: '',
-  appsScriptUrl: '',
-  allowUserOverride: false,      // lock visitors to the broker
+  allowUserOverride: false,      // lock visitors to this sender setup
   label: 'G-Mailman Shared Sender',
 };
 ```
 
-Redeploy. On load the app calls `/api/me`; the Connect dialog shows the **Recommended // Secure server-side sign-in** box with **CHECK BROKER** and **SIGN IN WITH GOOGLE**.
+Redeploy. On load the app calls `/api/me`. The Connect dialog shows the **SERVER-SIDE SIGN-IN** box with **CHECK BROKER** and **SIGN IN WITH GOOGLE**.
 
 ## 5. Verify
 
 1. Open `https://YOUR-SITE/api/health`. Every entry under `config` should be `true`, and `redirectUri` should match the Authorized redirect URI in Google Cloud.
 2. Open the site > Compose & Send > Connect / Switch Gmail:
    - Click **CHECK BROKER**: it reports readiness, the redirect URI and the session length.
-   - Click **SIGN IN WITH GOOGLE**: pick an account, approve the consent screen, and you return to the app signed in.
-3. Check that the banner says **Sending as Current User: your-email** and that the Connect dialog shows **SIGNED IN AS ...**.
+   - Click **SIGN IN WITH GOOGLE**. The guide shows Google's unverified-app warning, the account Continue button, and the Gmail permission checkbox. Continue through the guide, pick an account, tick **Send email on your behalf**, and press Continue.
+3. Check that the banner says **Connected as your-email** and that the Connect dialog shows **SIGNED IN AS ...**.
 4. Reload the page: you should still be signed in (the cookie restores the session through `/api/me`).
 5. Run **Test Send to Self**, then a normal send. In DevTools > Network, `/api/send` returns `{ "ok": true, "id": "..." }`; no Google access token appears in the browser.
 6. Open the dialog > **SIGN OUT OF BROKER** (or **DISCONNECT**): the session is deleted, the cookie cleared and Google access revoked.
@@ -147,7 +146,7 @@ If you deploy the functions as their own Worker/Pages project on another domain:
 1. Set `APP_ORIGIN` on the broker to the static site's origin (for redirects, CORS and origin checks).
 2. Set `oauthBrokerUrl` in `js/deploy-config.js` to the broker's `https://...` URL.
 3. Add the broker's `/auth/google/callback` URL to the OAuth client. The broker uses `SameSite=None; Secure` cookies and CORS for your app origin.
-4. Same-origin is still recommended: it avoids third-party cookie restrictions in Safari and Firefox private windows.
+4. Same-origin avoids third-party cookie restrictions in Safari and Firefox private windows.
 
 ## 10. Troubleshooting
 
@@ -171,5 +170,5 @@ If you deploy the functions as their own Worker/Pages project on another domain:
 - Sessions last up to 30 days (configurable up to 90) and are renewed when tokens refresh during sends. A session is removed by signing out, revoking access at Google, or KV expiry.
 - First-time sign-in always requires a click and Google consent. After that, the browser's session cookie restores the connection on later visits.
 - Emails send from each signed-in user's own Gmail and are subject to Gmail's own sending limits.
-- Google verification is still required for unlimited Gmail users. The broker removes the token and popup problems, not Google's OAuth verification policy.
+- Google verification is required for unlimited Gmail users. The broker changes where tokens are stored; it does not change Google's OAuth verification policy.
 - Scheduled sends still run from the open browser tab. The broker architecture makes true server-side scheduling possible later (add a Cloudflare Cron Trigger that calls Gmail with the stored refresh token), but that is not enabled in this version.

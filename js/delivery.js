@@ -87,18 +87,52 @@
     return [...state.list];
   }
 
-  /* Effective audience (suppressed removed) - used for every real send */
+  /* Effective audience: every send mode excludes invalid addresses and suppressed contacts */
   function effectiveTargetsByMode(mode) {
-    return rawTargetsByMode(mode).filter((r) => !isSuppressed(r.email));
+    return rawTargetsByMode(mode).filter((r) => checkEmail(r.email).eligible && !isSuppressed(r.email));
+  }
+
+  function getActiveTargetMode() {
+    if (!state.devMode && el.simpleTargetMode) {
+      const value = el.simpleTargetMode.value;
+      return ['valid', 'pending', 'selected'].includes(value) ? value : 'valid';
+    }
+    return el.sendTargetMode ? el.sendTargetMode.value : 'valid';
+  }
+
+  function renderSimpleSendSummary(pf) {
+    if (!el.simpleSendSummary) return;
+    const count = pf.sendCount;
+    const plural = (n) => (n === 1 ? '' : 's');
+    let text;
+    if (pf.mode === 'selected' && count === 0) {
+      text = 'No recipients are selected. Tick recipients in the Recipients tab first.';
+    } else if (pf.mode === 'pending' && count === 0) {
+      text = 'No pending recipients remain. All valid recipients are marked Sent.';
+    } else if (count === 0) {
+      text = 'No recipients are ready. Add a valid email address in the Recipients tab.';
+    } else {
+      const parts = [`${count} recipient${plural(count)} will receive this email.`];
+      if (pf.mode === 'valid') parts.push('Recipients already marked Sent are included.');
+      if (pf.mode === 'pending') parts.push('Recipients already marked Sent are skipped.');
+      if (pf.mode === 'selected') parts.push('Only ticked recipients are included.');
+      if (pf.invalidExcluded) parts.push(`${pf.invalidExcluded} invalid address${plural(pf.invalidExcluded)} excluded.`);
+      if (pf.suppressed) parts.push(`${pf.suppressed} suppressed address${plural(pf.suppressed)} excluded.`);
+      if (!hasGoogleSender()) parts.push('Connect your Gmail before sending.');
+      text = parts.join(' ');
+    }
+    el.simpleSendSummary.textContent = text;
+    if (el.simpleSendNowBtn) el.simpleSendNowBtn.disabled = count === 0 || state.sending;
   }
 
   /* ---------- Preflight ---------- */
   function computePreflight() {
-    const mode = el.sendTargetMode ? el.sendTargetMode.value : 'valid';
+    const mode = getActiveTargetMode();
     const raw = rawTargetsByMode(mode);
-    const effective = raw.filter((r) => !isSuppressed(r.email));
-    const suppressed = raw.length - effective.length;
-    const invalidExcluded = mode === 'valid' ? state.list.filter((r) => !checkEmail(r.email).eligible).length : 0;
+    const invalidExcluded = raw.filter((r) => !checkEmail(r.email).eligible).length;
+    const validRaw = raw.filter((r) => checkEmail(r.email).eligible);
+    const effective = validRaw.filter((r) => !isSuppressed(r.email));
+    const suppressed = validRaw.length - effective.length;
     const missingNames = effective.filter((r) => !String(r.name || '').trim()).length;
     const html = el.richEditor ? el.richEditor.innerHTML : '';
     const subject = el.emailSubject ? el.emailSubject.value : '';
@@ -149,6 +183,7 @@
       el.wsMetaPreflight.classList.remove('is-ok', 'is-warn', 'is-err');
       el.wsMetaPreflight.classList.add(pf.tokenIssues > 0 ? 'is-err' : issues > 0 ? 'is-warn' : 'is-ok');
     }
+    renderSimpleSendSummary(pf);
     return pf;
   }
 
@@ -258,13 +293,13 @@
       return null;
     }
 
-    if (!hasGoogleSender() && !state.autoSenderUrl) {
+    if (!hasGoogleSender()) {
       if (state.oauthState === 'expired' && GM.showOAuthSessionExpired) GM.showOAuthSessionExpired();
-      else if (GM.openSenderModal) GM.openSenderModal('oauth');
+      else if (GM.openSenderModal) GM.openSenderModal();
       GM.showToast(
         state.oauthState === 'expired'
           ? 'Your Gmail session expired. Reconnect to continue sending.'
-          : 'Connect your Gmail first so emails send automatically.',
+          : 'Connect your Gmail first. Sign-in takes one redirect or popup.',
         'info'
       );
       return null;
@@ -276,26 +311,17 @@
     if (!bccCheck.ok) { GM.showToast(bccCheck.message, 'error'); return null; }
 
     /* Refresh the OAuth token first when it is close to expiring (about 1 hour lifetime) */
-    let useOAuth = hasGoogleSender();
-    if (useOAuth && GM.ensureFreshOAuthToken) {
+    if (GM.ensureFreshOAuthToken) {
       const fresh = await GM.ensureFreshOAuthToken();
       if (!fresh) {
-        useOAuth = false;
-        if (!state.autoSenderUrl) {
-          if (GM.showOAuthSessionExpired) GM.showOAuthSessionExpired();
-          else if (GM.openSenderModal) GM.openSenderModal('oauth');
-          GM.showToast('Your Gmail session expired. Reconnect, then send again.', 'error');
-          return null;
-        }
+        if (GM.showOAuthSessionExpired) GM.showOAuthSessionExpired();
+        else if (GM.openSenderModal) GM.openSenderModal();
+        GM.showToast('Your Gmail session expired. Reconnect, then send again.', 'error');
+        return null;
       }
     }
     if (state.sending) {
       GM.showToast('A send is already in progress. Wait for it to finish.', 'info');
-      return null;
-    }
-    if (!useOAuth && !state.autoSenderUrl) {
-      if (GM.openSenderModal) GM.openSenderModal('oauth');
-      GM.showToast('Connect your Gmail first so emails send automatically.', 'info');
       return null;
     }
 
@@ -308,6 +334,7 @@
     state.sending = true;
     el.sendBulkGmailBtn.disabled = true;
     el.sendSpecificBtn.disabled = true;
+    if (el.simpleSendNowBtn) el.simpleSendNowBtn.disabled = true;
     el.testSendBtn && (el.testSendBtn.disabled = true);
     refreshRunActions();
 
@@ -359,87 +386,37 @@
     };
 
     try {
-      if (useOAuth) {
-        /* ---------- Gmail REST API: sequential with throttle + retry/backoff ---------- */
-        let expiredAt = -1;
-        for (let i = 0; i < targets.length; i++) {
-          const person = targets[i];
-          const toEmail = normalizeEmail(person.email);
-          await waitForDomainSlot(toEmail);
-          const final = await withRetry(
-            (attempt) => GM.sendOneViaOAuth(person, payload, { ...options, stripCcBcc: testMode || options.stripCcBcc }),
-            throttle.retries,
-            (attempt, backoff, detail) => {
-              if (!quiet) appendDeliveryLog(toEmail, false, `${detail}, retrying in ${(backoff / 1000).toFixed(1)}s`, { label: 'RETRY', attempt });
-            }
-          );
-          markDomainSent(toEmail);
-          record(person, final, final.attempt);
-          if (final.sessionExpired) {
-            /* Stop hitting Gmail with a dead token; mark the rest as not sent so Retry Failed Only can finish them */
-            sessionExpiredDuringRun = true;
-            expiredAt = i;
-            break;
+      /* Gmail API through the broker or the browser access token: sequential with throttle and retry */
+      let expiredAt = -1;
+      for (let i = 0; i < targets.length; i++) {
+        const person = targets[i];
+        const toEmail = normalizeEmail(person.email);
+        await waitForDomainSlot(toEmail);
+        const final = await withRetry(
+          (attempt) => GM.sendOneViaOAuth(person, payload, { ...options, stripCcBcc: testMode || options.stripCcBcc }),
+          throttle.retries,
+          (attempt, backoff, detail) => {
+            if (!quiet) appendDeliveryLog(toEmail, false, `${detail}, retrying in ${(backoff / 1000).toFixed(1)}s`, { label: 'RETRY', attempt });
           }
-          if (throttle.delayMs > 0 && i < targets.length - 1) await sleep(throttle.delayMs);
+        );
+        markDomainSent(toEmail);
+        record(person, final, final.attempt);
+        if (final.sessionExpired) {
+          /* Stop hitting Gmail with a dead token; mark the rest as not sent so Retry Failed Only can finish them */
+          sessionExpiredDuringRun = true;
+          expiredAt = i;
+          break;
         }
-        if (expiredAt >= 0) {
-          for (let j = expiredAt + 1; j < targets.length; j++) {
-            record(targets[j], {
-              ok: false,
-              retryable: false,
-              sessionExpired: true,
-              detail: 'Not sent: Gmail session expired. Reconnect, then use Retry Failed Only.',
-            }, 1);
-          }
-        }
-      } else {
-        /* ---------- Standalone Apps Script: batches with retry/backoff ---------- */
-        const BATCH_SIZE = 15;
-        for (let i = 0; i < targets.length; i += BATCH_SIZE) {
-          const batch = targets.slice(i, i + BATCH_SIZE);
-          for (const person of batch) await waitForDomainSlot(person.email);
-          let batchResult = null;
-          let batchError = '';
-
-          for (let attempt = 1; attempt <= throttle.retries + 1; attempt++) {
-            try {
-              const { results: scriptResults } = await GM.sendBatchViaScript(batch, payload, batchId);
-              batchResult = scriptResults;
-              break;
-            } catch (err) {
-              batchError = err.message || 'Script request failed';
-              if (attempt <= throttle.retries && err.retryable) {
-                const backoff = Math.min(8000, 400 * Math.pow(2, attempt - 1)) + Math.floor(Math.random() * 250);
-                if (!quiet) appendDeliveryLog(`batch ${Math.floor(i / BATCH_SIZE) + 1}`, false, `${batchError}, retrying in ${(backoff / 1000).toFixed(1)}s`, { label: 'RETRY', attempt });
-                await sleep(backoff);
-                continue;
-              }
-              break;
-            }
-          }
-
-          if (batchResult) {
-            batch.forEach((person) => {
-              const email = normalizeEmail(person.email);
-              const found = batchResult.find((r) => String(r.email || '').toLowerCase() === email);
-              markDomainSent(email);
-              if (found) {
-                record(person, {
-                  ok: Boolean(found.ok),
-                  detail: found.ok ? (found.duplicate ? 'Already sent (idempotent duplicate skipped)' : 'Sent via Gmail Script') : (found.error || 'Failed'),
-                }, 1);
-              } else {
-                record(person, { ok: false, detail: 'No result returned by script for this recipient.' }, 1);
-              }
-            });
-          } else {
-            batch.forEach((person) => {
-              markDomainSent(person.email);
-              record(person, { ok: false, detail: batchError || 'Script request failed' }, throttle.retries + 1);
-            });
-          }
-          if (throttle.delayMs > 0 && i + BATCH_SIZE < targets.length) await sleep(Math.max(throttle.delayMs, 250));
+        if (throttle.delayMs > 0 && i < targets.length - 1) await sleep(throttle.delayMs);
+      }
+      if (expiredAt >= 0) {
+        for (let j = expiredAt + 1; j < targets.length; j++) {
+          record(targets[j], {
+            ok: false,
+            retryable: false,
+            sessionExpired: true,
+            detail: 'Not sent: Gmail session expired. Reconnect, then use Retry Failed Only.',
+          }, 1);
         }
       }
     } catch (err) {
@@ -450,6 +427,7 @@
       el.sendBulkGmailBtn.disabled = false;
       el.sendSpecificBtn.disabled = false;
       if (el.testSendBtn) el.testSendBtn.disabled = false;
+      updatePreflight();
     }
 
     const sentCount = results.filter((r) => r.ok).length;
@@ -459,7 +437,7 @@
       startedAt,
       finishedAt: new Date().toISOString(),
       subject: payload.subject,
-      mode: testMode ? 'test' : (el.sendTargetMode ? el.sendTargetMode.value : 'valid'),
+      mode: testMode ? 'test' : getActiveTargetMode(),
       testMode,
       total: targets.length,
       sent: sentCount,
@@ -519,9 +497,9 @@
       GM.showToast('Nothing to retry. Every recipient succeeded.', 'info');
       return;
     }
-    if (!hasGoogleSender() && !state.autoSenderUrl) {
+    if (!hasGoogleSender()) {
       if (state.oauthState === 'expired' && GM.showOAuthSessionExpired) GM.showOAuthSessionExpired();
-      else if (GM.openSenderModal) GM.openSenderModal('oauth');
+      else if (GM.openSenderModal) GM.openSenderModal();
       GM.showToast('Reconnect your Gmail first, then retry the failed recipients.', 'info');
       return;
     }
@@ -609,9 +587,9 @@
 
   /* ---------- Test send to self ---------- */
   function testSendToSelf() {
-    if (!hasGoogleSender() && !state.autoSenderUrl) {
+    if (!hasGoogleSender()) {
       if (state.oauthState === 'expired' && GM.showOAuthSessionExpired) GM.showOAuthSessionExpired();
-      else if (GM.openSenderModal) GM.openSenderModal('oauth');
+      else if (GM.openSenderModal) GM.openSenderModal();
       GM.showToast(
         state.oauthState === 'expired'
           ? 'Your Gmail session expired. Reconnect to send a test email.'
@@ -742,8 +720,8 @@
     if (Number.isNaN(due.getTime())) { GM.showToast('That schedule date is invalid.', 'error'); return; }
     if (due.getTime() <= Date.now()) { GM.showToast('Choose a time in the future.', 'error'); return; }
 
-    const targets = rawTargetsByMode(el.sendTargetMode.value).filter((r) => !isSuppressed(r.email));
-    if (targets.length === 0) { GM.showToast('No recipients available for this send mode (suppressed addresses are excluded).', 'error'); return; }
+    const targets = effectiveTargetsByMode(getActiveTargetMode());
+    if (targets.length === 0) { GM.showToast('No valid, unsuppressed recipients match this audience.', 'error'); return; }
 
     const payload = GM.getComposerPayload();
     const ccCheck = GM.validateEmailField(payload.cc, 'Cc');
@@ -768,7 +746,7 @@
     if (GM.showWorkspaceView) GM.showWorkspaceView('scheduled');
     el.scheduleDateTime.value = '';
     GM.showToast(`Scheduled “${job.subject}” for ${GM.formatScheduleDate(job.due)} (${localTimezoneLabel()}).`, 'success');
-    if (!hasGoogleSender() && !state.autoSenderUrl) {
+    if (!hasGoogleSender()) {
       GM.showToast('Reminder: connect your Gmail before the scheduled time so it can send automatically. Keep this browser tab open.', 'info');
     }
   }
@@ -827,11 +805,11 @@
     const dueJobs = state.scheduled.filter((job) => !job.paused && new Date(job.due).getTime() <= Date.now());
     if (dueJobs.length === 0) return;
 
-    if (!hasGoogleSender() && !state.autoSenderUrl) {
+    if (!hasGoogleSender()) {
       dueJobs.forEach((job) => {
         if (state.warnedScheduleIds.has(job.id)) return;
         state.warnedScheduleIds.add(job.id);
-        GM.showToast(`Scheduled email “${job.subject}” is due, but no Gmail sender is connected.`, 'error');
+        GM.showToast(`Scheduled email “${job.subject}” is due, but no Gmail account is connected.`, 'error');
       });
       return;
     }
@@ -886,6 +864,32 @@
     GM.savePrefs();
   }
 
+  function startBulkSend() {
+    const pf = updatePreflight();
+    const targets = pf.effective;
+    if (targets.length === 0) {
+      const msg = pf.mode === 'selected'
+        ? 'No recipients are selected. Tick recipients in the Recipients tab first.'
+        : 'No valid, unsuppressed recipients match this audience.';
+      GM.showToast(msg, 'error');
+      return;
+    }
+    if (hasGoogleSender()) {
+      const extra = pf.tokenIssues ? `\n\nWarning: ${pf.tokenIssues} unknown or malformed token(s) will be removed or fall back to defaults.` : '';
+      const nameNote = pf.missingNames ? `\n${pf.missingNames} recipient(s) have no name and will use “${GM.FALLBACK_NAME}”.` : '';
+      const suppNote = pf.suppressed ? `\n${pf.suppressed} suppressed address(es) will be skipped.` : '';
+      const invalidNote = pf.invalidExcluded ? `\n${pf.invalidExcluded} invalid address(es) will be skipped.` : '';
+      if (!confirm(`Send "${el.emailSubject.value.trim() || 'this email'}" to ${targets.length} recipient(s) now?${suppNote}${invalidNote}${nameNote}${extra}`)) return;
+    }
+    dispatchToGmail(targets);
+  }
+
+  function openDeliverySend() {
+    if (GM.switchTab) GM.switchTab('delivery');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => el.simpleTargetMode?.focus({ preventScroll: true }), 180);
+  }
+
   /* ---------- Event wiring ---------- */
   function initDelivery() {
     /* Suppression list */
@@ -925,20 +929,12 @@
     el.progressTestBtn?.addEventListener('click', testSendToSelf);
 
     /* Main send / specific send */
-    el.sendBulkGmailBtn.addEventListener('click', () => {
-      const pf = updatePreflight();
-      const targets = effectiveTargetsByMode(el.sendTargetMode.value);
-      if (targets.length === 0) {
-        GM.showToast('No recipients available for this send mode (suppressed addresses are excluded).', 'error');
-        return;
-      }
-      if ((hasGoogleSender() || state.autoSenderUrl)) {
-        const extra = pf.tokenIssues ? `\n\nWarning: ${pf.tokenIssues} unknown/malformed token(s) will be removed or fall back to defaults.` : '';
-        const nameNote = pf.missingNames ? `\n${pf.missingNames} recipient(s) have no name and will use “${GM.FALLBACK_NAME}”.` : '';
-        const suppNote = pf.suppressed ? `\n${pf.suppressed} suppressed address(es) will be skipped.` : '';
-        if (!confirm(`Send "${el.emailSubject.value.trim() || 'this email'}" to ${targets.length} recipient(s) now?${suppNote}${nameNote}${extra}`)) return;
-      }
-      dispatchToGmail(targets);
+    el.sendBulkGmailBtn.addEventListener('click', startBulkSend);
+    el.simpleSendNowBtn?.addEventListener('click', startBulkSend);
+    el.simpleReviewSendBtn?.addEventListener('click', openDeliverySend);
+    el.simpleTargetMode?.addEventListener('change', () => {
+      if (GM.updatePreflight) GM.updatePreflight();
+      if (GM.updateRecipientToLabel) GM.updateRecipientToLabel();
     });
 
     el.sendSpecificBtn.addEventListener('click', () => {
@@ -981,6 +977,8 @@
     dispatchToGmail,
     updatePreflight,
     computePreflight,
+    getActiveTargetMode,
+    renderSimpleSendSummary,
     effectiveTargetsByMode,
     rawTargetsByMode,
     isSuppressed,

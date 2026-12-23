@@ -160,6 +160,7 @@
     const visibleSelected = filtered.filter((r) => state.selectedEmails.has(normalizeEmail(r.email))).length;
     el.selectAllCheckbox.checked = visibleSelected === filtered.length;
     el.selectAllCheckbox.indeterminate = visibleSelected > 0 && visibleSelected < filtered.length;
+    if (GM.updatePreflight) GM.updatePreflight();
   }
 
   function renderTable() {
