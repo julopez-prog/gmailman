@@ -57,7 +57,7 @@
     }
     if (el.studioSummary) {
       if (label) {
-        el.studioSummary.textContent = `${label.toUpperCase()} / 20 TEMPLATES`;
+        el.studioSummary.textContent = `${label.toUpperCase()} / ${Object.keys(GM.SAMPLE_TEMPLATES).length} TEMPLATES`;
         el.studioSummary.classList.add('is-ok');
       } else {
         el.studioSummary.textContent = 'NO TEMPLATE SELECTED';

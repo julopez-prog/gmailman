@@ -1029,8 +1029,77 @@
     return `=?UTF-8?B?${utf8ToBase64(String(subject || '').replace(/[\r\n]+/g, ' '))}?=`;
   }
 
-  /* Build an RFC 2822 MIME message with inline images, Cc/Bcc and confidential headers */
-  function buildMimeMessage({ from, to, cc, bcc, subject, html, confidential }) {
+  function wrapBase64Lines(b64) {
+    return String(b64 || '').replace(/(.{76})/g, '$1\r\n');
+  }
+
+  const ATTACHMENT_MIME_BY_EXT = {
+    pdf: 'application/pdf',
+    zip: 'application/zip',
+    rar: 'application/vnd.rar',
+    '7z': 'application/x-7z-compressed',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    csv: 'text/csv',
+    txt: 'text/plain',
+    json: 'application/json',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    svg: 'image/svg+xml',
+    mp3: 'audio/mpeg',
+    mp4: 'video/mp4',
+    mov: 'video/quicktime',
+  };
+
+  function normalizeAttachmentMime(mime, filename) {
+    const clean = String(mime || '').split(';')[0].trim().toLowerCase();
+    if (/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/.test(clean)) return clean;
+    const match = /\.([a-z0-9]{1,8})$/i.exec(String(filename || '').trim());
+    return ATTACHMENT_MIME_BY_EXT[match ? match[1].toLowerCase() : ''] || 'application/octet-stream';
+  }
+
+  function cleanAttachmentFilename(filename) {
+    return String(filename || 'attachment').replace(/[\r\n]+/g, ' ').replace(/[\\/]+/g, '_').trim() || 'attachment';
+  }
+
+  function encodeRfc5987(value) {
+    return encodeURIComponent(value).replace(/['()*]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+  }
+
+  function attachmentDisposition(filename) {
+    const clean = cleanAttachmentFilename(filename);
+    const fallback = clean.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_') || 'attachment';
+    if (fallback === clean) return `filename="${fallback}"`;
+    return `filename="${fallback}"; filename*=UTF-8''${encodeRfc5987(clean)}`;
+  }
+
+  function buildAttachmentPart(att) {
+    if (!att || typeof att !== 'object') return '';
+    const dataUrl = String(att.dataUrl || '');
+    const comma = dataUrl.indexOf(',');
+    const b64 = (comma >= 0 ? dataUrl.slice(comma + 1) : '').replace(/\s+/g, '');
+    if (!b64) return '';
+    const name = cleanAttachmentFilename(att.name);
+    const asciiName = name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_') || 'attachment';
+    const mime = normalizeAttachmentMime(att.mime, name);
+    return [
+      `Content-Type: ${mime}; name="${asciiName}"`,
+      'Content-Transfer-Encoding: base64',
+      `Content-Disposition: attachment; ${attachmentDisposition(name)}`,
+      '',
+      wrapBase64Lines(b64),
+    ].join('\r\n');
+  }
+
+  /* Build an RFC 2822 MIME message with inline images, attachments, Cc/Bcc and confidential headers */
+  function buildMimeMessage({ from, to, cc, bcc, subject, html, confidential, attachments }) {
     const relatedParts = [];
     let imgIndex = 0;
 
@@ -1062,32 +1131,48 @@
       'MIME-Version: 1.0',
     ].filter(Boolean);
 
-    if (relatedParts.length === 0) {
-      return [
-        ...headers,
-        'Content-Type: text/html; charset="UTF-8"',
-        'Content-Transfer-Encoding: base64',
-        '',
-        utf8ToBase64(htmlWithCids).replace(/(.{76})/g, '$1\r\n'),
-      ].join('\r\n');
-    }
-
-    const boundary = `----=_GM_MAILMAN_MIME_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const htmlPart = [
       'Content-Type: text/html; charset="UTF-8"',
       'Content-Transfer-Encoding: base64',
       '',
-      utf8ToBase64(htmlWithCids).replace(/(.{76})/g, '$1\r\n'),
+      wrapBase64Lines(utf8ToBase64(htmlWithCids)),
     ].join('\r\n');
 
+    const stamp = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    let entityHeaders;
+    let entityBody;
+    if (relatedParts.length > 0) {
+      const relatedBoundary = `----=_GM_MAILMAN_REL_${stamp}`;
+      entityHeaders = [`Content-Type: multipart/related; boundary="${relatedBoundary}"`];
+      entityBody = [
+        `--${relatedBoundary}`,
+        htmlPart,
+        ...relatedParts.map((part) => `--${relatedBoundary}\r\n${part}`),
+        `--${relatedBoundary}--`,
+      ].join('\r\n');
+    } else {
+      entityHeaders = ['Content-Type: text/html; charset="UTF-8"', 'Content-Transfer-Encoding: base64'];
+      entityBody = wrapBase64Lines(utf8ToBase64(htmlWithCids));
+    }
+
+    const attachmentParts = (Array.isArray(attachments) ? attachments : [])
+      .map((att) => buildAttachmentPart(att))
+      .filter(Boolean);
+
+    if (attachmentParts.length === 0) {
+      return [...headers, ...entityHeaders, '', entityBody].join('\r\n');
+    }
+
+    const mixedBoundary = `----=_GM_MAILMAN_MIXED_${stamp}`;
+    const bodyPart = [...entityHeaders, '', entityBody].join('\r\n');
     return [
       ...headers,
-      `Content-Type: multipart/related; boundary="${boundary}"`,
+      `Content-Type: multipart/mixed; boundary="${mixedBoundary}"`,
       '',
-      `--${boundary}`,
-      htmlPart,
-      ...relatedParts.map((part) => `--${boundary}\r\n${part}`),
-      `--${boundary}--`,
+      `--${mixedBoundary}`,
+      bodyPart,
+      ...attachmentParts.map((part) => `--${mixedBoundary}\r\n${part}`),
+      `--${mixedBoundary}--`,
     ].join('\r\n');
   }
 
@@ -1115,6 +1200,7 @@
       subject,
       html,
       confidential: payload.confidential,
+      attachments: Array.isArray(payload.attachments) ? payload.attachments : [],
     });
     return { toEmail, raw: utf8ToBase64Url(mime) };
   }

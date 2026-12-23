@@ -28,7 +28,7 @@ const STATE_TTL_SECONDS = 600;
 const DEFAULT_SESSION_TTL_DAYS = 30;
 const MAX_SESSION_TTL_DAYS = 90;
 const DEFAULT_APP_RETURN = '/';
-const MAX_RAW_LENGTH = 4 * 1024 * 1024; /* 4 MB base64url MIME */
+const MAX_RAW_LENGTH = 36 * 1024 * 1024; /* 25 MB MIME plus base64url overhead and headers */
 
 /* ============================================================
    SMALL HELPERS

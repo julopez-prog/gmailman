@@ -76,6 +76,23 @@
     ctx.restore();
   }
 
+  function ovalLeaf(ctx, x, y, rx, ry, rot, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(6, 45, 39, 0.42)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-rx * 0.78, 0);
+    ctx.lineTo(rx * 0.78, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function bat(ctx, x, y, s, color) {
     ctx.save();
     ctx.fillStyle = color;
@@ -194,6 +211,24 @@
       ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); ctx.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2); ctx.stroke();
       ctx.fillStyle = color;
       ctx.beginPath(); ctx.arc(x + Math.cos(a) * r2, y + Math.sin(a) * r2, 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function starOfDavid(ctx, cx, cy, r, color, lineWidth = 2) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    for (const start of [-Math.PI / 2, Math.PI / 2]) {
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = start + (i * Math.PI * 2) / 3;
+        const px = cx + Math.cos(a) * r;
+        const py = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -406,6 +441,101 @@
       lantern(ctx, 1110, 120, 38, 50, '#f2c94c', '#f7e6b0');
       title(ctx, 72, 176, 'EID MUBARAK', 'RAMADAN & EID CELEBRATION', '#f2c94c', '#d9f2e6', 66);
     },
+
+    diwali(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#1a0c2b'], [0.55, '#3a1754'], [1, '#7a2818']]);
+      /* rangoli arcs */
+      ctx.strokeStyle = 'rgba(246, 166, 35, 0.32)'; ctx.lineWidth = 2;
+      for (const rr of [70, 126, 182]) { ctx.beginPath(); ctx.arc(1006, 386, rr, Math.PI, Math.PI * 2); ctx.stroke(); }
+      /* string lights */
+      ctx.strokeStyle = 'rgba(255, 228, 168, 0.45)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, 34); ctx.quadraticCurveTo(300, 92, 600, 42); ctx.quadraticCurveTo(900, 4, 1200, 74); ctx.stroke();
+      for (let i = 0; i < 17; i++) {
+        const x = 36 + i * 70;
+        const y = 46 + Math.sin(i * 0.8) * 22;
+        const glow = ctx.createRadialGradient(x, y, 2, x, y, 24);
+        glow.addColorStop(0, 'rgba(255, 211, 110, 0.9)'); glow.addColorStop(1, 'rgba(255, 211, 110, 0)');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe3a8'; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      /* diya lamps */
+      for (const [dx, dy, s] of [[850, 320, 1], [978, 336, 0.82], [1094, 312, 0.92]]) {
+        ctx.fillStyle = '#f6a623'; ctx.beginPath(); ctx.ellipse(dx, dy, 42 * s, 16 * s, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b45a12'; ctx.beginPath(); ctx.ellipse(dx, dy + 6 * s, 32 * s, 7 * s, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd56a'; ctx.beginPath();
+        ctx.moveTo(dx, dy - 12 * s);
+        ctx.quadraticCurveTo(dx + 17 * s, dy - 40 * s, dx, dy - 60 * s);
+        ctx.quadraticCurveTo(dx - 17 * s, dy - 40 * s, dx, dy - 12 * s);
+        ctx.fill();
+      }
+      title(ctx, 72, 176, 'FESTIVAL OF LIGHTS', 'DIWALI CELEBRATION', '#ffe3a8', '#f6a623', 60);
+    },
+
+    hanukkah(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#071a3c'], [0.58, '#15336a'], [1, '#0d2350']]);
+      const r = rng(67);
+      ctx.fillStyle = 'rgba(242, 193, 78, 0.6)';
+      for (let i = 0; i < 34; i++) { ctx.beginPath(); ctx.arc(r() * w, r() * 250, 1 + r() * 1.8, 0, Math.PI * 2); ctx.fill(); }
+      starOfDavid(ctx, 760, 96, 34, 'rgba(242, 193, 78, 0.5)', 2.5);
+      starOfDavid(ctx, 1110, 70, 26, 'rgba(242, 193, 78, 0.42)', 2);
+      /* menorah */
+      ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(984, 330); ctx.lineTo(984, 214); ctx.stroke();
+      ctx.fillStyle = '#f2c14e'; ctx.fillRect(930, 328, 108, 7);
+      for (let i = -4; i <= 4; i++) {
+        const x = 984 + i * 28;
+        const y = i === 0 ? 170 : 194;
+        ctx.beginPath(); ctx.moveTo(984, 280); ctx.quadraticCurveTo(x, 272, x, y + 14); ctx.stroke();
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(x - 4, y, 8, 16);
+        ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.ellipse(x, y - 10, 4, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.25)'; ctx.beginPath(); ctx.arc(x, y - 10, 15, 0, Math.PI * 2); ctx.fill();
+      }
+      title(ctx, 72, 176, 'EIGHT NIGHTS', 'HANUKKAH CELEBRATION', '#ffffff', '#f2c14e', 62);
+    },
+
+    graduation(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#0b1535'], [0.55, '#1d3273'], [1, '#5a223c']]);
+      const r = rng(73);
+      const cols = ['#f5b942', '#ffffff', '#ca3535', '#93c5fd'];
+      for (let i = 0; i < 42; i++) {
+        ctx.save(); ctx.translate(620 + r() * 540, 24 + r() * 310); ctx.rotate(r() * 3); ctx.fillStyle = cols[i % 4]; ctx.globalAlpha = 0.78; ctx.fillRect(-5, -3, 11, 6); ctx.restore();
+      }
+      /* mortarboard */
+      ctx.save(); ctx.translate(932, 164); ctx.rotate(-0.08);
+      ctx.fillStyle = '#0a1230'; ctx.beginPath(); ctx.ellipse(0, 44, 86, 26, 0, 0, Math.PI * 2); ctx.fill();
+      poly(ctx, [[-128, -4], [0, -64], [128, -4], [0, 56]], '#111c3f');
+      poly(ctx, [[-102, -3], [0, -50], [102, -3], [0, 43]], '#1f336b');
+      ctx.strokeStyle = '#f5b942'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(92, -4); ctx.quadraticCurveTo(118, 32, 108, 78); ctx.stroke();
+      ctx.fillStyle = '#f5b942'; ctx.beginPath(); ctx.arc(108, 84, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      /* diploma scroll */
+      ctx.save(); ctx.translate(760, 292); ctx.rotate(-0.32);
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(-88, -18, 176, 36);
+      ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.ellipse(-88, 0, 9, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ca3535'; ctx.fillRect(22, -18, 18, 36);
+      ctx.restore();
+      title(ctx, 72, 176, 'CONGRATULATIONS', 'GRADUATION & YEAR-END', '#fff7e6', '#f5b942', 60);
+    },
+
+    earthDay(ctx, w, h) {
+      vGrad(ctx, w, h, [[0, '#062d27'], [0.6, '#0d5848'], [1, '#1f7a4c']]);
+      /* globe */
+      const gx = 966, gy = 176, gr = 92;
+      const halo = ctx.createRadialGradient(gx, gy, gr * 0.7, gx, gy, gr * 1.7);
+      halo.addColorStop(0, 'rgba(134, 239, 172, 0.35)'); halo.addColorStop(1, 'rgba(134, 239, 172, 0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(gx, gy, gr * 1.7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0e7490'; ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath(); ctx.ellipse(gx - 38, gy - 34, 34, 22, 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(gx + 22, gy + 22, 40, 24, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(gx - 48, gy + 44, 18, 12, 0.2, 0, Math.PI * 2); ctx.fill();
+      /* leaves */
+      ovalLeaf(ctx, 700, 250, 22, 11, -0.55, '#86efac');
+      ovalLeaf(ctx, 760, 290, 16, 8, 0.35, '#4ade80');
+      ovalLeaf(ctx, 1108, 286, 22, 11, 0.5, '#bbf7d0');
+      ovalLeaf(ctx, 1058, 306, 15, 8, -0.3, '#86efac');
+      title(ctx, 72, 176, 'FOR THE PLANET', 'EARTH DAY & GREEN WEEK', '#f0fdf4', '#86efac', 62);
+    },
   };
 
   /* Footer art generated from a shared template + small per-theme motif */
@@ -420,6 +550,28 @@
     autumn: ['#4a220e', 'AUTUMN HARVEST / DINNER DETAILS', '#fff3dc', '#ffcf8f', (ctx) => { leaf(ctx, 130, 130, 40, 0.5, '#f59e0b'); leaf(ctx, 1070, 120, 36, -0.6, '#ef4444'); leaf(ctx, 200, 180, 22, 1.2, '#fbbf24'); }],
     school: ['#1e3a33', 'BACK TO SCHOOL / ORIENTATION', '#f6f3e8', '#f5b942', (ctx) => { ctx.strokeStyle = 'rgba(244,241,230,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(130, 130, 26, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(112, 130); ctx.lineTo(148, 130); ctx.moveTo(130, 112); ctx.lineTo(130, 148); ctx.stroke(); ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(1070, 140, 24, 0, Math.PI * 2); ctx.fill(); }],
     eid: ['#05342a', 'EID MUBARAK / RAMADAN & EID', '#f2c94c', '#d9f2e6', (ctx) => { crescent(ctx, 140, 120, 40, '#f2c94c', '#05342a'); star(ctx, 186, 90, 11, '#f2c94c'); crescent(ctx, 1060, 120, 40, '#f2c94c', '#05342a'); star(ctx, 1106, 90, 11, '#f2c94c'); }],
+    diwali: ['#200e30', 'DIWALI / FESTIVAL OF LIGHTS', '#ffe3a8', '#f6a623', (ctx) => {
+      for (const dx of [128, 1076]) {
+        ctx.fillStyle = '#f6a623'; ctx.beginPath(); ctx.ellipse(dx, 146, 34, 13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd56a'; ctx.beginPath(); ctx.moveTo(dx, 134); ctx.quadraticCurveTo(dx + 15, 110, dx, 92); ctx.quadraticCurveTo(dx - 15, 110, dx, 134); ctx.fill();
+      }
+    }],
+    hanukkah: ['#0c2350', 'HANUKKAH / FESTIVAL OF LIGHTS', '#ffffff', '#f2c14e', (ctx) => { starOfDavid(ctx, 136, 124, 32, 'rgba(242, 193, 78, 0.8)', 3); starOfDavid(ctx, 1066, 114, 28, 'rgba(242, 193, 78, 0.8)', 3); }],
+    graduation: ['#14204a', 'CONGRATULATIONS / CLASS OF 2026', '#fff7e6', '#f5b942', (ctx) => {
+      for (const [cx, cy] of [[132, 118], [1074, 138]]) {
+        poly(ctx, [[cx - 44, cy], [cx, cy - 24], [cx + 44, cy], [cx, cy + 24]], '#f5b942');
+        ctx.strokeStyle = '#fff7e6'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx + 30, cy + 2); ctx.lineTo(cx + 36, cy + 34); ctx.stroke();
+      }
+      const r = rng(83);
+      for (let i = 0; i < 24; i++) { ctx.fillStyle = i % 2 ? '#f5b942' : '#ffffff'; ctx.fillRect(60 + r() * 1080, 30 + r() * 170, 6, 4); }
+    }],
+    earthDay: ['#0b3b32', 'EARTH DAY / GREEN WEEK', '#f0fdf4', '#86efac', (ctx) => {
+      ctx.fillStyle = '#0e7490'; ctx.beginPath(); ctx.arc(136, 116, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#86efac'; ctx.beginPath(); ctx.ellipse(126, 108, 14, 9, 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(144, 128, 15, 9, -0.3, 0, Math.PI * 2); ctx.fill();
+      ovalLeaf(ctx, 1072, 118, 22, 11, -0.6, '#86efac');
+      ovalLeaf(ctx, 1020, 152, 15, 8, 0.4, '#bbf7d0');
+    }],
   };
 
   const cache = {};

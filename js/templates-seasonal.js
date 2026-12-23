@@ -1,6 +1,6 @@
 /* ============================================================
    G-MAILMAN - SEASONAL & HOLIDAY EMAIL TEMPLATES
-   Ten occasion templates with their own palette, card theme
+   Fourteen occasion templates with their own palette, card theme
    metadata, themed canvas artwork and visual identity.
    Each template exposes:
      .html        → full holiday-styled email HTML (lazy)
@@ -32,6 +32,10 @@
     autumn: { outerBg: '#fbf1e4', cardBg: '#fffaf3', border: '#ecd2b3', top: '#8a3d16', ink: '#3a1e0e', body: '#52301c', muted: '#866451', accent: '#b45309', accentText: '#ffffff', detailBg: '#5b2c12', detailInk: '#fff3dc', detailLine: '#7a4426', tagBg: '#b45309', tagInk: '#fff3dc', footerTop: '#866451' },
     school: { outerBg: '#f1f4f2', cardBg: '#fbfbf8', border: '#d6ddd8', top: '#f5b942', ink: '#1e2f2a', body: '#374a44', muted: '#647a73', accent: '#1e6b52', accentText: '#ffffff', detailBg: '#1e3a33', detailInk: '#f6f3e8', detailLine: '#34564d', tagBg: '#f5b942', tagInk: '#1e2a26', footerTop: '#647a73' },
     eid: { outerBg: '#eef7f2', cardBg: '#f9fcfa', border: '#c8e2d5', top: '#0f6b52', ink: '#0d2c24', body: '#2e4f45', muted: '#5f7f75', accent: '#0f6b52', accentText: '#ffffff', detailBg: '#063b2f', detailInk: '#f2c94c', detailLine: '#155a48', tagBg: '#0f6b52', tagInk: '#f2c94c', footerTop: '#5f7f75' },
+    diwali: { outerBg: '#170d22', cardBg: '#221330', border: '#3d2852', top: '#f6a623', ink: '#fff6e8', body: '#e9d9f2', muted: '#b9a3c9', accent: '#f6a623', accentText: '#2a1206', detailBg: '#2d193d', detailInk: '#ffe4b8', detailLine: '#462a5c', tagBg: '#f6a623', tagInk: '#2a1206', footerTop: '#b9a3c9' },
+    hanukkah: { outerBg: '#eef3fb', cardBg: '#ffffff', border: '#c9d8ef', top: '#1d4ed8', ink: '#14213d', body: '#33415c', muted: '#64748b', accent: '#1d4ed8', accentText: '#ffffff', detailBg: '#102a56', detailInk: '#e8f0ff', detailLine: '#24457f', tagBg: '#f2c14e', tagInk: '#102a56', footerTop: '#64748b' },
+    graduation: { outerBg: '#eef1f6', cardBg: '#ffffff', border: '#cfd6e4', top: '#1e3a8a', ink: '#101828', body: '#344054', muted: '#667085', accent: '#b45309', accentText: '#ffffff', detailBg: '#101f3d', detailInk: '#fef3c7', detailLine: '#24376a', tagBg: '#f5b942', tagInk: '#101f3d', footerTop: '#667085' },
+    earthDay: { outerBg: '#eefaf4', cardBg: '#ffffff', border: '#c5e7d6', top: '#0f766e', ink: '#0b2b24', body: '#23483f', muted: '#5d7c73', accent: '#15803d', accentText: '#ffffff', detailBg: '#0b3b32', detailInk: '#e9fbf4', detailLine: '#1b5a4d', tagBg: '#bbf7d0', tagInk: '#0b3b32', footerTop: '#5d7c73' },
   };
 
   const COPY = {
@@ -124,6 +128,42 @@
       p2: 'Your presence would make the celebration complete.',
       details: [['Date', 'Friday, March 20'], ['Time', '6:00 PM onwards'], ['Venue', 'Crescent Hall']],
       cta: 'Join the Gathering', closing: 'Peace, blessings, and warm wishes.',
+    },
+    diwali: {
+      label: 'Diwali / Festival of Lights', desc: 'Lit lamps, marigold gold & rangoli arcs', category: 'holidays', badge: '✦', accent: '#f6a623',
+      subject: 'Diwali Celebration: Join Us for the Festival of Lights',
+      eyebrow: 'DIWALI / FESTIVAL OF LIGHTS', headline: 'Happy Diwali, {{name}}!',
+      p1: 'We are lighting lamps on the porch and setting up rangoli by the front steps. Join us for an evening of sweets, music, and time with neighbors.',
+      p2: 'Bring the kids and a friend. We will have a small firework display at 8:00 PM.',
+      details: [['Date', 'Saturday, November 7'], ['Time', '6:00 PM to 9:00 PM'], ['Venue', 'Cedar Community Hall']],
+      cta: 'RSVP for Diwali', closing: 'Wishing you light, peace, and good fortune.',
+    },
+    hanukkah: {
+      label: 'Hanukkah Celebration', desc: 'Menorah lights, midnight blue & gold stars', category: 'holidays', badge: '✡', accent: '#1d4ed8',
+      subject: 'Hanukkah Celebration: Eight Nights of Light',
+      eyebrow: 'HANUKKAH / FESTIVAL OF LIGHTS', headline: 'Happy Hanukkah, {{name}}!',
+      p1: 'We are hosting a latke dinner on the first night. Bring a menorah if you have one; we will light the candles together at sunset.',
+      p2: 'There will be applesauce, sufganiyot, and a table for the kids. Let us know if you can bring a dish.',
+      details: [['Date', 'Friday, December 4'], ['Time', '5:30 PM to 8:00 PM'], ['Venue', 'Maple Room, Northstar Center']],
+      cta: 'RSVP for Hanukkah', closing: 'Wishing you a bright and peaceful holiday season.',
+    },
+    graduation: {
+      label: 'Graduation & Year-End', desc: 'Mortarboards, confetti & gold on deep navy', category: 'seasons', badge: '✦', accent: '#f5b942',
+      subject: 'Congratulations, Class of 2026: Celebration Details',
+      eyebrow: 'GRADUATION / YEAR-END', headline: 'Congratulations, {{name}}!',
+      p1: 'You finished the coursework, the late nights, and the final projects. Join us for a short ceremony and lunch with faculty and guests.',
+      p2: 'Bring your family. We will take group photos after the ceremony and hand out the printed certificates.',
+      details: [['Date', 'Saturday, June 13'], ['Time', '10:00 AM to 1:00 PM'], ['Venue', 'North Hall Auditorium']],
+      cta: 'RSVP for Graduation', closing: 'We are proud of the work you put in this year.',
+    },
+    earthDay: {
+      label: 'Earth Day & Green Week', desc: 'Leaves, a globe & fresh teal green', category: 'seasons', badge: '❧', accent: '#86efac',
+      subject: 'Earth Day Cleanup and Tree Planting',
+      eyebrow: 'EARTH DAY / GREEN WEEK', headline: 'Care for the place we share, {{name}}',
+      p1: 'Meet us at the east gate for a morning cleanup. We will clear the creek path, sort recycling, and plant twelve trees along the fence.',
+      p2: 'Gloves, bags, and water are provided. Wear shoes you do not mind getting muddy and bring a refillable bottle.',
+      details: [['Date', 'Saturday, April 18'], ['Time', '8:00 AM to 12:00 PM'], ['Venue', 'East Gate, Riverview Park']],
+      cta: 'Volunteer for Earth Day', closing: 'Thank you for helping keep the neighborhood green.',
     },
   };
 

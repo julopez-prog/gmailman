@@ -118,11 +118,12 @@
       if (pf.mode === 'selected') parts.push('Only ticked recipients are included.');
       if (pf.invalidExcluded) parts.push(`${pf.invalidExcluded} invalid address${plural(pf.invalidExcluded)} excluded.`);
       if (pf.suppressed) parts.push(`${pf.suppressed} suppressed address${plural(pf.suppressed)} excluded.`);
+      if (pf.attachmentError) parts.push(pf.attachmentError);
       if (!hasGoogleSender()) parts.push('Connect your Gmail before sending.');
       text = parts.join(' ');
     }
     el.simpleSendSummary.textContent = text;
-    if (el.simpleSendNowBtn) el.simpleSendNowBtn.disabled = count === 0 || state.sending;
+    if (el.simpleSendNowBtn) el.simpleSendNowBtn.disabled = count === 0 || state.sending || Boolean(pf.attachmentError);
   }
 
   /* ---------- Preflight ---------- */
@@ -149,6 +150,7 @@
       tokenIssues: tokenCheck.total,
       tokenNames: GM.tokens.describeUnknown(`${html}\n${subject}`),
       altMissing,
+      attachmentError: GM.getAttachmentLimitError ? GM.getAttachmentLimitError(state.attachments) : '',
       effective,
     };
   }
@@ -170,18 +172,19 @@
     if (el.brandStatus) GM.brandKit.renderBrandStatus();
 
     /* Header summary and ribbon tab badge keep the counts visible from other tabs */
-    const issues = pf.tokenIssues + pf.altMissing;
+    const issues = pf.tokenIssues + pf.altMissing + (pf.attachmentError ? 1 : 0);
+    const hasBlockingError = pf.tokenIssues > 0 || Boolean(pf.attachmentError);
     if (el.pfSummary) {
       el.pfSummary.textContent = `${pf.sendCount} TO SEND / ${issues === 0 ? 'READY' : `${issues} ISSUE${issues === 1 ? '' : 'S'}`}`;
       el.pfSummary.classList.remove('is-ok', 'is-warn', 'is-err');
-      if (pf.tokenIssues > 0) el.pfSummary.classList.add('is-err');
+      if (hasBlockingError) el.pfSummary.classList.add('is-err');
       else if (issues > 0) el.pfSummary.classList.add('is-warn');
       else el.pfSummary.classList.add('is-ok');
     }
     if (el.wsMetaPreflight) {
       el.wsMetaPreflight.textContent = issues === 0 ? `${pf.sendCount} READY` : `${issues} ISSUE${issues === 1 ? '' : 'S'}`;
       el.wsMetaPreflight.classList.remove('is-ok', 'is-warn', 'is-err');
-      el.wsMetaPreflight.classList.add(pf.tokenIssues > 0 ? 'is-err' : issues > 0 ? 'is-warn' : 'is-ok');
+      el.wsMetaPreflight.classList.add(hasBlockingError ? 'is-err' : issues > 0 ? 'is-warn' : 'is-ok');
     }
     renderSimpleSendSummary(pf);
     return pf;
@@ -290,6 +293,12 @@
     }
     if (!targets || targets.length === 0) {
       GM.showToast(options.isTest ? 'Enter a valid test email address first.' : 'No recipients available for this send mode.', 'error');
+      return null;
+    }
+
+    const attachmentError = GM.getAttachmentLimitError ? GM.getAttachmentLimitError(payload.attachments) : '';
+    if (attachmentError) {
+      GM.showToast(attachmentError, 'error');
       return null;
     }
 
@@ -587,6 +596,11 @@
 
   /* ---------- Test send to self ---------- */
   function testSendToSelf() {
+    const attachmentError = GM.getAttachmentLimitError ? GM.getAttachmentLimitError(state.attachments) : '';
+    if (attachmentError) {
+      GM.showToast(attachmentError, 'error');
+      return;
+    }
     if (!hasGoogleSender()) {
       if (state.oauthState === 'expired' && GM.showOAuthSessionExpired) GM.showOAuthSessionExpired();
       else if (GM.openSenderModal) GM.openSenderModal();
@@ -722,6 +736,8 @@
 
     const targets = effectiveTargetsByMode(getActiveTargetMode());
     if (targets.length === 0) { GM.showToast('No valid, unsuppressed recipients match this audience.', 'error'); return; }
+    const attachmentError = GM.getAttachmentLimitError ? GM.getAttachmentLimitError(state.attachments) : '';
+    if (attachmentError) { GM.showToast(attachmentError, 'error'); return; }
 
     const payload = GM.getComposerPayload();
     const ccCheck = GM.validateEmailField(payload.cc, 'Cc');
@@ -872,6 +888,10 @@
         ? 'No recipients are selected. Tick recipients in the Recipients tab first.'
         : 'No valid, unsuppressed recipients match this audience.';
       GM.showToast(msg, 'error');
+      return;
+    }
+    if (pf.attachmentError) {
+      GM.showToast(pf.attachmentError, 'error');
       return;
     }
     if (hasGoogleSender()) {

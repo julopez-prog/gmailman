@@ -379,6 +379,193 @@
   outline-offset: 2px;
 }
 
+.rich-editor-canvas [data-gm-attachment] {
+  cursor: default;
+  transition: outline 0.15s ease;
+}
+
+.rich-editor-canvas [data-gm-attachment]:hover {
+  outline: 2px dashed #ca3535;
+  outline-offset: 2px;
+}
+
+/* ---------- File attachments ---------- */
+.file-size-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--surface-3);
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--info);
+}
+
+.file-size-box.is-over {
+  border-color: var(--err-line);
+  border-left-color: var(--err);
+  background: var(--err-soft);
+}
+
+.file-size-estimate {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-1);
+}
+
+.file-total-estimate {
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+.file-total-estimate.is-over { color: var(--err); }
+
+.file-size-warning {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--warn);
+}
+
+.file-size-box.is-over .file-size-warning,
+.file-size-box.is-over .file-size-estimate { color: var(--err); }
+
+.attachment-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--accent);
+}
+
+.attachment-tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.attachment-tray-title {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--info);
+}
+
+.attachment-total {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.attachment-total.is-over { color: var(--err); }
+
+.attachment-warning {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--ink-4);
+}
+
+.attachment-warning.is-over { color: var(--err); }
+
+.attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.attachment-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  background: var(--surface-3);
+  border: 1px solid var(--line-1);
+  min-width: 0;
+}
+
+.attachment-chip.is-over {
+  border-color: var(--err-line);
+  background: var(--err-soft);
+}
+
+.attachment-chip-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 26px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-1);
+  background: var(--surface-1);
+  border: 1px solid var(--line-2);
+}
+
+.attachment-chip-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.attachment-chip-copy strong {
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-chip-copy span {
+  overflow: hidden;
+  font-size: 10px;
+  color: var(--ink-4);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-chip-actions {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+
+.attachment-chip-btn {
+  min-height: 24px;
+  padding: 3px 7px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  background: var(--surface-1);
+  border: 1px solid var(--line-2);
+  cursor: pointer;
+}
+
+.attachment-chip-btn:hover {
+  color: var(--ink-1);
+  border-color: var(--line-4);
+}
+
+.attachment-chip-btn--danger { color: var(--err); border-color: var(--err-line); }
+
+.attachment-chip-btn--danger:hover {
+  color: #ffffff;
+  background: var(--err);
+}
+
 /* ---------- Send options ---------- */
 .send-options-panel {
   margin-top: 14px;

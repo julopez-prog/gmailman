@@ -27,14 +27,14 @@
       view: 'layout',
       target: '#layout-choices',
       title: 'Pick a Layout',
-      body: 'The Layout tab has five structural starts: Hero Banner, Two-Column Updates, Story + Sidebar, Minimal Note, and Digest List. Clicking a layout loads it into the Message Creator below and keeps this tab open. The editor and preview update immediately.',
+      body: 'The Layout tab has 12 structural starts: Hero Banner, Two-Column Updates, Story + Sidebar, Minimal Note, Digest List, Feature Split, Editorial Feature, Event Agenda, Quote Spotlight, Number Highlights, FAQ and Contact, and Formal Letter. Clicking a layout loads it into the Message Creator below and keeps this tab open. The editor and preview update immediately.',
     },
     {
       tab: 'compose',
       view: 'templates',
       target: '#template-cards',
       title: 'Pick a Template',
-      body: 'The Templates tab holds 20 designs for business updates, holidays, and seasons. Use the filters to narrow the list. Click a card to load its subject, HTML, and colors into the editor. You stay on the Templates tab so you can compare designs.',
+      body: 'The Templates tab holds 32 designs for business updates, holidays, and seasons. Use the filters to narrow the list. Click a card to load its subject, HTML, and colors into the editor. You stay on the Templates tab so you can compare designs.',
     },
     {
       tab: 'compose',
@@ -48,14 +48,14 @@
       view: 'compose',
       target: '#wysiwyg-toolbar',
       title: 'Write and Format the Email',
-      body: 'Type in the Message Creator. Bold, italic, underline, strikethrough, headings, fonts, text color, alignment, lists, links, buttons, and images are in the toolbar. The Editor tab row holds Undo, Redo, Copy for Gmail, Inspect, and Smart Compose. Use Desktop or Phone to check the layout at 600px or 375px. Images can be resized, duplicated, given alt text, or deleted.',
+      body: 'Type in the Message Creator. Bold, italic, underline, strikethrough, headings, fonts, text color, alignment, lists, links, buttons, images, and file attachments are in the toolbar. The Editor tab row holds Undo, Redo, Copy for Gmail, Inspect, and Smart Compose. Use Desktop or Phone to check the layout at 600px or 375px. Images can be resized, duplicated, given alt text, or deleted. Use + FILE to attach any file below 25 MB as a file card or button.',
     },
     {
       tab: 'compose',
       view: 'compose',
       target: '#rich-editor',
       title: 'Edit a Link, Button, or Image',
-      body: 'Hover a link, button, or image in the editor. A small quoted hint appears beside it: "Ctrl + click to edit". Hold Ctrl and click the item, or use Cmd on a Mac, to open its edit form. On a phone, tap the item once to see "Long press to edit", then press and hold. Links open their text and URL fields. Buttons open label, URL, color, and alignment. Images open file, URL, alt text, size, and alignment. Save to update the item in place.',
+      body: 'Hover a link, button, image, or file card in the editor. A small quoted hint appears beside it: "Ctrl + click to edit". Hold Ctrl and click the item, or use Cmd on a Mac, to open its edit form. On a phone, tap the item once to see "Long press to edit", then press and hold. Links open their text and URL fields. Buttons open label, URL, color, and alignment. Images open file, URL, alt text, size, and alignment. File cards and file buttons open their display mode, label, and replacement controls. Save to update the item in place.',
     },
     {
       tab: 'compose',
@@ -100,21 +100,21 @@
       view: 'templates',
       target: '#template-cards',
       title: 'Layout and Templates',
-      body: 'The tabs above the Message Creator open tools without replacing the editor. Layout has five structural starts. Templates has 20 designs with filters for All, Holidays, Seasons, Business, and Saved. The style toggle chooses between the full themed email and a neutral palette. The ribbon also holds Signature, Blocks, Brand, and Tokens.',
+      body: 'The tabs above the Message Creator open tools without replacing the editor. Layout has 12 structural starts. Templates has 32 designs with filters for All, Holidays, Seasons, Business, and Saved. The style toggle chooses between the full themed email and a neutral palette. The ribbon also holds Signature, Blocks, Brand, and Tokens.',
     },
     {
       tab: 'compose',
       view: 'compose',
       target: '#composer-card',
       title: 'Edit Like Gmail',
-      body: 'The Message Creator stays open beside the live preview. Desktop and Phone switch the editor and preview between 600px and 375px. The toolbar formats text and inserts links, CTA buttons, images, text-over-image banners, Drive files, blocks, dividers, spacers, the {{name}} token, and your signature. Select an image to resize it with eight handles, copy it, duplicate it, edit its alt text, or delete it.',
+      body: 'The Message Creator stays open beside the live preview. Desktop and Phone switch the editor and preview between 600px and 375px. The toolbar formats text and inserts links, CTA buttons, images, file attachments, text-over-image banners, Drive files, blocks, dividers, spacers, the {{name}} token, and your signature. Use + FILE for any file type below 25 MB and choose a file card or button with editable text. Select an image to resize it with eight handles, copy it, duplicate it, edit its alt text, or delete it.',
     },
     {
       tab: 'compose',
       view: 'compose',
       target: '#rich-editor',
       title: 'Edit a Link, Button, or Image',
-      body: 'Hover a link, button, or image in the editor. A small label appears beside it: "Ctrl + click to edit". Hold Ctrl and click, or use Cmd on a Mac, to open its edit form. On a phone, tap once to see "Long press to edit", then press and hold. Links open text and URL. Buttons open label, URL, color, and alignment. Images open file, URL, alt text, size, and alignment. Save to update the item in place.',
+      body: 'Hover a link, button, image, or file card in the editor. A small label appears beside it: "Ctrl + click to edit". Hold Ctrl and click, or use Cmd on a Mac, to open its edit form. On a phone, tap once to see "Long press to edit", then press and hold. Links open text and URL. Buttons open label, URL, color, and alignment. Images open file, URL, alt text, size, and alignment. File cards and file buttons open their display mode, button text, and replacement file. Save to update the item in place.',
     },
     {
       tab: 'compose',
@@ -198,15 +198,15 @@
     },
     {
       title: 'Layout and Templates',
-      html: 'The Compose view has a row of tabs above the Message Creator. In the simple workspace it shows <strong>Editor, Layout, Templates, Tokens</strong>. Dev Mode adds <strong>Signature, Blocks, Brand</strong> and a wider Editor ribbon. <strong>Layout</strong> has five starting structures: Hero Banner, Two-Column Updates, Story + Sidebar, Minimal Note, and Digest List. <strong>Templates</strong> has 20 designs with filters for All, Holidays, Seasons, Business, and Saved in Dev Mode. The theme toggle in Dev Mode chooses whether a seasonal card loads its full themed HTML and palette or keeps a neutral palette. Clicking a layout or template loads it into the editor and keeps the current tab open.',
+      html: 'The Compose view has a row of tabs above the Message Creator. In the simple workspace it shows <strong>Editor, Layout, Templates, Tokens</strong>. Dev Mode adds <strong>Signature, Blocks, Brand</strong> and a wider Editor ribbon. <strong>Layout</strong> has 12 starting structures: Hero Banner, Two-Column Updates, Story + Sidebar, Minimal Note, Digest List, Feature Split, Editorial Feature, Event Agenda, Quote Spotlight, Number Highlights, FAQ and Contact, and Formal Letter. <strong>Templates</strong> has 32 designs with filters for All, Holidays, Seasons, Business, and Saved in Dev Mode. The theme toggle in Dev Mode chooses whether a seasonal card loads its full themed HTML and palette or keeps a neutral palette. Clicking a layout or template loads it into the editor and keeps the current tab open.',
     },
     {
       title: 'Edit the Email',
-      html: 'The <strong>Desktop / Phone</strong> toggle switches the editor and preview between a 600px Gmail width and a 375px phone width. In simple mode the toolbar handles bold, italic, underline, strikethrough, headings, font family, text color, alignment, lists, links, CTA buttons, and images. Dev Mode adds font sizes, letter styles, highlight and background colors, text-over-image banners, Google Drive files, content blocks, dividers, spacers, the name token, and signatures. Select an image to copy it, duplicate it, resize it with eight handles, edit its alt text, or delete it. Use <strong>INSPECT</strong> in Dev Mode to check HTML and clean pasted Word or Docs markup. <strong>DISCARD DRAFT</strong> clears the message, subject, Cc/Bcc, and send options.',
+      html: 'The <strong>Desktop / Phone</strong> toggle switches the editor and preview between a 600px Gmail width and a 375px phone width. In simple mode the toolbar handles bold, italic, underline, strikethrough, headings, font family, text color, alignment, lists, links, CTA buttons, images, and file attachments. Dev Mode adds font sizes, letter styles, highlight and background colors, text-over-image banners, Google Drive files, content blocks, dividers, spacers, the name token, and signatures. Use <strong>+ FILE</strong> to attach any file type below 25 MB. Choose <strong>File card (as is)</strong> or <strong>Button</strong> with editable text. The editor shows the estimated size in MB and warns that Gmail requires each file to stay below 25 MB. Select an image to copy it, duplicate it, resize it with eight handles, edit its alt text, or delete it. Use <strong>INSPECT</strong> in Dev Mode to check HTML and clean pasted Word or Docs markup. <strong>DISCARD DRAFT</strong> clears the message, subject, Cc/Bcc, attachments, and send options.',
     },
     {
       title: 'Edit a Link, Button, or Image in Place',
-      html: 'Hover a link, button, or image in the editor. A small label appears beside it: <code>"Ctrl + click to edit"</code>. Hold <strong>Ctrl</strong> and click the item, or use <strong>Cmd</strong> on a Mac, to open its edit form. On a phone, tap the item once to see <code>"Long press to edit"</code>, then press and hold. Links open their text and URL fields. Buttons open label, URL, color, and alignment. Images open file, URL, alt text, size, and alignment. Press the save button in the form to update the item in place. <strong>Cancel</strong> leaves it unchanged.',
+      html: 'Hover a link, button, image, or attachment block in the editor. A small label appears beside it: <code>"Ctrl + click to edit"</code>. Hold <strong>Ctrl</strong> and click the item, or use <strong>Cmd</strong> on a Mac, to open its edit form. On a phone, tap the item once to see <code>"Long press to edit"</code>, then press and hold. Links open their text and URL fields. Buttons open label, URL, color, and alignment. Images open file, URL, alt text, size, and alignment. File cards and file buttons open the display mode, button text, and replacement file controls. Press the save button in the form to update the item in place. <strong>Cancel</strong> leaves it unchanged.',
     },
     {
       title: 'Live Email Preview',
@@ -266,7 +266,7 @@
     {
       tag: 'REFERENCE: TEMPLATES',
       title: 'Templates, Filters, and Card Styles',
-      html: 'Each template card has a themed background, badge, and readability overlay. Use the filter pills in <strong>Templates</strong> to browse <strong>All</strong>, <strong>Holidays</strong> (Christmas, Halloween, New Year\'s Eve, Valentine\'s Day, Lunar New Year, Ramadan and Eid), <strong>Seasons</strong> (Easter and Spring, Summer, Autumn and Thanksgiving, Back-to-School), and <strong>Business</strong>. Dev Mode adds <strong>Saved</strong> for custom templates. The style toggle in Dev Mode chooses between <strong>Full holiday email styling</strong>, which loads the themed HTML, palette, and subject, and <strong>Card theme only</strong>, which keeps the card themed and loads a neutral palette. <strong>Reset Sample</strong> restores the active template. In simple mode the Templates tab shows the built-in designs and filters without custom templates or theme controls.',
+      html: 'Each template card has a themed background, badge, and readability overlay. Use the filter pills in <strong>Templates</strong> to browse <strong>All</strong>, <strong>Business</strong> (18 designs including Product Update, Webinar Invite, Feedback Request, Welcome and Next Steps, Invoice Reminder, Press Release, Fundraiser Appeal, and Service Notice), <strong>Holidays</strong> (Christmas, Halloween, New Year\'s Eve, Valentine\'s Day, Lunar New Year, Ramadan and Eid, Diwali, Hanukkah), and <strong>Seasons</strong> (Easter and Spring, Summer, Autumn and Thanksgiving, Back-to-School, Graduation and Year-End, Earth Day and Green Week). Dev Mode adds <strong>Saved</strong> for custom templates. The style toggle in Dev Mode chooses between <strong>Full holiday email styling</strong>, which loads the themed HTML, palette, and subject, and <strong>Card theme only</strong>, which keeps the card themed and loads a neutral palette. <strong>Reset Sample</strong> restores the active template. In simple mode the Templates tab shows the built-in designs and filters without custom templates or theme controls.',
     },
     {
       tag: 'REFERENCE: TOKENS',
@@ -281,7 +281,7 @@
     {
       tag: 'REFERENCE: LIMITS',
       title: 'Delivery Limits and Behavior',
-      html: '<ul><li><strong>Google sign-in:</strong> the OAuth broker needs the exact callback URL registered on a Web application OAuth client and the Gmail API enabled in the same Google Cloud project. The browser Client ID path runs only on <code>https://</code>, <code>http://localhost</code>, or <code>http://127.0.0.1</code>, never <code>file://</code>, and needs the page origin listed under Authorized JavaScript origins.</li><li><strong>OAuth publishing limits:</strong> Testing status allows only listed test users, up to 100. Published but unverified apps that request <code>gmail.send</code> show the warning and are capped at 100 new users. Google verification removes both limits. A Google Workspace organization can also restrict third-party app access.</li><li><strong>Scheduled sends:</strong> jobs run only while this browser tab stays open and a Gmail account is connected. The broker keeps the session alive for up to 30 days, but the queue still runs in the page.</li><li><strong>Suppression and unsubscribe:</strong> the suppression list is stored in this browser. <code>{{unsubscribe_url}}</code> creates a pre-filled mailto link. Suppressed addresses must be added to the exclusion list to be skipped.</li><li><strong>Retries:</strong> each batch has a batch ID. Successful recipients are recorded and are never sent again by Retry Failed Only. Gmail\'s REST API has no idempotency header, so a network timeout after Gmail accepts a message can still produce a duplicate if you retry that row.</li><li><strong>Gmail limits:</strong> daily send quotas and per-minute limits depend on the account type. Large inline base64 images increase message size and may be clipped or rate-limited, so keep embedded images compact.</li><li><strong>Clipboard:</strong> rich copy and paste depends on browser permissions. If Ctrl+C is blocked, use image Duplicate or Export HTML.</li><li><strong>Editor behavior:</strong> the formatting toolbar uses the browser editing engine. Gmail may adjust some CSS when you paste or send.</li></ul>',
+      html: '<ul><li><strong>Google sign-in:</strong> the OAuth broker needs the exact callback URL registered on a Web application OAuth client and the Gmail API enabled in the same Google Cloud project. The browser Client ID path runs only on <code>https://</code>, <code>http://localhost</code>, or <code>http://127.0.0.1</code>, never <code>file://</code>, and needs the page origin listed under Authorized JavaScript origins.</li><li><strong>OAuth publishing limits:</strong> Testing status allows only listed test users, up to 100. Published but unverified apps that request <code>gmail.send</code> show the warning and are capped at 100 new users. Google verification removes both limits. A Google Workspace organization can also restrict third-party app access.</li><li><strong>Scheduled sends:</strong> jobs run only while this browser tab stays open and a Gmail account is connected. The broker keeps the session alive for up to 30 days, but the queue still runs in the page.</li><li><strong>Suppression and unsubscribe:</strong> the suppression list is stored in this browser. <code>{{unsubscribe_url}}</code> creates a pre-filled mailto link. Suppressed addresses must be added to the exclusion list to be skipped.</li><li><strong>Retries:</strong> each batch has a batch ID. Successful recipients are recorded and are never sent again by Retry Failed Only. Gmail\'s REST API has no idempotency header, so a network timeout after Gmail accepts a message can still produce a duplicate if you retry that row.</li><li><strong>Attachments:</strong> each file must be below 25 MB and the combined attachment size must stay below 25 MB. Files go out as regular MIME attachments. The file card or button in the email body is a visual label, and the recipient downloads the file from the attachment list in Gmail.</li><li><strong>Gmail limits:</strong> daily send quotas and per-minute limits depend on the account type. Large inline base64 images increase message size and may be clipped or rate-limited, so keep embedded images compact.</li><li><strong>Clipboard:</strong> rich copy and paste depends on browser permissions. If Ctrl+C is blocked, use image Duplicate or Export HTML.</li><li><strong>Editor behavior:</strong> the formatting toolbar uses the browser editing engine. Gmail may adjust some CSS when you paste or send.</li></ul>',
     },
   ];
 })();

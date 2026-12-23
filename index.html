@@ -316,6 +316,41 @@
                                         <span class="layout-name">Digest List</span>
                                         <span class="layout-desc">Stacked updates with dividers and a CTA</span>
                                       </button>
+                                      <button type="button" class="layout-choice" data-layout="featureSplit">
+                                        <span class="layout-icon" aria-hidden="true">◧</span>
+                                        <span class="layout-name">Feature Split</span>
+                                        <span class="layout-desc">Image beside copy with a short checklist and CTA</span>
+                                      </button>
+                                      <button type="button" class="layout-choice" data-layout="magazine">
+                                        <span class="layout-icon" aria-hidden="true">▦</span>
+                                        <span class="layout-name">Editorial Feature</span>
+                                        <span class="layout-desc">Masthead, wide banner and two-story spread</span>
+                                      </button>
+                                      <button type="button" class="layout-choice" data-layout="eventAgenda">
+                                        <span class="layout-icon" aria-hidden="true">◫</span>
+                                        <span class="layout-name">Event Agenda</span>
+                                        <span class="layout-desc">Event header with timed agenda rows and RSVP button</span>
+                                      </button>
+                                      <button type="button" class="layout-choice" data-layout="testimonial">
+                                        <span class="layout-icon" aria-hidden="true">❝</span>
+                                        <span class="layout-name">Quote Spotlight</span>
+                                        <span class="layout-desc">Pull quote, attribution and supporting CTA</span>
+                                      </button>
+                                      <button type="button" class="layout-choice" data-layout="metricStrip">
+                                        <span class="layout-icon" aria-hidden="true">▩</span>
+                                        <span class="layout-name">Number Highlights</span>
+                                        <span class="layout-desc">Three key figures above a short update and CTA</span>
+                                      </button>
+                                      <button type="button" class="layout-choice" data-layout="faq">
+                                        <span class="layout-icon" aria-hidden="true">?</span>
+                                        <span class="layout-name">FAQ and Contact</span>
+                                        <span class="layout-desc">Three common questions with a contact button</span>
+                                      </button>
+                                      <button type="button" class="layout-choice" data-layout="letterhead">
+                                        <span class="layout-icon" aria-hidden="true">✉</span>
+                                        <span class="layout-name">Formal Letter</span>
+                                        <span class="layout-desc">Letterhead, date, body copy and signature block</span>
+                                      </button>
                                     </div>
                 </div>
               </div>
@@ -704,6 +739,7 @@
                                       <button type="button" id="tb-link-btn" class="tb-btn tb-accent" title="Insert or edit hyperlink">LINK</button>
                                       <button type="button" id="tb-cta-btn" class="tb-btn tb-accent" title="Insert Form / RSVP Button">+ BUTTON</button>
                                       <button type="button" id="tb-img-btn" class="tb-btn tb-accent" title="Upload, paste, or link an image">+ IMAGE</button>
+                                      <button type="button" id="tb-file-btn" class="tb-btn tb-accent" title="Attach any file below 25 MB">+ FILE</button>
                                     </div>
 
                                     <div class="tb-group dev-only" aria-label="Advanced insert tools">
@@ -816,6 +852,38 @@
                                     </div>
                                   </div>
 
+                                  <!-- Inline popover: File attachment -->
+                                  <div id="popover-file" class="editor-popover hidden">
+                                    <div class="popover-title">Attach a File</div>
+                                    <div class="field-row">
+                                      <div class="field">
+                                        <label for="file-input">File (any type)</label>
+                                        <input id="file-input" type="file" />
+                                      </div>
+                                      <div class="field">
+                                        <label for="file-mode-select">Show in Email As</label>
+                                        <select id="file-mode-select" class="select-input">
+                                          <option value="card">File card (as is)</option>
+                                          <option value="button">Button</option>
+                                        </select>
+                                      </div>
+                                    </div>
+                                    <div id="file-label-field" class="field hidden">
+                                      <label for="file-label-input">Button Text</label>
+                                      <input id="file-label-input" class="input" type="text" placeholder="e.g. Open report.pdf" />
+                                    </div>
+                                    <div id="file-size-box" class="file-size-box">
+                                      <span id="file-size-estimate" class="file-size-estimate mono">Estimated size: 0.00 MB</span>
+                                      <span id="file-total-estimate" class="file-total-estimate mono">Attachments total: 0.00 MB / 25 MB limit</span>
+                                      <span id="file-size-warning" class="file-size-warning">Gmail requires each file to be below 25 MB. Files at or above the 25MB limit will not attach or send.</span>
+                                      <span id="file-edit-hint" class="muted text-xs hidden"></span>
+                                    </div>
+                                    <div class="popover-actions">
+                                      <button type="button" class="btn btn-outline btn-sm popover-close">CANCEL</button>
+                                      <button type="button" id="confirm-file-btn" class="btn btn-primary btn-sm">ATTACH FILE →</button>
+                                    </div>
+                                  </div>
+
                                   <!-- Inline popover: Text over image -->
                                   <div id="popover-overlay-image" class="editor-popover hidden">
                                     <div class="popover-title">Place Text Above or Over an Image</div>
@@ -903,6 +971,16 @@
                                     <div class="editor-paper-wrap">
                                       <div id="rich-editor" class="rich-editor-canvas" contenteditable="true" spellcheck="true" data-placeholder="Write your email message here..." aria-label="Email message editor"></div>
                                     </div>
+                                  </div>
+
+                                  <!-- Attached files tray -->
+                                  <div id="attachment-tray" class="attachment-tray hidden" aria-live="polite">
+                                    <div class="attachment-tray-head">
+                                      <span class="attachment-tray-title mono">ATTACHMENTS</span>
+                                      <span id="attachment-total" class="attachment-total mono">TOTAL 0.00 MB / 25 MB LIMIT</span>
+                                    </div>
+                                    <p id="attachment-warning" class="attachment-warning">Gmail requires each file to be below 25 MB for email to send correctly.</p>
+                                    <div id="attachment-list" class="attachment-list"></div>
                                   </div>
 
                                   <!-- Send options: Confidential Mode & Schedule Send -->
@@ -1613,6 +1691,7 @@
   <script src="js/tokens.js"></script>
   <script src="js/blocks.js"></script>
   <script src="js/state.js"></script>
+  <script src="js/attachments.js"></script>
   <script src="js/message.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/signin-guide.js"></script>

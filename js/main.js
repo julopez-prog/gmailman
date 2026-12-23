@@ -11,6 +11,7 @@
     GM.initTutorial();
     GM.initChecker();
     GM.initStudio();
+    GM.initAttachments();
     GM.initComposer();
     GM.initMessage();
     GM.initSignInGuide();

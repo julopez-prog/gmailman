@@ -77,13 +77,15 @@
       signature: state.appendSignature ? state.signature : null,
       confidential: getConfidentialMeta(),
       emailBg: state.emailBg,
+      attachments: Array.isArray(state.attachments) ? state.attachments.map((att) => ({ ...att })) : [],
     };
   }
 
   /* Personalize a decorated email for a recipient object (or plain name string) */
   function getComposedHtml(recipient, rawHtml = el.richEditor.innerHTML, payload = getComposerPayload()) {
     const rec = typeof recipient === 'string' ? { name: recipient } : (recipient || {});
-    const decorated = decorateTemplate(rawHtml, payload);
+    const cleanRaw = String(rawHtml || '').replace(/\scontenteditable="(?:true|false)"/gi, '');
+    const decorated = decorateTemplate(cleanRaw, payload);
     const ctx = GM.tokens.buildContext(rec);
     return GM.tokens.render(decorated, ctx);
   }
@@ -106,15 +108,17 @@
     const rawPadding = state.previewDark ? '12px 10px' : '0';
 
     /* Raw token view keeps {{tokens}} unresolved but still applies signature & decorations */
+    const templateForPreview = String(payload.htmlTemplate || '').replace(/\scontenteditable="(?:true|false)"/gi, '');
     const previewHtml = (state.previewRaw
-      ? decorateTemplate(payload.htmlTemplate, payload)
-      : GM.tokens.render(decorateTemplate(payload.htmlTemplate, payload), ctx)
+      ? decorateTemplate(templateForPreview, payload)
+      : GM.tokens.render(decorateTemplate(templateForPreview, payload), ctx)
     ).replace(/\son[a-z]+\s*=\s*"[^"]*"/gi, '');
+    const attachmentsHtml = GM.buildAttachmentPreviewHtml ? GM.buildAttachmentPreviewHtml() : '';
 
     return (
       '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light">' +
       `<style>html,body{margin:0;} body{background:${wrapperBg}; padding:${rawPadding};} img{max-width:100%;height:auto;} a{color:#2563EB;} table{border-collapse:collapse;}</style>` +
-      `</head><body>${previewHtml}</body></html>`
+      `</head><body>${previewHtml}${attachmentsHtml}</body></html>`
     );
   }
 
@@ -143,6 +147,8 @@
       if (payload.confidential) badges.push('CONFIDENTIAL');
       if (hasSignature) badges.push('SIGNATURE');
       if (imageCount > 0) badges.push(`${imageCount} IMAGE${imageCount === 1 ? '' : 'S'}`);
+      const fileCount = Array.isArray(payload.attachments) ? payload.attachments.length : 0;
+      if (fileCount > 0) badges.push(`${fileCount} FILE${fileCount === 1 ? '' : 'S'}`);
       if (payload.emailBg && payload.emailBg.toLowerCase() !== '#ffffff') badges.push('BACKGROUND');
       if (state.previewRaw) badges.push('RAW TOKENS');
       if (state.previewDark) badges.push('DARK WRAPPER');

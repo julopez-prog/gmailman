@@ -165,10 +165,11 @@
   }
 
   function closeAllPopovers() {
-    [el.popoverLink, el.popoverButton, el.popoverImage, el.popoverOverlayImage, el.popoverDrive, el.popoverBlocks].forEach((pop) => {
+    [el.popoverLink, el.popoverButton, el.popoverImage, el.popoverFile, el.popoverOverlayImage, el.popoverDrive, el.popoverBlocks].forEach((pop) => {
       if (pop) pop.classList.add('hidden');
     });
     resetPopoverEditState();
+    if (GM.attachments && GM.attachments.resetEditor) GM.attachments.resetEditor();
     hideEditorHint();
   }
 
@@ -204,6 +205,10 @@
     if (!el.richEditor || !target) return null;
     const node = target.nodeType === 1 ? target : target.parentElement;
     if (!node || node === el.richEditor || !el.richEditor.contains(node)) return null;
+    const attachmentBlock = node.closest('[data-gm-attachment]');
+    if (attachmentBlock && el.richEditor.contains(attachmentBlock)) {
+      return { type: 'attachment', element: attachmentBlock };
+    }
     const img = node.closest('img');
     if (img && el.richEditor.contains(img)) return { type: 'image', element: img };
     const anchor = node.closest('a[href]');
@@ -366,6 +371,12 @@
   function openEditablePopover(hit) {
     if (!hit || !hit.element) return;
     hideEditorHint();
+    if (hit.type === 'attachment') {
+      if (GM.attachments && GM.attachments.openEditor) {
+        GM.attachments.openEditor(hit.element.getAttribute('data-gm-attachment'));
+      }
+      return;
+    }
     if (hit.type === 'image') openImageEditor(hit.element);
     else if (hit.type === 'button') openCtaEditor(hit.element);
     else openLinkEditor(hit.element);
@@ -966,6 +977,7 @@
         cc: el.ccInput ? el.ccInput.value : '',
         bcc: el.bccInput ? el.bccInput.value : '',
         emailBg: state.emailBg || '#ffffff',
+        attachments: state.attachments || [],
         savedAt: Date.now(),
       }));
     } catch { /* storage unavailable */ }
@@ -992,6 +1004,8 @@
         state.bcc = draft.bcc;
       }
       applyEmailBackground(draft.emailBg || '#ffffff');
+      if (GM.restoreAttachments) GM.restoreAttachments(Array.isArray(draft.attachments) ? draft.attachments : []);
+      if (GM.pruneOrphanAttachments) GM.pruneOrphanAttachments();
       state.activeTemplate = '';
       state.activeTheme = null;
       GM.renderTemplateChoices();
@@ -1003,9 +1017,10 @@
   }
 
   function discardDraft() {
-    if (!confirm('Permanently discard this draft? The message, subject, Cc/Bcc, and send options will be cleared. This cannot be undone.')) return;
+    if (!confirm('Permanently discard this draft? The message, subject, Cc/Bcc, attachments, and send options will be cleared. This cannot be undone.')) return;
     hideOverlay();
     closeAllPopovers();
+    if (GM.clearAttachments) GM.clearAttachments();
     el.richEditor.innerHTML = '';
     el.emailSubject.value = '';
     el.ccInput.value = '';
@@ -1493,7 +1508,7 @@
     /* Draft export / import / copy for Gmail */
     el.exportDraftBtn?.addEventListener('click', () => {
       const payload = {
-        version: 3,
+        version: 4,
         app: 'G-Mailman',
         exportedAt: new Date().toISOString(),
         subject: el.emailSubject?.value || '',
@@ -1501,6 +1516,7 @@
         bcc: el.bccInput?.value || '',
         emailBg: state.emailBg || '#ffffff',
         html: el.richEditor.innerHTML,
+        attachments: state.attachments || [],
       };
       GM.downloadTextFile(`gmailman-draft-${Date.now()}.json`, JSON.stringify(payload, null, 2), 'application/json');
       GM.showToast('Editable draft (.json) exported.', 'success');
@@ -1543,6 +1559,8 @@
             if (typeof data.cc === 'string') el.ccInput.value = data.cc;
             if (typeof data.bcc === 'string') el.bccInput.value = data.bcc;
             if (data.emailBg) applyEmailBackground(data.emailBg);
+            if (GM.restoreAttachments) GM.restoreAttachments(Array.isArray(data.attachments) ? data.attachments : []);
+            if (GM.pruneOrphanAttachments) GM.pruneOrphanAttachments();
             pushEditorHistory(true);
             GM.renderPreview();
             GM.showToast('Draft imported.', 'success');
@@ -1552,6 +1570,7 @@
         } else {
           const parsed = new DOMParser().parseFromString(text, 'text/html');
           el.richEditor.innerHTML = sanitizePastedHtml(parsed.body ? parsed.body.innerHTML : text);
+          if (GM.clearAttachments) GM.clearAttachments();
           pushEditorHistory(true);
           GM.renderPreview();
           GM.showToast('HTML email design imported.', 'success');
